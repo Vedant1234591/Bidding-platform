@@ -43,6 +43,7 @@ exports.getAllUsers = async (req, res) => {
     return res.render('admin/all-users', {
       user: req.user,
       currentPage: 'all-users',
+      active: 'all-users', 
       users: users || [],
       sellers: sellers || []
     });
@@ -208,16 +209,18 @@ exports.forceCloseBidding = async (req, res) => {
 // Bid Management
 exports.getAllBids = async (req, res) => {
     try {
-        const bids = await Bid.find()
+        let bids = await Bid.find()
             .populate('project', 'title category')
             .populate('seller', 'name companyName')
             .populate('customer', 'name email')
             .sort({ createdAt: -1 });
         console.log('Bids fetched:', bids[0].adminVerified);
+          bids = bids.filter(bid => bid.project );
         res.render('admin/all-bids', {
             user: req.user,
             currentPage: 'all-bids',
             bids: bids || [],
+            active: 'all-bids', 
             moment: require('moment')
         });
     } catch (error) {
@@ -1124,7 +1127,8 @@ exports.getSystemStatus = async (req, res) => {
         res.render('admin/system-status', {
             user: req.user,
             currentPage: 'system-status',
-            systemStats: autoProcessStats
+            systemStats: autoProcessStats,
+            active: 'system-status'
         });
     } catch (error) {
         console.error('Get system status error:', error);
@@ -1463,6 +1467,7 @@ exports.getDashboard = async (req, res) => {
 
     res.render('admin/dashboard', {
       user: req.user,
+         active: 'dashboard',
       stats: {
         totalUsers,
         totalProjects, 
@@ -1493,6 +1498,7 @@ exports.getAllProjects = async (req, res) => {
     res.render('admin/all-projects', {
       user: req.user,
       currentPage: 'all-projects',
+       active: "all-projects",
       projects: projects || [],
       moment: require('moment')
     });
