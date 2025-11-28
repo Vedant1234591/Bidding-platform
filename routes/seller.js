@@ -16,6 +16,7 @@ router.get('/update-statuses', sellerController.updateStatuses);
 
 // ==================== PROJECT BROWSING ====================
 router.get('/find-bids', sellerController.getFindBids);
+router.get('/support', sellerController.getSupport);
 // Correct route - uses bid ID
 // Make sure this route exists and matches your link
 router.get('/bid/:id', sellerController.getBidDetails);
