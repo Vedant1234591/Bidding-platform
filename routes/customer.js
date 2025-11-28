@@ -15,6 +15,37 @@ router.get('/Active-projects', customerController.getActiveProjects);
 router.get('/bids', customerController.getBids);
 router.get('/won-projects', customerController.getWonProjects);
 router.get('/profile', customerController.getProfile);
+router.get('/profile/select-type', customerController.getProfileTypeSelection);
+router.post('/profile/select-type', customerController.postProfileTypeSelection);
+
+// Profile steps
+router.get('/profile/edit/basic',customerController.getBasicInfoForm);
+router.post('/profile/edit/basic',customerController.postBasicInfoForm);
+
+router.get('/profile/edit/contact', customerController.getContactInfoForm);
+router.post('/profile/edit/contact', customerController.postContactInfoForm);
+
+router.get('/profile/edit/personal', customerController.getPersonalDetailsForm);
+router.post('/profile/edit/personal', customerController.postPersonalDetailsForm);
+
+router.get('/profile/edit/company', customerController.getCompanyDetailsForm);
+router.post('/profile/edit/company', customerController.postCompanyDetailsForm);
+
+
+
+router.get('/profile/edit/business-details', customerController.getBusinessDetailsForm);
+router.post('/profile/edit/business-details', customerController.postBusinessDetailsForm);
+router.get('/profile/edit/preferences', customerController.getPreferencesForm);
+router.post('/profile/edit/preferences', customerController.postPreferencesForm);
+router.get('/profile/edit/professional', customerController.getProfessionalDetailsForm);
+router.post('/profile/edit/professional', customerController.postProfessionalDetailsForm);
+router.get('/profile/edit/team', customerController.getTeamManagementForm);
+router.post('/profile/edit/team', customerController.postTeamManagementForm);
+router.get('/profile/upload-photo', customerController.getPhotoUploadForm);
+router.post('/profile/upload-photo', upload.single('profileImage'), customerController.postPhotoUploadForm);
+
+// Main profile page
+
 router.get('/profile/edit', customerController.getupdateProfile);
 router.post('/profile', customerController.updateProfile);
 router.post('/profile/image', upload.single('profileImage'), customerController.updateProfileImage);

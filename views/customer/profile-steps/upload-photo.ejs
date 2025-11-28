@@ -1,0 +1,121 @@
+<!-- views/customer/profile-steps/upload-photo.ejs -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Photo - Propload</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <%- include('../../partials/flash-messages') %>
+    
+    <div class="max-w-2xl mx-auto px-4 py-8">
+        <!-- Progress Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h1 class="text-2xl font-bold text-gray-800">Profile Photo</h1>
+                <span class="text-sm text-gray-500">Step 6 of 6</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-secondary h-2 rounded-full" style="width: 80%"></div>
+            </div>
+            <p class="text-gray-600 mt-2">Add a profile picture to personalize your account</p>
+        </div>
+
+        <!-- Form -->
+        <form action="/customer/profile/upload-photo" method="POST" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6">
+            <div class="text-center">
+                <!-- Current Photo Preview -->
+                <div class="mb-6">
+                    <% if (user.profileImage && user.profileImage.url) { %>
+                        <img id="photoPreview" src="<%= user.profileImage.url %>" 
+                             alt="Current Profile Photo"
+                             class="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg mx-auto">
+                    <% } else { %>
+                        <div id="photoPreview" class="w-32 h-32 bg-gray-200 rounded-full flex items-center justify-center border-4 border-white shadow-lg mx-auto">
+                            <i class="fas fa-user text-gray-400 text-4xl"></i>
+                        </div>
+                    <% } %>
+                </div>
+
+                <!-- File Input -->
+                <div class="mb-6">
+                    <label for="profileImage" class="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Profile Photo
+                    </label>
+                    <input type="file" name="profileImage" id="profileImage" 
+                           accept="image/*"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-secondary hover:file:opacity-90"
+                           onchange="previewImage(this)">
+                    <p class="text-sm text-gray-500 mt-2">
+                        Recommended: Square image, at least 400x400 pixels, max 5MB
+                    </p>
+                </div>
+
+                <!-- Photo Requirements -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6 text-left">
+                    <h4 class="font-medium text-gray-700 mb-2">Photo Requirements:</h4>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            Clear, recent photo of yourself
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            Face should be clearly visible
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            No filters or heavy editing
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            Professional appearance recommended
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
+                <a href="/customer/profile/edit/professional" 
+                   class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition duration-300">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </a>
+                <button type="submit" 
+                        class="px-6 py-2 bg-secondary text-white rounded-md hover:opacity-90 transition duration-300">
+                    Upload Photo <i class="fas fa-upload ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function previewImage(input) {
+            const preview = document.getElementById('photoPreview');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    // Replace the div with an img if it's currently a placeholder
+                    if (preview.tagName === 'DIV') {
+                        const newPreview = document.createElement('img');
+                        newPreview.id = 'photoPreview';
+                        newPreview.className = 'w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg mx-auto';
+                        newPreview.alt = 'Profile Photo Preview';
+                        newPreview.src = e.target.result;
+                        preview.parentNode.replaceChild(newPreview, preview);
+                    } else {
+                        preview.src = e.target.result;
+                    }
+                }
+                
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+</body>
+</html>

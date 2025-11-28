@@ -157,6 +157,94 @@ const userSchema = new mongoose.Schema({
     phoneVerified: {
         type: Boolean,
         default: false
+    },
+    
+    // NEW FIELDS FOR PROFILE COMPLETION SYSTEM
+    profileType: {
+        type: String,
+        enum: {
+            values: ['individual', 'company'],
+            message: 'Profile type must be either individual or company'
+        }
+    },
+    
+    // Profile completion tracking
+    profileCompletion: {
+        percentage: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 100
+        },
+        completedSections: [{
+            section: String,
+            completed: Boolean,
+            completedAt: Date
+        }],
+        lastUpdated: Date
+    },
+    
+    // Individual-specific fields
+    individualProfile: {
+        dateOfBirth: Date,
+        gender: {
+            type: String,
+            enum: ['male', 'female', 'other', 'prefer-not-to-say']
+        },
+        occupation: String,
+        annualIncome: {
+            type: String,
+            enum: ['0-5L', '5-10L', '10-20L', '20-50L', '50L+']
+        },
+        maritalStatus: {
+            type: String,
+            enum: ['single', 'married', 'divorced', 'widowed']
+        },
+        familyMembers: Number,
+        education: {
+            qualification: String,
+            institution: String,
+            year: Number
+        },
+        preferences: {
+            budgetRange: {
+                min: Number,
+                max: Number
+            },
+            preferredLocations: [String],
+            projectTypes: [String]
+        }
+    },
+    
+    // Company-specific fields
+    companyProfile: {
+        companyType: {
+            type: String,
+            enum: ['private', 'public', 'llp', 'partnership', 'proprietorship']
+        },
+        registrationNumber: String,
+        registrationDate: Date,
+          maxProjectSize: Number,
+  avgProjectDuration: String,
+  serviceAreas: String,
+  certifications: String,
+        cin: String,
+        turnover: Number,
+        employeeCount: Number,
+        businessNature: String,
+        website: String,
+        socialMedia: {
+            linkedin: String,
+            twitter: String,
+            facebook: String
+        },
+        keyPersonnel: [{
+            name: String,
+            designation: String,
+            email: String,
+            phone: String,
+            isPrimary: Boolean
+        }]
     }
 }, {
     timestamps: true,
@@ -168,13 +256,6 @@ const userSchema = new mongoose.Schema({
         }
     }
 });
-
-// Indexes
-userSchema.index({ email: 1 });
-userSchema.index({ role: 1 });
-userSchema.index({ createdAt: -1 });
-userSchema.index({ 'ratings.average': -1 });
-userSchema.index({ specialization: 1 });
 
 // Pre-save middleware - USING BCRYPTJS CONSISTENTLY
 userSchema.pre('save', async function(next) {
@@ -219,6 +300,96 @@ userSchema.methods.comparePassword = async function(candidatePassword) {
         console.error('❌ Password comparison error:', error);
         return false;
     }
+};
+
+// Profile completion calculation method
+userSchema.methods.calculateProfileCompletion = function() {
+    const sections = [
+        'basic', 'contact', 'personal', 'professional', 'preferences', 'documents'
+    ];
+    
+    let completedCount = 0;
+    const completedSections = [];
+    
+    sections.forEach(section => {
+        let isCompleted = false;
+        
+        switch(section) {
+            case 'basic':
+                isCompleted = !!(this.name && this.email && this.phone);
+                break;
+            case 'contact':
+                isCompleted = !!(this.address?.street && this.address?.city && 
+                                this.address?.state && this.address?.zipCode);
+                break;
+            case 'personal':
+                if (this.profileType === 'individual') {
+                    isCompleted = !!(this.individualProfile?.dateOfBirth && 
+                                    this.individualProfile?.occupation);
+                } else {
+                    isCompleted = !!(this.companyProfile?.companyType && 
+                                    this.companyProfile?.registrationNumber);
+                }
+                break;
+            case 'professional':
+                if (this.profileType === 'individual') {
+                    isCompleted = !!(this.individualProfile?.education?.qualification);
+                } else {
+                    isCompleted = !!(this.companyProfile?.businessNature && 
+                                    this.companyProfile?.turnover);
+                }
+                break;
+            case 'preferences':
+                if (this.profileType === 'individual') {
+                    isCompleted = !!(this.individualProfile?.preferences?.budgetRange);
+                } else {
+                    isCompleted = !!(this.companyProfile?.keyPersonnel?.length > 0);
+                }
+                break;
+            case 'documents':
+                isCompleted = !!(this.profileImage && this.profileImage.url !== '/images/default-avatar.png');
+                break;
+        }
+        
+        if (isCompleted) {
+            completedCount++;
+        }
+        
+        completedSections.push({
+            section,
+            completed: isCompleted,
+            completedAt: isCompleted ? new Date() : null
+        });
+    });
+    
+    const percentage = Math.round((completedCount / sections.length) * 100);
+    
+    this.profileCompletion = {
+        percentage,
+        completedSections,
+        lastUpdated: new Date()
+    };
+    
+    return percentage;
+};
+
+// Initialize profile completion for existing users
+userSchema.methods.initializeProfileCompletion = function() {
+    if (!this.profileCompletion) {
+        this.profileCompletion = {
+            percentage: 0,
+            completedSections: [
+                { section: 'basic', completed: false, completedAt: null },
+                { section: 'contact', completed: false, completedAt: null },
+                { section: 'personal', completed: false, completedAt: null },
+                { section: 'professional', completed: false, completedAt: null },
+                { section: 'preferences', completed: false, completedAt: null },
+                { section: 'documents', completed: false, completedAt: null }
+            ],
+            lastUpdated: new Date()
+        };
+    }
+    return this.profileCompletion;
 };
 
 userSchema.methods.canBid = function() {
@@ -283,5 +454,19 @@ userSchema.statics.findActiveUsers = function() {
 userSchema.statics.findByRole = function(role) {
     return this.find({ role, isActive: true });
 };
+
+// Static method to find by profile type
+userSchema.statics.findByProfileType = function(profileType) {
+    return this.find({ profileType, isActive: true });
+};
+
+// Indexes
+userSchema.index({ email: 1 });
+userSchema.index({ role: 1 });
+userSchema.index({ createdAt: -1 });
+userSchema.index({ 'ratings.average': -1 });
+userSchema.index({ specialization: 1 });
+userSchema.index({ profileType: 1 });
+userSchema.index({ 'profileCompletion.percentage': -1 });
 
 module.exports = mongoose.model('User', userSchema);

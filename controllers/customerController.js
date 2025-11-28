@@ -457,6 +457,29 @@ exports.getContractStatus = async (req, res) => {
   }
 };
 
+// // Get Profile Page
+// exports.getProfile = async (req, res) => {
+//   try {
+//     const user = await User.findById(req.session.userId);
+
+//     if (!user) {
+//       req.flash("error", "User not found");
+//       return res.redirect("/customer/dashboard");
+//     }
+
+//     const userData = req.session.user || { name: "Customer", email: "" };
+
+//     res.render("customer/profile", {
+//       user: userData,
+//       currentPage: "profile",
+//       profile: user,
+//     });
+//   } catch (error) {
+//     console.error("Get profile error:", error);
+//     req.flash("error", "Error loading profile");
+//     res.redirect("/customer/dashboard");
+//   }
+// };
 // Get Profile Page
 exports.getProfile = async (req, res) => {
   try {
@@ -467,10 +490,19 @@ exports.getProfile = async (req, res) => {
       return res.redirect("/customer/dashboard");
     }
 
-    const userData = req.session.user || { name: "Customer", email: "" };
+    // Calculate profile completion if not set
+    if (!user.profileCompletion?.percentage) {
+      user.calculateProfileCompletion();
+      await user.save();
+    }
+
+    // If profile type not selected, redirect to selection
+    if (!user.profileType) {
+      return res.redirect("/customer/profile/select-type");
+    }
 
     res.render("customer/profile", {
-      user: userData,
+      user: req.session.user,
       currentPage: "profile",
       profile: user,
     });
@@ -478,6 +510,510 @@ exports.getProfile = async (req, res) => {
     console.error("Get profile error:", error);
     req.flash("error", "Error loading profile");
     res.redirect("/customer/dashboard");
+  }
+};
+
+// Profile Type Selection
+exports.getProfileTypeSelection = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType) {
+      return res.redirect("/customer/profile");
+    }
+
+    res.render("customer/profile-type-select");
+  } catch (error) {
+    console.error("Profile type selection error:", error);
+    req.flash("error", "Error loading page");
+    res.redirect("/customer/dashboard");
+  }
+};
+
+exports.postProfileTypeSelection = async (req, res) => {
+  try {
+    const { profileType } = req.body;
+    
+    console.log('=== PROFILE TYPE SELECTION DEBUG ===');
+    console.log('Session userId:', req.session.userId);
+    console.log('Request body:', req.body);
+
+    if (!profileType) {
+      req.flash("error", "Please select a profile type");
+      return res.redirect("/customer/profile/select-type");
+    }
+
+    const user = await User.findById(req.session.userId);
+    
+    if (!user) {
+      console.error('User not found for ID:', req.session.userId);
+      req.flash("error", "User not found. Please log in again.");
+      return res.redirect("/auth/login");
+    }
+
+    console.log('Found user:', user.email);
+    
+    // Set profile type
+    user.profileType = profileType;
+    
+    // Initialize profile completion
+    user.initializeProfileCompletion();
+    
+    // Calculate initial completion percentage
+    user.calculateProfileCompletion();
+    
+    await user.save();
+    
+    console.log('Profile type saved successfully:', user.profileType);
+    console.log('Profile completion:', user.profileCompletion.percentage + '%');
+
+    req.flash("success", `Profile type set to ${profileType}`);
+    res.redirect("/customer/profile/edit/basic");
+    
+  } catch (error) {
+    console.error("❌ Profile type selection error:", error);
+    console.error("Error details:", error.message);
+    console.error("Error stack:", error.stack);
+    
+    let errorMessage = "Error saving profile type";
+    
+    if (error.name === 'ValidationError') {
+      errorMessage = "Invalid profile type selected";
+    } else if (error.name === 'CastError') {
+      errorMessage = "Invalid user session. Please log in again.";
+    }
+    
+    req.flash("error", errorMessage);
+    res.redirect("/customer/profile/select-type");
+  }
+};
+// Individual Profile Step Handlers
+exports.getBasicInfoForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/basic-info", { user });
+  } catch (error) {
+    console.error("Basic info form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+// controllers/customer/profileController.js
+
+// Get Professional Details Form
+exports.getProfessionalDetailsForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/professional-details", { user });
+  } catch (error) {
+    console.error("Professional details form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postProfessionalDetailsForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType === 'individual') {
+      const { qualification, institution, year, specialization } = req.body;
+      
+      user.individualProfile.education = {
+        qualification,
+        institution,
+        year: parseInt(year)
+      };
+      
+      if (specialization) {
+        user.specialization = [specialization];
+      }
+    } else {
+      // Handle company team members
+      const { teamMembers } = req.body;
+      
+      if (teamMembers && Array.isArray(teamMembers)) {
+        user.companyProfile.keyPersonnel = teamMembers.map(member => ({
+          name: member.name,
+          designation: member.designation,
+          email: member.email,
+          phone: member.phone,
+          isPrimary: member.isPrimary === 'on'
+        }));
+      }
+    }
+    
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Professional details updated successfully");
+    res.redirect("/customer/profile/upload-photo");
+  } catch (error) {
+    console.error("Professional details save error:", error);
+    req.flash("error", "Error saving professional details");
+    res.redirect("/customer/profile/edit/professional");
+  }
+};
+
+// Get Photo Upload Form
+exports.getPhotoUploadForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/upload-photo", { user });
+  } catch (error) {
+    console.error("Photo upload form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postPhotoUploadForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (!req.file) {
+      req.flash("error", "Please select a photo to upload");
+      return res.redirect("/customer/profile/upload-photo");
+    }
+
+    // Handle file upload (you'll need to integrate with your file upload service)
+    const profileImage = {
+      public_id: req.file.filename,
+      url: req.file.path,
+      filename: req.file.originalname,
+      bytes: req.file.size,
+      uploadedAt: new Date()
+    };
+
+    user.profileImage = profileImage;
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Profile photo uploaded successfully");
+    res.redirect("/customer/profile");
+  } catch (error) {
+    console.error("Photo upload error:", error);
+    req.flash("error", "Error uploading photo");
+    res.redirect("/customer/profile/upload-photo");
+  }
+};
+
+exports.postBasicInfoForm = async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    user.name = name;
+    user.phone = phone;
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Basic information updated successfully");
+    res.redirect("/customer/profile/edit/contact");
+  } catch (error) {
+    console.error("Basic info save error:", error);
+    req.flash("error", "Error saving basic information");
+    res.redirect("/customer/profile/edit/basic");
+  }
+};
+
+exports.getContactInfoForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/contact-info", { user });
+  } catch (error) {
+    console.error("Contact info form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postContactInfoForm = async (req, res) => {
+  try {
+    const { street, city, state, zipCode, country } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    user.address = { street, city, state, zipCode, country };
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Contact information updated successfully");
+    
+    // Redirect based on profile type
+    if (user.profileType === 'individual') {
+      res.redirect("/customer/profile/edit/personal");
+    } else {
+      res.redirect("/customer/profile/edit/company");
+    }
+  } catch (error) {
+    console.error("Contact info save error:", error);
+    req.flash("error", "Error saving contact information");
+    res.redirect("/customer/profile/edit/contact");
+  }
+};
+
+// Individual Personal Details
+exports.getPersonalDetailsForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/personal-details", { user });
+  } catch (error) {
+    console.error("Personal details form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postPersonalDetailsForm = async (req, res) => {
+  try {
+    const { dateOfBirth, gender, occupation, annualIncome, maritalStatus, familyMembers } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    user.individualProfile = {
+      dateOfBirth,
+      gender,
+      occupation,
+      annualIncome,
+      maritalStatus,
+      familyMembers: parseInt(familyMembers)
+    };
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Personal details updated successfully");
+    res.redirect("/customer/profile/edit/professional");
+  } catch (error) {
+    console.error("Personal details save error:", error);
+    req.flash("error", "Error saving personal details");
+    res.redirect("/customer/profile/edit/personal");
+  }
+};
+
+// Company Details Form
+exports.getCompanyDetailsForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    res.render("customer/profile-steps/company-details", { user });
+  } catch (error) {
+    console.error("Company details form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postCompanyDetailsForm = async (req, res) => {
+  try {
+    const { companyType, registrationNumber, registrationDate, turnover, employeeCount, businessNature } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    user.companyProfile = {
+      companyType,
+      registrationNumber,
+      registrationDate,
+      turnover: parseInt(turnover),
+      employeeCount: parseInt(employeeCount),
+      businessNature
+    };
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Company details updated successfully");
+    res.redirect("/customer/profile/edit/team");
+  } catch (error) {
+    console.error("Company details save error:", error);
+    req.flash("error", "Error saving company details");
+    res.redirect("/customer/profile/edit/company");
+  }
+};
+
+// Get Team Management Form
+exports.getTeamManagementForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'company') {
+      req.flash("error", "This section is for company profiles only");
+      return res.redirect("/customer/profile");
+    }
+
+    res.render("customer/profile-steps/team-management", { user });
+  } catch (error) {
+    console.error("Team management form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postTeamManagementForm = async (req, res) => {
+  try {
+    const { teamMembers } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'company') {
+      req.flash("error", "Invalid profile type");
+      return res.redirect("/customer/profile");
+    }
+
+    if (!teamMembers || !Array.isArray(teamMembers) || teamMembers.length === 0) {
+      req.flash("error", "Please add at least one team member");
+      return res.redirect("/customer/profile/edit/team");
+    }
+
+    // Process team members
+    const processedTeamMembers = teamMembers.map(member => ({
+      name: member.name,
+      designation: member.designation,
+      email: member.email || '',
+      phone: member.phone || '',
+      isPrimary: member.isPrimary === 'true'
+    }));
+
+    // Ensure only one primary contact
+    const primaryCount = processedTeamMembers.filter(member => member.isPrimary).length;
+    if (primaryCount !== 1) {
+      // If no primary or multiple primaries, set first one as primary
+      processedTeamMembers.forEach((member, index) => {
+        member.isPrimary = index === 0;
+      });
+    }
+
+    user.companyProfile.keyPersonnel = processedTeamMembers;
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Team details updated successfully");
+    res.redirect("/customer/profile/edit/business-details");
+  } catch (error) {
+    console.error("Team management save error:", error);
+    req.flash("error", "Error saving team details");
+    res.redirect("/customer/profile/edit/team");
+  }
+};
+
+// Get Preferences Form
+exports.getPreferencesForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'individual') {
+      req.flash("error", "This section is for individual profiles only");
+      return res.redirect("/customer/profile");
+    }
+
+    res.render("customer/profile-steps/preferences", { user });
+  } catch (error) {
+    console.error("Preferences form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postPreferencesForm = async (req, res) => {
+  try {
+    const { minBudget, maxBudget, preferredLocations, projectTypes, timelinePreference, projectSize } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'individual') {
+      req.flash("error", "Invalid profile type");
+      return res.redirect("/customer/profile");
+    }
+
+    // Handle array fields
+    const locations = Array.isArray(preferredLocations) ? preferredLocations : 
+                     (preferredLocations ? [preferredLocations] : []);
+    
+    const types = Array.isArray(projectTypes) ? projectTypes : 
+                 (projectTypes ? [projectTypes] : []);
+
+    user.individualProfile.preferences = {
+      budgetRange: {
+        min: parseInt(minBudget),
+        max: parseInt(maxBudget)
+      },
+      preferredLocations: locations,
+      projectTypes: types,
+      timelinePreference,
+      projectSize
+    };
+
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Preferences updated successfully");
+    res.redirect("/customer/profile");
+  } catch (error) {
+    console.error("Preferences save error:", error);
+    req.flash("error", "Error saving preferences");
+    res.redirect("/customer/profile/edit/preferences");
+  }
+};
+
+// Get Business Details Form
+exports.getBusinessDetailsForm = async (req, res) => {
+  try {
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'company') {
+      req.flash("error", "This section is for company profiles only");
+      return res.redirect("/customer/profile");
+    }
+
+    res.render("customer/profile-steps/business-details", { user });
+  } catch (error) {
+    console.error("Business details form error:", error);
+    req.flash("error", "Error loading form");
+    res.redirect("/customer/profile");
+  }
+};
+
+exports.postBusinessDetailsForm = async (req, res) => {
+  try {
+    const { 
+      businessNature, 
+      specializations, 
+      yearsOfExperience, 
+      annualTurnover, 
+      employeeCount,
+      maxProjectSize,
+      avgProjectDuration,
+      serviceAreas,
+      certifications
+    } = req.body;
+    
+    const user = await User.findById(req.session.userId);
+    
+    if (user.profileType !== 'company') {
+      req.flash("error", "Invalid profile type");
+      return res.redirect("/customer/profile");
+    }
+
+    // Handle specializations array
+    const specializationArray = Array.isArray(specializations) ? specializations : 
+                               (specializations ? [specializations] : []);
+
+    // Update user data
+    user.companyProfile.businessNature = businessNature;
+    user.companyProfile.turnover = parseInt(annualTurnover);
+    user.companyProfile.employeeCount = employeeCount;
+    user.companyProfile.maxProjectSize = maxProjectSize ? parseInt(maxProjectSize) : null;
+    user.companyProfile.avgProjectDuration = avgProjectDuration;
+    user.companyProfile.serviceAreas = serviceAreas;
+    user.companyProfile.certifications = certifications;
+    
+    user.specialization = specializationArray;
+    user.yearsOfExperience = parseInt(yearsOfExperience);
+
+    user.calculateProfileCompletion();
+    await user.save();
+
+    req.flash("success", "Business details updated successfully");
+    res.redirect("/customer/profile");
+  } catch (error) {
+    console.error("Business details save error:", error);
+    req.flash("error", "Error saving business details");
+    res.redirect("/customer/profile/edit/business-details");
   }
 };
 
