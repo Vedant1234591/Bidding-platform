@@ -1463,6 +1463,7 @@ exports.getDashboard = async (req, res) => {
 
     res.render('admin/dashboard', {
       user: req.user,
+         active: 'dashboard',
       stats: {
         totalUsers,
         totalProjects, 

@@ -1302,6 +1302,15 @@ exports.getFindBids = async (req, res) => {
     res.redirect("/seller/dashboard");
   }
 };
+exports.getSupport = async (req, res) => {
+  try {
+    res.render("seller/support"); 
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Server Error");
+  }
+};
+
 
 
 
@@ -2009,7 +2018,7 @@ exports.getMyBids = async (req, res) => {
     // Get contracts for won bids - FIXED QUERY
     const wonBidIds = bidsByStatus.won.map(bid => bid._id);
     const firstBid = bidsByStatus.won[0];
-const projectId = firstBid.project;
+const projectId = firstBid?.project;
 const contract11 = await Contract.findOne({ project: projectId })
     .populate("project")
     .populate("customer")

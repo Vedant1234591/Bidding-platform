@@ -142,7 +142,7 @@ agreementSchema.statics.getDefaultClauses = function(category) {
       clauseNumber: 4,
       title: "Change Order Process",
       description: "I agree to follow the formal change order process for any scope changes.",
-      required: false,
+      required: true,
       categorySpecific: false,
       fieldReference: null,
       helpText: "All changes must be documented and approved",
