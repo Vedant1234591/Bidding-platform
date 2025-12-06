@@ -1409,7 +1409,6 @@ exports.updateRound2Bid = async (req, res) => {
 
 
 
-
 exports.serveSellerDocument = async (req, res) => {
   console.log("📥 serveSellerDocument called with params:", req.params);
 
@@ -1417,49 +1416,96 @@ exports.serveSellerDocument = async (req, res) => {
     const { sellerId, docType } = req.params;
     const sessionUserId = req.session.userId;
 
-    // Ensure session user exists
+    // 1️⃣ Session check
     if (!sessionUserId) {
       req.flash("error", "Session expired. Please log in again.");
       return res.redirect("/seller/login");
     }
 
-    // Verify seller matches logged-in user
+    // 2️⃣ Ensure seller matches logged-in user
     const seller = await Seller.findOne({ _id: sellerId, userId: sessionUserId });
     if (!seller) {
       req.flash("error", "Unauthorized access to seller document.");
       return res.redirect("/seller/profile");
     }
 
-    // Validate document type
+    // 3️⃣ Validate document type
     const validDocs = ["aadhaar", "pan"];
-    if (!validDocs.includes(docType.toLowerCase())) {
+    const requestedDocType = (docType || "").toLowerCase();
+
+    if (!validDocs.includes(requestedDocType)) {
       req.flash("error", "Invalid document type requested.");
       return res.redirect("/seller/profile");
     }
 
-    // Pick correct document field
+    // 4️⃣ Pick correct document field
     const fileData =
-      docType.toLowerCase() === "aadhaar" ? seller.Aadhaar : seller.Pancard;
+      requestedDocType === "aadhaar" ? seller.Aadhaar : seller.Pancard;
 
-    if (!fileData?.public_id || !fileData?.secure_url) {
-      req.flash("error", `${docType} document not found.`);
+    if (!fileData) {
+      req.flash("error", `${requestedDocType} document not found.`);
       return res.redirect("/seller/profile");
     }
 
-    console.log(`📄 Serving ${docType} document for seller:`, seller._id);
+    const fileUrl = fileData.secure_url || fileData.url;
+    if (!fileUrl) {
+      req.flash("error", `${requestedDocType} document not found.`);
+      return res.redirect("/seller/profile");
+    }
 
-    // Generate a secure Cloudinary signed URL for download/view
-    const signedUrl = cloudinary.utils.private_download_url(
-      fileData.public_id,
-      fileData.format || null,
-      {
-        resource_type: fileData.resource_type || "image",
-        type: "upload",
-        attachment: false, // 'false' = open in browser, not forced download
+    // 5️⃣ Extract Cloudinary public_id (if not stored)
+    let publicId = fileData.public_id;
+    if (!publicId) {
+      // same idea as in downloadContract
+      const afterUpload = fileUrl.split("/upload/")[1];
+      if (afterUpload) {
+        // remove extension (handles .pdf, .jpg, .png, etc.)
+        publicId = afterUpload.split(".")[0];
       }
+    }
+
+    if (!publicId) {
+      console.error("❌ Could not derive public_id for seller document:", {
+        sellerId: seller._id,
+        docType: requestedDocType,
+        fileUrl,
+      });
+      req.flash("error", "Could not locate document on storage.");
+      return res.redirect("/seller/profile");
+    }
+
+    // 6️⃣ Determine resource_type & format (image vs pdf/raw)
+    const isPdf =
+      fileData.format === "pdf" ||
+      fileData.mimetype === "application/pdf" ||
+      /\.pdf($|\?)/i.test(fileUrl);
+
+    const resourceType = fileData.resource_type || (isPdf ? "raw" : "image");
+    // For PDFs/raw files we pass null, for images we can pass the format if available
+    const format = isPdf ? null : fileData.format || null;
+
+    console.log(
+      `📄 Serving ${requestedDocType} document for seller: ${seller._id}`,
+      { publicId, resourceType, format }
     );
 
-    // Redirect browser to Cloudinary’s secure link
+    // 7️⃣ Generate secure Cloudinary signed URL
+    const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: resourceType, // "image" or "raw"
+      type: "upload",              // standard uploads
+      attachment: true,            // force download; set false if you prefer inline view
+    });
+
+    // Optionally set headers for PDFs (if you always store Aadhaar/PAN as PDF)
+    if (isPdf) {
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${requestedDocType}_document_${sellerId}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+    }
+
+    // 8️⃣ Redirect browser to Cloudinary’s secure link
     return res.redirect(signedUrl);
   } catch (error) {
     console.error("❌ serveSellerDocument error:", error);
@@ -1467,6 +1513,7 @@ exports.serveSellerDocument = async (req, res) => {
     return res.redirect("/seller/profile");
   }
 };
+
 
 
 

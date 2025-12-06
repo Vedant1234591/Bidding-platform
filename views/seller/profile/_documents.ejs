@@ -1,96 +1,226 @@
 <section
   id="documents"
-  class="bg-white rounded-2xl shadow border border-transparent hover:border-[var(--propload-secondary)] hover:shadow-lg transition-all duration-300 p-8 font-[Poppins]"
+  class="font-[Poppins] rounded-2xl bg-gradient-to-br from-gray-50 via-white to-gray-50 shadow-sm border border-gray-200/60 p-8 md:p-10 transition-all duration-300"
 >
-  <div class="flex justify-between items-center mb-8 border-b border-gray-200 pb-4">
-    <div>
-      <h2 class="text-2xl font-bold text-secondary flex items-center gap-2">
-        <i class="fas fa-file-alt text-primary"></i>
-        Uploaded Documents
-      </h2>
-      <p class="text-gray-500 text-sm mt-2 font-medium">
-        Official identification and verification documents uploaded for your business.
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 border-b border-gray-200 pb-5">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2">
+        <div class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--propload-primary)]/10">
+          <i class="fas fa-file-alt text-[var(--propload-primary)]"></i>
+        </div>
+        <h2 class="text-xl md:text-2xl font-semibold text-secondary tracking-tight">
+          Uploaded Documents
+        </h2>
+      </div>
+      <p class="text-gray-500 text-sm md:text-[13px] font-medium">
+        Manage your officially submitted KYC documents used to verify your identity and business.
       </p>
     </div>
+
     <a
       href="/seller/upload-documents"
-      class="bg-secondary text-white px-5 py-2.5 rounded-md font-medium text-sm shadow-sm hover:opacity-90 transition duration-300"
+      class="inline-flex items-center gap-2 bg-[var(--propload-secondary)] text-white px-4 md:px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm hover:shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-200"
     >
-      Upload
+      <i class="fas fa-cloud-upload-alt text-xs"></i>
+      <span>Upload / Update</span>
     </a>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-    <!-- Aadhaar -->
+  <!-- Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+
+    <!-- Aadhaar Card -->
     <div
-      class="bg-gray-50 p-6 rounded-xl border border-gray-200 hover:border-[var(--propload-secondary)] hover:bg-[var(--propload-primary)]/20 shadow-sm hover:shadow-md transition duration-300 text-center"
+      class="group bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md hover:-translate-y-[2px] transition-all duration-200"
     >
-      <h3 class="font-semibold text-secondary mb-3 text-lg">Aadhaar</h3>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-[var(--propload-primary)]/10 flex items-center justify-center">
+            <i class="fas fa-id-card text-[var(--propload-primary)]"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold text-secondary text-base md:text-lg leading-tight">
+              Aadhaar
+            </h3>
+            <p class="text-[11px] md:text-xs text-gray-500">
+              Government-issued identity proof
+            </p>
+          </div>
+        </div>
+
+        <% if (seller?.Aadhaar?.secure_url) { %>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-semibold border border-emerald-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Uploaded
+          </span>
+        <% } else { %>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-[11px] font-semibold border border-gray-200">
+            <i class="fas fa-exclamation-circle text-[10px]"></i>
+            Not uploaded
+          </span>
+        <% } %>
+      </div>
 
       <% if (seller?.Aadhaar?.secure_url) { 
            const aadhaarUrl = seller.Aadhaar.secure_url;
            const isPdf = aadhaarUrl.toLowerCase().endsWith('.pdf');
       %>
-        <div class="relative inline-block text-center">
-          <% if (isPdf) { %>
-            <div class="flex flex-col items-center justify-center bg-gray-100 p-6 rounded-lg shadow-sm">
-              <i class="fas fa-file-pdf text-red-500 text-5xl mb-3"></i>
-              <p class="text-gray-600 font-medium text-sm mb-2">Aadhaar PDF Document</p>
-            </div>
-          <% } else { %>
-            <img
-              src="<%= aadhaarUrl %>"
-              alt="Aadhaar"
-              class="mx-auto w-48 h-auto rounded-lg shadow-md border border-gray-300 hover:scale-[1.02] transition duration-300"
-            />
-          <% } %>
-          <a
-            href="/seller/profile/documents/<%=  seller._id  %>/aadhar"
-            target="_blank"
-            class="absolute bottom-2 right-2 bg-secondary text-white text-xs px-3 py-1 rounded-full shadow-sm hover:opacity-90 transition"
-          >
-            View
-          </a>
+        <div class="mt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <!-- Preview area -->
+          <div class="w-full md:w-2/3">
+            <% if (isPdf) { %>
+              <div class="flex flex-col items-center justify-center bg-gray-50 border border-dashed border-gray-300 rounded-xl py-6 px-4">
+                <i class="fas fa-file-pdf text-red-500 text-4xl mb-2"></i>
+                <p class="text-gray-600 font-medium text-xs mb-1">
+                  Aadhaar PDF document
+                </p>
+                <p class="text-[11px] text-gray-400">
+                  Click “View / Download” to open the file.
+                </p>
+              </div>
+            <% } else { %>
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-center">
+                <img
+                  src="<%= aadhaarUrl %>"
+                  alt="Aadhaar"
+                  class="max-h-44 w-auto rounded-lg shadow-sm border border-gray-200 object-contain group-hover:scale-[1.01] transition-transform duration-200"
+                />
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Actions -->
+          <div class="w-full md:w-1/3 flex md:flex-col gap-2 justify-end">
+            <a
+              href="/seller/profile/documents/<%= seller._id %>/aadhaar"
+              target="_blank"
+              class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-xs md:text-sm font-medium bg-[var(--propload-secondary)] text-gray-700 rounded-lg px-3 py-2.5 shadow-sm hover:shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-150"
+            >
+              <i class="fas fa-eye"></i>
+              <span>View / Download</span>
+            </a>
+
+            <a
+              href="/seller/upload-documents"
+              class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-[11px] md:text-xs font-medium bg-white text-gray-700 border border-gray-200 rounded-lg px-3 py-2 hover:bg-gray-50 active:scale-[0.99] transition-all duration-150"
+            >
+              <i class="fas fa-sync-alt text-[10px]"></i>
+              <span>Re-upload</span>
+            </a>
+          </div>
         </div>
       <% } else { %>
-        <p class="text-gray-500 text-sm font-medium">Not uploaded</p>
+        <div class="mt-4 bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 flex items-center justify-between gap-3">
+          <p class="text-xs md:text-sm text-gray-500">
+            You haven’t uploaded your Aadhaar card yet. This is required for identity verification.
+          </p>
+          <a
+            href="/seller/upload-documents"
+            class="inline-flex items-center gap-1.5 text-[11px] md:text-xs font-semibold text-[var(--propload-secondary)] hover:underline"
+          >
+            <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+            Upload now
+          </a>
+        </div>
       <% } %>
     </div>
 
-    <!-- Pancard -->
+    <!-- PAN Card -->
     <div
-      class="bg-gray-50 p-6 rounded-xl border border-gray-200 hover:border-[var(--propload-secondary)] hover:bg-[var(--propload-primary)]/20 shadow-sm hover:shadow-md transition duration-300 text-center"
+      class="group bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md hover:-translate-y-[2px] transition-all duration-200"
     >
-      <h3 class="font-semibold text-secondary mb-3 text-lg">PAN Card</h3>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-[var(--propload-primary)]/10 flex items-center justify-center">
+            <i class="fas fa-id-badge text-[var(--propload-primary)]"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold text-secondary text-base md:text-lg leading-tight">
+              PAN Card
+            </h3>
+            <p class="text-[11px] md:text-xs text-gray-500">
+              Permanent Account Number for tax purposes
+            </p>
+          </div>
+        </div>
+
+        <% if (seller?.Pancard?.secure_url) { %>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-semibold border border-emerald-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Uploaded
+          </span>
+        <% } else { %>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-[11px] font-semibold border border-gray-200">
+            <i class="fas fa-exclamation-circle text-[10px]"></i>
+            Not uploaded
+          </span>
+        <% } %>
+      </div>
 
       <% if (seller?.Pancard?.secure_url) { 
            const panUrl = seller.Pancard.secure_url;
            const isPdf = panUrl.toLowerCase().endsWith('.pdf');
       %>
-        <div class="relative inline-block text-center">
-          <% if (isPdf) { %>
-            <div class="flex flex-col items-center justify-center bg-gray-100 p-6 rounded-lg shadow-sm">
-              <i class="fas fa-file-pdf text-red-500 text-5xl mb-3"></i>
-              <p class="text-gray-600 font-medium text-sm mb-2">PAN PDF Document</p>
-            </div>
-          <% } else { %>
-            <img
-              src="<%= panUrl %>"
-              alt="PAN Card"
-              class="mx-auto w-48 h-auto rounded-lg shadow-md border border-gray-300 hover:scale-[1.02] transition duration-300"
-            />
-          <% } %>
-          <a
-            href="/seller/profile/documents/<%= seller._id %>/pan"
-            target="_blank"
-            class="absolute bottom-2 right-2 bg-secondary text-white text-xs px-3 py-1 rounded-full shadow-sm hover:opacity-90 transition"
-          >
-            View
-          </a>
+        <div class="mt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <!-- Preview area -->
+          <div class="w-full md:w-2/3">
+            <% if (isPdf) { %>
+              <div class="flex flex-col items-center justify-center bg-gray-50 border border-dashed border-gray-300 rounded-xl py-6 px-4">
+                <i class="fas fa-file-pdf text-red-500 text-4xl mb-2"></i>
+                <p class="text-gray-600 font-medium text-xs mb-1">
+                  PAN PDF document
+                </p>
+                <p class="text-[11px] text-gray-400">
+                  Click “View / Download” to open the file.
+                </p>
+              </div>
+            <% } else { %>
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-center">
+                <img
+                  src="<%= panUrl %>"
+                  alt="PAN Card"
+                  class="max-h-44 w-auto rounded-lg shadow-sm border border-gray-200 object-contain group-hover:scale-[1.01] transition-transform duration-200"
+                />
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Actions -->
+          <div class="w-full md:w-1/3 flex md:flex-col gap-2 justify-end">
+            <a
+              href="/seller/profile/documents/<%= seller._id %>/pan"
+              target="_blank"
+              class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-xs md:text-sm font-medium bg-[var(--propload-secondary)] text-gray-700 rounded-lg px-3 py-2.5 shadow-sm hover:shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-150"
+            >
+              <i class="fas fa-eye"></i>
+              <span>View / Download</span>
+            </a>
+
+            <a
+              href="/seller/upload-documents"
+              class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-[11px] md:text-xs font-medium bg-white text-gray-700 border border-gray-200 rounded-lg px-3 py-2 hover:bg-gray-50 active:scale-[0.99] transition-all duration-150"
+            >
+              <i class="fas fa-sync-alt text-[10px]"></i>
+              <span>Re-upload</span>
+            </a>
+          </div>
         </div>
       <% } else { %>
-        <p class="text-gray-500 text-sm font-medium">Not uploaded</p>
+        <div class="mt-4 bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 flex items-center justify-between gap-3">
+          <p class="text-xs md:text-sm text-gray-500">
+            Your PAN card is not uploaded yet. This is required for payouts and tax compliance.
+          </p>
+          <a
+            href="/seller/upload-documents"
+            class="inline-flex items-center gap-1.5 text-[11px] md:text-xs font-semibold text-[var(--propload-secondary)] hover:underline"
+          >
+            <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+            Upload now
+          </a>
+        </div>
       <% } %>
     </div>
+
   </div>
 </section>

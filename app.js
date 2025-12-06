@@ -202,6 +202,28 @@ app.post("/contact-us", async  (req, res) => {
     res.redirect('/auth/contact-us');
   }
 });
+const User = require('./models/User'); // adjust path
+
+app.use(async (req, res, next) => {
+  if (req.session.userId) {
+    try {
+      const user = await User.findById(req.session.userId);
+
+      // Make profile available in ALL EJS files
+      res.locals.profile = user || null;
+
+    } catch (error) {
+      console.error("Profile middleware error:", error);
+      res.locals.profile = null;
+    }
+  } else {
+    res.locals.profile = null;
+  }
+
+  next();
+});
+
+
 
 // Routes
 app.use("/auth", require("./routes/auth"));
