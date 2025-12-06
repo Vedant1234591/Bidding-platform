@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team & Management - Propload</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <%- include('../../partials/flash-messages') %>
+    
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Progress Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h1 class="text-2xl font-bold text-gray-800">Team & Management</h1>
+                <span class="text-sm text-gray-500">Step 4 of 6</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-[#2f6c7b] h-2 rounded-full" style="width: 67%"></div>
+            </div>
+            <p class="text-gray-600 mt-2">Add your key team members and management personnel</p>
+        </div>
+
+        <!-- Form -->
+        <form action="/customer/profile/edit/team" method="POST" class="bg-white rounded-lg shadow-sm p-6">
+            <div class="space-y-6">
+                
+                <!-- Team Members Section -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Key Team Members *</h3>
+                    <p class="text-sm text-gray-600 mb-4">Add at least one key team member. You can add multiple team members as needed.</p>
+                    
+                    <div id="teamMembersContainer">
+                        <!-- Dynamic team members will be added here -->
+                        <% if (user.companyProfile?.keyPersonnel && user.companyProfile.keyPersonnel.length > 0) { %>
+                            <% user.companyProfile.keyPersonnel.forEach((member, index) => { %>
+                                <div class="team-member border border-gray-200 rounded-lg p-4 mb-4" data-index="<%= index %>">
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h4 class="font-medium text-gray-700">Team Member <%= index + 1 %></h4>
+                                        <% if (index > 0) { %>
+                                            <button type="button" class="text-red-500 hover:text-red-700 remove-member" data-index="<%= index %>">
+                                                <i class="fas fa-times"></i> Remove
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                    
+                                    <div class="grid md:grid-cols-2 gap-4 mb-3">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                                Full Name *
+                                            </label>
+                                            <input type="text" name="teamMembers[<%= index %>][name]" 
+                                                   value="<%= member.name %>"
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                                   placeholder="Enter full name"
+                                                   required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                                Designation *
+                                            </label>
+                                            <input type="text" name="teamMembers[<%= index %>][designation]" 
+                                                   value="<%= member.designation %>"
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                                   placeholder="e.g., CEO, Project Manager"
+                                                   required>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid md:grid-cols-2 gap-4 mb-3">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                                Email Address
+                                            </label>
+                                            <input type="email" name="teamMembers[<%= index %>][email]" 
+                                                   value="<%= member.email %>"
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                                   placeholder="email@company.com">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                                Phone Number
+                                            </label>
+                                            <input type="tel" name="teamMembers[<%= index %>][phone]" 
+                                                   value="<%= member.phone %>"
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                                   placeholder="+91 9876543210">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex items-center">
+                                        <input type="checkbox" name="teamMembers[<%= index %>][isPrimary]" 
+                                               id="teamMember<%= index %>Primary"
+                                               value="true"
+                                               <%= member.isPrimary ? 'checked' : '' %>
+                                               class="mr-2 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                        <label for="teamMember<%= index %>Primary" class="text-sm text-gray-700">
+                                            Primary Contact Person
+                                        </label>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        <% } else { %>
+                            <!-- Default first team member -->
+                            <div class="team-member border border-gray-200 rounded-lg p-4 mb-4" data-index="0">
+                                <div class="flex justify-between items-center mb-3">
+                                    <h4 class="font-medium text-gray-700">Team Member 1</h4>
+                                    <!-- No remove button for first member -->
+                                </div>
+                                
+                                <div class="grid md:grid-cols-2 gap-4 mb-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Full Name *
+                                        </label>
+                                        <input type="text" name="teamMembers[0][name]" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                               placeholder="Enter full name"
+                                               required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Designation *
+                                        </label>
+                                        <input type="text" name="teamMembers[0][designation]" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                               placeholder="e.g., CEO, Project Manager"
+                                               required>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid md:grid-cols-2 gap-4 mb-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Email Address
+                                        </label>
+                                        <input type="email" name="teamMembers[0][email]" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                               placeholder="email@company.com">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Phone Number
+                                        </label>
+                                        <input type="tel" name="teamMembers[0][phone]" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                               placeholder="+91 9876543210">
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="teamMembers[0][isPrimary]" 
+                                           id="teamMember0Primary"
+                                           value="true"
+                                           checked
+                                           class="mr-2 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="teamMember0Primary" class="text-sm text-gray-700">
+                                        Primary Contact Person
+                                    </label>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                    
+                    <button type="button" id="addTeamMember" 
+                            class="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-[#2f6c7b] hover:text-[#2f6c7b] transition duration-300 mt-4">
+                        <i class="fas fa-plus mr-2"></i>Add Another Team Member
+                    </button>
+                </div>
+
+                <!-- Team Structure Info -->
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 class="font-semibold text-blue-800 mb-2 flex items-center">
+                        <i class="fas fa-info-circle mr-2"></i>
+                        Team Structure Tips
+                    </h4>
+                    <ul class="text-sm text-blue-700 space-y-1">
+                        <li>• Include key decision-makers and project managers</li>
+                        <li>• Designate one person as the primary contact</li>
+                        <li>• Add team members who will interact with clients</li>
+                        <li>• Include technical leads and specialists</li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
+                <a href="/customer/profile/edit/company" 
+                   class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition duration-300">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </a>
+                <button type="submit" 
+                        class="px-6 py-2 bg-[#2f6c7b] text-white rounded-md hover:opacity-90 transition duration-300">
+                    Save Team Details <i class="fas fa-save ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Get initial member count from the rendered HTML
+        let memberCount = document.querySelectorAll('.team-member').length;
+        
+        document.getElementById('addTeamMember').addEventListener('click', function() {
+            const container = document.getElementById('teamMembersContainer');
+            const newMemberDiv = document.createElement('div');
+            newMemberDiv.className = 'team-member border border-gray-200 rounded-lg p-4 mb-4';
+            newMemberDiv.setAttribute('data-index', memberCount);
+            
+            newMemberDiv.innerHTML = `
+                <div class="flex justify-between items-center mb-3">
+                    <h4 class="font-medium text-gray-700">Team Member ${memberCount + 1}</h4>
+                    <button type="button" class="text-red-500 hover:text-red-700 remove-member" data-index="${memberCount}">
+                        <i class="fas fa-times"></i> Remove
+                    </button>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-4 mb-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Full Name *
+                        </label>
+                        <input type="text" name="teamMembers[${memberCount}][name]" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                               placeholder="Enter full name"
+                               required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Designation *
+                        </label>
+                        <input type="text" name="teamMembers[${memberCount}][designation]" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                               placeholder="e.g., CEO, Project Manager"
+                               required>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-4 mb-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Email Address
+                        </label>
+                        <input type="email" name="teamMembers[${memberCount}][email]" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                               placeholder="email@company.com">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Phone Number
+                        </label>
+                        <input type="tel" name="teamMembers[${memberCount}][phone]" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                               placeholder="+91 9876543210">
+                    </div>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" name="teamMembers[${memberCount}][isPrimary]" 
+                           id="teamMember${memberCount}Primary"
+                           value="true"
+                           class="mr-2 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                    <label for="teamMember${memberCount}Primary" class="text-sm text-gray-700">
+                        Primary Contact Person
+                    </label>
+                </div>
+            `;
+            
+            container.appendChild(newMemberDiv);
+            
+            // Add remove functionality
+            newMemberDiv.querySelector('.remove-member').addEventListener('click', function() {
+                newMemberDiv.remove();
+                // Re-index remaining members
+                reindexTeamMembers();
+            });
+            
+            memberCount++;
+        });
+
+        // Remove member functionality for existing members
+        document.querySelectorAll('.remove-member').forEach(button => {
+            button.addEventListener('click', function() {
+                const index = this.getAttribute('data-index');
+                const memberDiv = document.querySelector(`.team-member[data-index="${index}"]`);
+                if (memberDiv) {
+                    memberDiv.remove();
+                    reindexTeamMembers();
+                }
+            });
+        });
+
+        function reindexTeamMembers() {
+            const members = document.querySelectorAll('.team-member');
+            memberCount = members.length;
+            
+            members.forEach((member, index) => {
+                const oldIndex = member.getAttribute('data-index');
+                member.setAttribute('data-index', index);
+                
+                // Update heading
+                const heading = member.querySelector('h4');
+                if (heading) {
+                    heading.textContent = `Team Member ${index + 1}`;
+                }
+                
+                // Update remove button
+                const removeBtn = member.querySelector('.remove-member');
+                if (removeBtn && index > 0) {
+                    removeBtn.setAttribute('data-index', index);
+                }
+                
+                // Update input names
+                const inputs = member.querySelectorAll('input');
+                inputs.forEach(input => {
+                    const name = input.getAttribute('name');
+                    if (name) {
+                        const newName = name.replace(/teamMembers\[\d+\]/, `teamMembers[${index}]`);
+                        input.setAttribute('name', newName);
+                        
+                        // Update ID for checkboxes
+                        if (name.includes('[isPrimary]')) {
+                            const newId = `teamMember${index}Primary`;
+                            input.setAttribute('id', newId);
+                            const label = member.querySelector(`label[for="teamMember${oldIndex}Primary"]`);
+                            if (label) {
+                                label.setAttribute('for', newId);
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        // Ensure only one primary contact is selected
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'checkbox' && e.target.name.includes('[isPrimary]') && e.target.checked) {
+                // Uncheck all other primary checkboxes
+                document.querySelectorAll('input[name$="[isPrimary]"]').forEach(checkbox => {
+                    if (checkbox !== e.target) {
+                        checkbox.checked = false;
+                    }
+                });
+            }
+        });
+
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const teamMembers = document.querySelectorAll('.team-member');
+            let hasPrimary = false;
+            
+            teamMembers.forEach(member => {
+                const primaryCheckbox = member.querySelector('input[name$="[isPrimary]"]');
+                if (primaryCheckbox && primaryCheckbox.checked) {
+                    hasPrimary = true;
+                }
+            });
+            
+            if (!hasPrimary) {
+                e.preventDefault();
+                alert('Please designate one team member as the primary contact person.');
+                return false;
+            }
+        });
+
+        // Initialize remove functionality for existing members on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.remove-member').forEach(button => {
+                button.addEventListener('click', function() {
+                    const index = this.getAttribute('data-index');
+                    const memberDiv = document.querySelector(`.team-member[data-index="${index}"]`);
+                    if (memberDiv) {
+                        memberDiv.remove();
+                        reindexTeamMembers();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

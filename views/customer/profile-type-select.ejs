@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Choose Profile Type - Propload</title>
+
+    <!-- Tailwind -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        .profile-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+        .profile-card:hover {
+            transform: translateY(-5px);
+            border-color: #2f6c7b;
+        }
+        .selected {
+            border-color: #2f6c7b !important;
+            background-color: #f0f9ff !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+
+    <div class="max-w-4xl w-full mx-auto p-6">
+        
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Complete Your Profile</h1>
+            <p class="text-gray-600 text-lg">Choose your profile type to get started</p>
+        </div>
+
+        <%- include('../partials/flash-messages') %>
+
+        <form action="/customer/profile/select-type" method="POST" class="space-y-8">
+
+            <div class="grid md:grid-cols-2 gap-8">
+
+                <!-- INDIVIDUAL -->
+                <label>
+                    <div class="profile-card bg-white rounded-xl shadow-lg p-8 text-center">
+
+                        <!-- Radio must be inside card -->
+                        <input type="radio" name="profileType" value="individual" class="hidden">
+
+                        <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-user text-blue-600 text-3xl"></i>
+                        </div>
+
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Individual</h3>
+                        <p class="text-gray-600 mb-6">Perfect for homeowners, individuals, or personal projects</p>
+
+                        <ul class="text-left text-gray-600 space-y-2 mb-6">
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Personal information</li>
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Project preferences</li>
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Budget planning</li>
+                        </ul>
+
+                        <div class="text-blue-600 font-semibold">
+                            Select Individual →
+                        </div>
+                    </div>
+                </label>
+
+                <!-- COMPANY -->
+                <label>
+                    <div class="profile-card bg-white rounded-xl shadow-lg p-8 text-center">
+
+                        <input type="radio" name="profileType" value="company" class="hidden">
+
+                        <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-building text-green-600 text-3xl"></i>
+                        </div>
+
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">Company / Organization</h3>
+                        <p class="text-gray-600 mb-6">Ideal for businesses, contractors, or organizations</p>
+
+                        <ul class="text-left text-gray-600 space-y-2 mb-6">
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Business details</li>
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Company documentation</li>
+                            <li class="flex items-center"><i class="fas fa-check text-green-500 mr-3"></i>Team management</li>
+                        </ul>
+
+                        <div class="text-green-600 font-semibold">
+                            Select Company →
+                        </div>
+                    </div>
+                </label>
+
+            </div>
+
+            <div class="text-center">
+                <button type="submit" 
+                        class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition text-lg font-semibold">
+                    Continue to Profile Setup
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const cards = document.querySelectorAll('.profile-card');
+
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+
+                // Remove selection from all
+                cards.forEach(c => c.classList.remove('selected'));
+
+                // Add to clicked one
+                card.classList.add('selected');
+
+                // Select its radio input
+                const radio = card.querySelector('input[type="radio"]');
+                radio.checked = true;
+            });
+        });
+    </script>
+
+</body>
+</html>

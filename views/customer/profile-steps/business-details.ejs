@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Details - Propload</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <%- include('../../partials/flash-messages') %>
+    
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Progress Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h1 class="text-2xl font-bold text-gray-800">Business Details</h1>
+                <span class="text-sm text-gray-500">Step 5 of 6</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-[#2f6c7b] h-2 rounded-full" style="width: 83%"></div>
+            </div>
+            <p class="text-gray-600 mt-2">Provide additional business information for better project matching</p>
+        </div>
+
+        <!-- Form -->
+        <form action="/customer/profile/edit/business-details" method="POST" class="bg-white rounded-lg shadow-sm p-6">
+            <div class="space-y-8">
+                
+                <!-- Business Nature & Specialization -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Business Nature & Specialization</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="businessNature" class="block text-sm font-medium text-gray-700 mb-2">
+                                Nature of Business *
+                            </label>
+                            <textarea name="businessNature" id="businessNature" 
+                                      rows="3"
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                      placeholder="Describe your core business activities, services offered, and areas of expertise..."
+                                      required><%= user.companyProfile?.businessNature || '' %></textarea>
+                            <p class="text-sm text-gray-500 mt-1">Describe what your business does in detail</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-3">
+                                Areas of Specialization *
+                            </label>
+                            <div class="grid md:grid-cols-2 gap-3">
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="residential" id="residential"
+                                           <%= user.specialization?.includes('residential') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="residential" class="text-gray-700">Residential Construction</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="commercial" id="commercial"
+                                           <%= user.specialization?.includes('commercial') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="commercial" class="text-gray-700">Commercial Construction</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="renovation" id="renovation"
+                                           <%= user.specialization?.includes('renovation') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="renovation" class="text-gray-700">Renovation</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="interior" id="interior"
+                                           <%= user.specialization?.includes('interior') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="interior" class="text-gray-700">Interior Design</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="architecture" id="architecture"
+                                           <%= user.specialization?.includes('architecture') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="architecture" class="text-gray-700">Architecture</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="electrical" id="electrical"
+                                           <%= user.specialization?.includes('electrical') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="electrical" class="text-gray-700">Electrical</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="plumbing" id="plumbing"
+                                           <%= user.specialization?.includes('plumbing') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="plumbing" class="text-gray-700">Plumbing</label>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" name="specializations" value="carpentry" id="carpentry"
+                                           <%= user.specialization?.includes('carpentry') ? 'checked' : '' %>
+                                           class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                                    <label for="carpentry" class="text-gray-700">Carpentry</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="yearsOfExperience" class="block text-sm font-medium text-gray-700 mb-2">
+                                Years of Experience *
+                            </label>
+                            <input type="number" name="yearsOfExperience" id="yearsOfExperience" 
+                                   value="<%= user.yearsOfExperience || '' %>"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                   placeholder="5"
+                                   min="0"
+                                   max="100"
+                                   required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Business Capacity -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Business Capacity</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="annualTurnover" class="block text-sm font-medium text-gray-700 mb-2">
+                                Annual Turnover (INR) *
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+                                <input type="number" name="annualTurnover" id="annualTurnover" 
+                                       value="<%= user.companyProfile?.turnover || '' %>"
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                       placeholder="5000000"
+                                       min="0"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="employeeCount" class="block text-sm font-medium text-gray-700 mb-2">
+                                Number of Employees *
+                            </label>
+                            <select name="employeeCount" id="employeeCount" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                    required>
+                                <option value="">Select Employee Count</option>
+                                <option value="1-10" <%= user.companyProfile?.employeeCount === '1-10' ? 'selected' : '' %>>1-10 Employees</option>
+                                <option value="11-50" <%= user.companyProfile?.employeeCount === '11-50' ? 'selected' : '' %>>11-50 Employees</option>
+                                <option value="51-200" <%= user.companyProfile?.employeeCount === '51-200' ? 'selected' : '' %>>51-200 Employees</option>
+                                <option value="201-500" <%= user.companyProfile?.employeeCount === '201-500' ? 'selected' : '' %>>201-500 Employees</option>
+                                <option value="501+" <%= user.companyProfile?.employeeCount === '501+' ? 'selected' : '' %>>501+ Employees</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Capabilities -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Project Capabilities</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Maximum Project Size (sq.ft.)
+                            </label>
+                            <input type="number" name="maxProjectSize" 
+                                   value="<%= user.companyProfile?.maxProjectSize || '' %>"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                   placeholder="10000"
+                                   min="0">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Average Project Duration (months)
+                            </label>
+                            <select name="avgProjectDuration" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent">
+                                <option value="">Select Duration</option>
+                                <option value="1-3" <%= user.companyProfile?.avgProjectDuration === '1-3' ? 'selected' : '' %>>1-3 months</option>
+                                <option value="3-6" <%= user.companyProfile?.avgProjectDuration === '3-6' ? 'selected' : '' %>>3-6 months</option>
+                                <option value="6-12" <%= user.companyProfile?.avgProjectDuration === '6-12' ? 'selected' : '' %>>6-12 months</option>
+                                <option value="12+" <%= user.companyProfile?.avgProjectDuration === '12+' ? 'selected' : '' %>>12+ months</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Service Areas
+                            </label>
+                            <textarea name="serviceAreas" 
+                                      rows="2"
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                      placeholder="List the cities or regions where you provide services..."><%= user.companyProfile?.serviceAreas || '' %></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Certifications & Awards -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Certifications & Awards</h3>
+                    <div>
+                        <label for="certifications" class="block text-sm font-medium text-gray-700 mb-2">
+                            Professional Certifications
+                        </label>
+                        <textarea name="certifications" id="certifications" 
+                                  rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                  placeholder="List any professional certifications, awards, or recognitions your company has received..."><%= user.companyProfile?.certifications || '' %></textarea>
+                        <p class="text-sm text-gray-500 mt-1">Separate multiple certifications with commas</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
+                <a href="/customer/profile/edit/professional" 
+                   class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition duration-300">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </a>
+                <button type="submit" 
+                        class="px-6 py-2 bg-[#2f6c7b] text-white rounded-md hover:opacity-90 transition duration-300">
+                    Save Business Details <i class="fas fa-save ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            // Check if at least one specialization is selected
+            const specializations = document.querySelectorAll('input[name="specializations"]:checked');
+            if (specializations.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one area of specialization.');
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>

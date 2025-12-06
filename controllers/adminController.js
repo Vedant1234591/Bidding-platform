@@ -125,6 +125,7 @@ exports.getAllUsers = async (req, res) => {
     return res.render('admin/all-users', {
       user: req.user,
       currentPage: 'all-users',
+      active: 'all-users', 
       users: users || [],
       sellers: sellers || [],
       // pass filters back so EJS can keep values in form
@@ -1570,7 +1571,8 @@ exports.getSystemStatus = async (req, res) => {
         res.render('admin/system-status', {
             user: req.user,
             currentPage: 'system-status',
-            systemStats: autoProcessStats
+            systemStats: autoProcessStats,
+            active: 'system-status'
         });
     } catch (error) {
         console.error('Get system status error:', error);

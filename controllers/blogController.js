@@ -92,7 +92,8 @@ exports.getBlogBySlug = async (req, res) => {
 exports.showCreateForm = (req, res) => {
   try {
     res.render('admin/create-blog', {
-      currentRoute: '/admin/create-blog'
+      currentRoute: '/admin/create-blog',
+      active: "blog"
     });
   } catch (error) {
     console.error('Error in showCreateForm:', error);

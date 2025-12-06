@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Preferences - Propload</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <%- include('../../partials/flash-messages') %>
+    
+    <div class="max-w-3xl mx-auto px-4 py-8">
+        <!-- Progress Header -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h1 class="text-2xl font-bold text-gray-800">Project Preferences</h1>
+                <span class="text-sm text-gray-500">Step 5 of 6</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-[#2f6c7b] h-2 rounded-full" style="width: 83%"></div>
+            </div>
+            <p class="text-gray-600 mt-2">Tell us about your project preferences for better recommendations</p>
+        </div>
+
+        <!-- Form -->
+        <form action="/customer/profile/edit/preferences" method="POST" class="bg-white rounded-lg shadow-sm p-6">
+            <div class="space-y-8">
+                
+                <!-- Budget Range -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Budget Range (INR)</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="minBudget" class="block text-sm font-medium text-gray-700 mb-2">
+                                Minimum Budget *
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+                                <input type="number" name="minBudget" id="minBudget" 
+                                       value="<%= user.individualProfile?.preferences?.budgetRange?.min || '' %>"
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                       placeholder="500000"
+                                       min="0"
+                                       required>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="maxBudget" class="block text-sm font-medium text-gray-700 mb-2">
+                                Maximum Budget *
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">₹</span>
+                                <input type="number" name="maxBudget" id="maxBudget" 
+                                       value="<%= user.individualProfile?.preferences?.budgetRange?.max || '' %>"
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent"
+                                       placeholder="2000000"
+                                       min="0"
+                                       required>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">This helps us match you with projects within your budget range</p>
+                </div>
+
+                <!-- Preferred Locations -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Preferred Locations</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="mumbai" id="mumbai"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('mumbai') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="mumbai" class="text-gray-700">Mumbai</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="delhi" id="delhi"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('delhi') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="delhi" class="text-gray-700">Delhi</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="bangalore" id="bangalore"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('bangalore') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="bangalore" class="text-gray-700">Bangalore</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="chennai" id="chennai"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('chennai') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="chennai" class="text-gray-700">Chennai</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="hyderabad" id="hyderabad"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('hyderabad') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="hyderabad" class="text-gray-700">Hyderabad</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="preferredLocations" value="pune" id="pune"
+                                   <%= user.individualProfile?.preferences?.preferredLocations?.includes('pune') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="pune" class="text-gray-700">Pune</label>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Select locations where you'd prefer to undertake projects</p>
+                </div>
+
+                <!-- Project Types -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Preferred Project Types</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="residential" id="residential"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('residential') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="residential" class="text-gray-700">Residential Construction</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="commercial" id="commercial"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('commercial') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="commercial" class="text-gray-700">Commercial Construction</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="renovation" id="renovation"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('renovation') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="renovation" class="text-gray-700">Home Renovation</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="interior" id="interior"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('interior') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="interior" class="text-gray-700">Interior Design</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="architecture" id="architecture"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('architecture') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="architecture" class="text-gray-700">Architecture Design</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="electrical" id="electrical"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('electrical') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="electrical" class="text-gray-700">Electrical Work</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" name="projectTypes" value="plumbing" id="plumbing"
+                                   <%= user.individualProfile?.preferences?.projectTypes?.includes('plumbing') ? 'checked' : '' %>
+                                   class="mr-3 text-[#2f6c7b] focus:ring-[#2f6c7b]">
+                            <label for="plumbing" class="text-gray-700">Plumbing Work</label>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Select the types of projects you're interested in</p>
+                </div>
+
+                <!-- Additional Preferences -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Additional Preferences</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Project Timeline Preference
+                            </label>
+                            <select name="timelinePreference" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent">
+                                <option value="">Select Timeline</option>
+                                <option value="urgent" <%= user.individualProfile?.preferences?.timelinePreference === 'urgent' ? 'selected' : '' %>>Urgent (1-3 months)</option>
+                                <option value="standard" <%= user.individualProfile?.preferences?.timelinePreference === 'standard' ? 'selected' : '' %>>Standard (3-6 months)</option>
+                                <option value="flexible" <%= user.individualProfile?.preferences?.timelinePreference === 'flexible' ? 'selected' : '' %>>Flexible (6+ months)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Preferred Project Size
+                            </label>
+                            <select name="projectSize" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2f6c7b] focus:border-transparent">
+                                <option value="">Select Project Size</option>
+                                <option value="small" <%= user.individualProfile?.preferences?.projectSize === 'small' ? 'selected' : '' %>>Small (Under 1000 sq.ft.)</option>
+                                <option value="medium" <%= user.individualProfile?.preferences?.projectSize === 'medium' ? 'selected' : '' %>>Medium (1000-2000 sq.ft.)</option>
+                                <option value="large" <%= user.individualProfile?.preferences?.projectSize === 'large' ? 'selected' : '' %>>Large (2000+ sq.ft.)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
+                <a href="/customer/profile/edit/professional" 
+                   class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition duration-300">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </a>
+                <button type="submit" 
+                        class="px-6 py-2 bg-[#2f6c7b] text-white rounded-md hover:opacity-90 transition duration-300">
+                    Save Preferences <i class="fas fa-save ml-2"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Budget validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const minBudget = parseInt(document.getElementById('minBudget').value);
+            const maxBudget = parseInt(document.getElementById('maxBudget').value);
+            
+            if (minBudget > maxBudget) {
+                e.preventDefault();
+                alert('Maximum budget should be greater than minimum budget.');
+                return false;
+            }
+            
+            // Check if at least one location is selected
+            const locations = document.querySelectorAll('input[name="preferredLocations"]:checked');
+            if (locations.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one preferred location.');
+                return false;
+            }
+            
+            // Check if at least one project type is selected
+            const projectTypes = document.querySelectorAll('input[name="projectTypes"]:checked');
+            if (projectTypes.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one project type.');
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>
