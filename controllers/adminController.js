@@ -7,6 +7,8 @@ const Notice = require('../models/Notice');
 const CertificateService = require('../services/certificateService');
 const statusAutomation = require('../services/statusAutomation');
 const mongoose = require('mongoose');
+// const mongoose = require("mongoose");
+const cloudinary = require("cloudinary").v2;
 
 
 
@@ -30,22 +32,107 @@ exports.VerifySeller = async (req, res) => {
 
 
 // User Management
-exports.getAllUsers = async (req, res) => {
-  try {
-    const users = await User.find()
+// exports.getAllUsers = async (req, res) => {
+//   try {
+//     const users = await User.find()
     
      
 
-    const sellers = await Seller.find().populate('userId');
+//     const sellers = await Seller.find().populate('userId');
      
-    console.log("debug",req.user)
-    console.log("debug",sellers)
+//     console.log("debug",req.user)
+//     console.log("debug",sellers)
+//     return res.render('admin/all-users', {
+//       user: req.user,
+//       currentPage: 'all-users',
+//       users: users || [],
+//       sellers: sellers || []
+//     });
+//   } catch (error) {
+//     console.error('Get all users error:', error);
+//     req.flash('error', 'Error loading users');
+//     return res.redirect('/admin/dashboard');
+//   }
+// };
+
+//uttkarsh
+exports.getAllUsers = async (req, res) => {
+  try {
+    const { search, role, status, verification } = req.query;
+
+    // Base filters
+    const userQuery = {};
+    const sellerQuery = {};
+
+    // 🔹 ROLE FILTER
+    if (role) {
+      if (role === 'seller') {
+        // Only seller profiles
+        sellerQuery['userId.role'] = 'seller';
+        // Exclude sellers from users list
+        userQuery.role = { $ne: 'seller' };
+      } else {
+        // Customers/Admins in User model
+        userQuery.role = role;
+        // Just in case some sellers also have that role (usually not)
+        sellerQuery['userId.role'] = role;
+      }
+    }
+
+    // 🔹 SEARCH FILTER (name / email / company)
+    if (search) {
+      const regex = new RegExp(search, 'i');
+
+      userQuery.$or = [
+        { name: regex },
+        { email: regex },
+        { companyName: regex },
+      ];
+
+      sellerQuery.$or = [
+        { 'userId.name': regex },
+        { 'userId.email': regex },
+        { 'userId.companyName': regex },
+      ];
+    }
+
+    // 🔹 STATUS FILTER (active / inactive)
+    if (status === 'active') {
+      userQuery.isActive = true;
+      sellerQuery['userId.isActive'] = true;
+    } else if (status === 'inactive') {
+      userQuery.isActive = false;
+      sellerQuery['userId.isActive'] = false;
+    }
+
+    // 🔹 VERIFICATION FILTER
+    // - normal users: isVerified
+    // - sellers: adminVerified
+    if (verification === 'verified') {
+      userQuery.isVerified = true;
+      sellerQuery.adminVerified = true;
+    } else if (verification === 'unverified') {
+      userQuery.isVerified = false;
+      sellerQuery.adminVerified = false;
+    }
+
+    // 🌐 Fetch data
+    const users = await User.find(userQuery).sort({ createdAt: -1 });
+    const sellers = await Seller.find(sellerQuery)
+      .populate('userId')
+      .sort({ createdAt: -1 });
+
     return res.render('admin/all-users', {
       user: req.user,
       currentPage: 'all-users',
       active: 'all-users', 
       users: users || [],
-      sellers: sellers || []
+      sellers: sellers || [],
+      // pass filters back so EJS can keep values in form
+      search: search || '',
+      role: role || '',
+      status: status || '',
+      verification: verification || '',
     });
   } catch (error) {
     console.error('Get all users error:', error);
@@ -53,6 +140,7 @@ exports.getAllUsers = async (req, res) => {
     return res.redirect('/admin/dashboard');
   }
 };
+
 
 exports.getUserDetails = async (req, res) => {
     try {
@@ -207,28 +295,113 @@ exports.forceCloseBidding = async (req, res) => {
 };
 
 // Bid Management
+// exports.getAllBids = async (req, res) => {
+//     try {
+//         const bids = await Bid.find()
+//             .populate('project', 'title category')
+//             .populate('seller', 'name companyName')
+//             .populate('customer', 'name email')
+//             .sort({ createdAt: -1 });
+//         console.log('Bids fetched:', bids[0].adminVerified);
+//         res.render('admin/all-bids', {
+//             user: req.user,
+//             currentPage: 'all-bids',
+//             bids: bids || [],
+//             moment: require('moment')
+//         });
+//     } catch (error) {
+//         console.error('Get all bids error:', error);
+//         req.flash('error', 'Error loading bids');
+//         res.redirect('/admin/dashboard');
+//     }
+// };
+
+//uttkarsh
+
 exports.getAllBids = async (req, res) => {
-    try {
-        let bids = await Bid.find()
-            .populate('project', 'title category')
-            .populate('seller', 'name companyName')
-            .populate('customer', 'name email')
-            .sort({ createdAt: -1 });
-        console.log('Bids fetched:', bids[0].adminVerified);
-          bids = bids.filter(bid => bid.project );
-        res.render('admin/all-bids', {
-            user: req.user,
-            currentPage: 'all-bids',
-            bids: bids || [],
-            active: 'all-bids', 
-            moment: require('moment')
-        });
-    } catch (error) {
-        console.error('Get all bids error:', error);
-        req.flash('error', 'Error loading bids');
-        res.redirect('/admin/dashboard');
+  try {
+    let {
+      search,
+      status,
+      startDate,
+      endDate,
+      minAmount,
+      maxAmount,
+    } = req.query;
+
+    const query = {};
+
+    // STATUS
+    if (status && status !== "") {
+      query.status = status;
     }
+
+    // DATE RANGE
+    if (startDate || endDate) {
+      const dateFilter = {};
+      if (startDate) dateFilter.$gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59);
+        dateFilter.$lte = end;
+      }
+      query.createdAt = dateFilter; // add only if not empty
+    }
+
+    // AMOUNT RANGE
+    const amountFilter = {};
+    if (minAmount && !isNaN(minAmount)) {
+      amountFilter.$gte = Number(minAmount);
+    }
+    if (maxAmount && !isNaN(maxAmount)) {
+      amountFilter.$lte = Number(maxAmount);
+    }
+    if (Object.keys(amountFilter).length > 0) {
+      query.amount = amountFilter;
+    }
+
+    // FETCH BIDS
+    let bids = await Bid.find(query)
+      .populate("project", "title category")
+      .populate("seller", "name companyName")
+      .populate("customer", "name email")
+      .sort({ createdAt: -1 });
+
+    // SEARCH FILTER (only applied if search exists)
+    if (search && search.trim() !== "") {
+      const term = search.trim().toLowerCase();
+
+      bids = bids.filter((bid) => {
+        return (
+          bid.project?.title?.toLowerCase().includes(term) ||
+          bid.seller?.name?.toLowerCase().includes(term) ||
+          bid.seller?.companyName?.toLowerCase().includes(term)
+        );
+      });
+    }
+
+    // RENDER PAGE
+    res.render("admin/all-bids", {
+      user: req.user,
+      currentPage: "bids",
+      bids,
+      moment: require("moment"),
+      search,
+      status,
+      startDate,
+      endDate,
+      minAmount,
+      maxAmount,
+    });
+
+  } catch (error) {
+    console.error("Get all bids error:", error);
+    req.flash("error", "Error loading bids");
+    res.redirect("/admin/dashboard");
+  }
 };
+
+
 
 
 
@@ -778,24 +951,96 @@ exports.rejectContract = async (req, res) => {
 };
 
 // Download Contract Documents for Admin Review
+
+//Uttkarsh
 exports.downloadCustomerContract = async (req, res) => {
-    try {
-        const { contractId } = req.params;
+  try {
+    const { contractId } = req.params;
 
-        const contract = await Contract.findById(contractId);
-        if (!contract || !contract.customerSignedContract?.url) {
-            req.flash('error', 'Customer contract not available');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        console.log('📥 Downloading customer contract:', contract.customerSignedContract.url);
-        res.redirect(contract.customerSignedContract.url);
-    } catch (error) {
-        console.error('❌ Download customer contract error:', error);
-        req.flash('error', 'Error downloading customer contract');
-        res.redirect('/admin/pending-contracts');
+    // 1️⃣ Validate ID
+    if (!mongoose.Types.ObjectId.isValid(contractId)) {
+      console.error("❌ Invalid contractId format:", contractId);
+      req.flash("error", "Invalid contract ID format");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // 2️⃣ Get contract
+    const contract = await Contract.findById(contractId);
+    if (!contract || !contract.customerSignedContract?.url) {
+      req.flash("error", "Customer contract not available");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    const fileData = contract.customerSignedContract;
+    const fileUrl = fileData.url;
+
+    console.log("🔗 Customer contract URL (admin):", fileUrl);
+
+    // 3️⃣ Extract public_id (same pattern as seller)
+    let publicId = fileData.public_id;
+
+    if (!publicId) {
+      const afterUpload = fileUrl.split("/upload/")[1]; // propload/contracts/....pdf
+      if (afterUpload) {
+        const dotIndex = afterUpload.lastIndexOf(".");
+        publicId =
+          dotIndex === -1 ? afterUpload : afterUpload.substring(0, dotIndex);
+      }
+    }
+
+    if (!publicId) {
+      console.error("❌ Could not derive public_id from URL:", fileUrl);
+      req.flash("error", "Invalid Cloudinary contract path");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    console.log("📂 Extracted publicId (customer, admin):", publicId);
+
+    // 4️⃣ Generate signed URL — same config as working seller code
+    const signedUrl = cloudinary.utils.private_download_url(publicId, null, {
+      resource_type: "raw", // PDFs/docs
+      type: "upload",       // NOT "authenticated"
+      attachment: true,     // force download
+    });
+
+    console.log("✅ Signed Cloudinary customer contract URL (admin):", signedUrl);
+
+    // 5️⃣ Optional headers
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="customer_contract_${contractId}.pdf"`
+    );
+    res.setHeader("Content-Type", "application/pdf");
+
+    return res.redirect(signedUrl);
+  } catch (error) {
+    console.error("❌ Download customer contract (admin) error:", error);
+    req.flash(
+      "error",
+      "Error downloading customer contract: " + (error.message || "Unknown error")
+    );
+    return res.redirect("/admin/pending-contracts");
+  }
 };
+
+// exports.downloadCustomerContract = async (req, res) => {
+//     try {
+//         const { contractId } = req.params;
+
+//         const contract = await Contract.findById(contractId);
+//         if (!contract || !contract.customerSignedContract?.url) {
+//             req.flash('error', 'Customer contract not available');
+//             return res.redirect('/admin/pending-contracts');
+//         }
+
+//         console.log('📥 Downloading customer contract:', contract.customerSignedContract.url);
+//         res.redirect(contract.customerSignedContract.url);
+//     } catch (error) {
+//         console.error('❌ Download customer contract error:', error);
+//         req.flash('error', 'Error downloading customer contract');
+//         res.redirect('/admin/pending-contracts');
+//     }
+// };
 exports.getPendingContracts = async (req, res) => {
     try {
         console.log('🔄 Loading pending contracts...');
@@ -937,55 +1182,254 @@ exports.getContractDetails = async (req, res) => {
     }
 };
 // Download Seller Contract
+// exports.downloadSellerContract = async (req, res) => {
+//     try {
+//         const { contractId } = req.params;
+
+//         const contract = await Contract.findById(contractId);
+//         if (!contract || !contract.sellerSignedContract?.url) {
+//             req.flash('error', 'Seller contract not available');
+//             return res.redirect('/admin/pending-contracts');
+//         }
+
+//         console.log('📥 Downloading seller contract:', contract.sellerSignedContract.url);
+//         res.redirect(contract.sellerSignedContract.url);
+//     } catch (error) {
+//         console.error('❌ Download seller contract error:', error);
+//         req.flash('error', 'Error downloading seller contract');
+//         res.redirect('/admin/pending-contracts');
+//     }
+// };
+
+//uttkarsh
+
 exports.downloadSellerContract = async (req, res) => {
-    try {
-        const { contractId } = req.params;
+  try {
+    const { contractId } = req.params;
 
-        const contract = await Contract.findById(contractId);
-        if (!contract || !contract.sellerSignedContract?.url) {
-            req.flash('error', 'Seller contract not available');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        console.log('📥 Downloading seller contract:', contract.sellerSignedContract.url);
-        res.redirect(contract.sellerSignedContract.url);
-    } catch (error) {
-        console.error('❌ Download seller contract error:', error);
-        req.flash('error', 'Error downloading seller contract');
-        res.redirect('/admin/pending-contracts');
+    // 1️⃣ Validate ID
+    if (!mongoose.Types.ObjectId.isValid(contractId)) {
+      console.error("❌ Invalid contractId format:", contractId);
+      req.flash("error", "Invalid contract ID format");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // 2️⃣ Get contract
+    const contract = await Contract.findById(contractId);
+    if (!contract || !contract.sellerSignedContract?.url) {
+      req.flash("error", "Seller contract not available");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    const fileData = contract.sellerSignedContract;
+    const fileUrl = fileData.url;
+
+    console.log("🔗 Seller contract URL (admin):", fileUrl);
+
+    // 3️⃣ Extract public_id EXACTLY like seller-side code
+    let publicId = fileData.public_id;
+
+    if (!publicId) {
+      const afterUpload = fileUrl.split("/upload/")[1]; // propload/contracts/....pdf
+      if (afterUpload) {
+        const dotIndex = afterUpload.lastIndexOf(".");
+        publicId =
+          dotIndex === -1 ? afterUpload : afterUpload.substring(0, dotIndex);
+      }
+    }
+
+    if (!publicId) {
+      console.error("❌ Could not derive public_id from URL:", fileUrl);
+      req.flash("error", "Invalid Cloudinary contract path");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    console.log("📂 Extracted publicId (admin):", publicId);
+
+    // 4️⃣ Generate signed URL with SAME options as working seller code
+    const signedUrl = cloudinary.utils.private_download_url(publicId, null, {
+      resource_type: "raw", // same as upload
+      type: "upload",       // 🔑 NOT 'authenticated'
+      attachment: true,     // force download
+    });
+
+    console.log("✅ Signed Cloudinary seller contract URL (admin):", signedUrl);
+
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="seller_contract_${contractId}.pdf"`
+    );
+    res.setHeader("Content-Type", "application/pdf");
+
+    return res.redirect(signedUrl);
+  } catch (error) {
+    console.error("❌ Download seller contract (admin) error:", error);
+    req.flash(
+      "error",
+      "Error downloading seller contract: " + (error.message || "Unknown error")
+    );
+    return res.redirect("/admin/pending-contracts");
+  }
 };
+
+
 // Download Contract Template
+// exports.downloadContractTemplate = async (req, res) => {
+//     try {
+//         const { contractId, party } = req.params;
+
+//         const contract = await Contract.findById(contractId);
+//         if (!contract) {
+//             req.flash('error', 'Contract not found');
+//             return res.redirect('/admin/pending-contracts');
+//         }
+
+//         let templateUrl = null;
+//         if (party === 'customer' && contract.customerTemplate?.url) {
+//             templateUrl = contract.customerTemplate.url;
+//         } else if (party === 'seller' && contract.sellerTemplate?.url) {
+//             templateUrl = contract.sellerTemplate.url;
+//         }
+
+//         if (!templateUrl) {
+//             req.flash('error', 'Contract template not available');
+//             return res.redirect('/admin/pending-contracts');
+//         }
+
+//         console.log('📥 Downloading contract template:', templateUrl);
+//         res.redirect(templateUrl);
+//     } catch (error) {
+//         console.error('❌ Download contract template error:', error);
+//         req.flash('error', 'Error downloading contract template');
+//         res.redirect('/admin/pending-contracts');
+//     }
+// };
+
+//uttkarsh
 exports.downloadContractTemplate = async (req, res) => {
-    try {
-        const { contractId, party } = req.params;
+  try {
+    const { contractId, party } = req.params;
+    const normalizedParty = (party || "").toLowerCase();
 
-        const contract = await Contract.findById(contractId);
-        if (!contract) {
-            req.flash('error', 'Contract not found');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        let templateUrl = null;
-        if (party === 'customer' && contract.customerTemplate?.url) {
-            templateUrl = contract.customerTemplate.url;
-        } else if (party === 'seller' && contract.sellerTemplate?.url) {
-            templateUrl = contract.sellerTemplate.url;
-        }
-
-        if (!templateUrl) {
-            req.flash('error', 'Contract template not available');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        console.log('📥 Downloading contract template:', templateUrl);
-        res.redirect(templateUrl);
-    } catch (error) {
-        console.error('❌ Download contract template error:', error);
-        req.flash('error', 'Error downloading contract template');
-        res.redirect('/admin/pending-contracts');
+    // 1️⃣ Validate party
+    if (!["customer", "seller"].includes(normalizedParty)) {
+      req.flash("error", "Invalid contract party");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // 2️⃣ Validate contractId
+    if (!mongoose.Types.ObjectId.isValid(contractId)) {
+      console.error("❌ Invalid contractId format:", contractId);
+      req.flash("error", "Invalid contract ID format");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    // 3️⃣ Fetch contract
+    const contract = await Contract.findById(contractId)
+      .populate("bid project");
+
+    if (!contract) {
+      req.flash("error", "Contract not found");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    // 4️⃣ Pick correct template (customer / seller)
+    const template =
+      normalizedParty === "customer"
+        ? contract.customerTemplate
+        : contract.sellerTemplate;
+
+    if (!template) {
+      console.error("❌ Template object missing on contract");
+      req.flash("error", "Contract template not available yet");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    const fileUrl = template.url || template.secure_url;
+    if (!fileUrl) {
+      console.error("❌ Template URL missing:", template);
+      req.flash("error", "Contract template not available yet");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    console.log(`🔗 ${normalizedParty} template URL:`, fileUrl);
+
+    // 5️⃣ Try to get public_id directly from DB
+    let publicId = template.public_id || null;
+    let format = template.format || "pdf";
+    const resourceType = template.resource_type || "raw";
+
+    // 6️⃣ If no public_id stored, try to extract from URL
+    if (!publicId) {
+      try {
+        // Remove query params if any
+        const urlWithoutQuery = fileUrl.split("?")[0];
+
+        // Try both /upload/ and /authenticated/ (Cloudinary types)
+        let pathPart = null;
+
+        if (urlWithoutQuery.includes("/upload/")) {
+          pathPart = urlWithoutQuery.split("/upload/")[1];
+        } else if (urlWithoutQuery.includes("/authenticated/")) {
+          pathPart = urlWithoutQuery.split("/authenticated/")[1];
+        }
+
+        if (pathPart) {
+          const lastDot = pathPart.lastIndexOf(".");
+          if (lastDot !== -1) {
+            publicId = pathPart.substring(0, lastDot); // everything before extension
+            const ext = pathPart.substring(lastDot + 1);
+            if (!template.format) {
+              format = ext || "pdf";
+            }
+          } else {
+            publicId = pathPart; // no extension
+          }
+        }
+      } catch (e) {
+        console.warn("⚠️ Failed to parse public_id from URL:", e);
+      }
+    }
+
+    // 7️⃣ If still no publicId, last resort: just redirect to URL
+    if (!publicId) {
+      console.warn(
+        "⚠️ Could not derive public_id. Falling back to direct redirect.",
+        fileUrl
+      );
+      return res.redirect(fileUrl);
+    }
+
+    console.log("📂 Using publicId for template:", publicId, "format:", format);
+
+    // 8️⃣ Generate signed Cloudinary URL
+    const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: resourceType, // 'raw' for PDFs/docs
+      type: "authenticated",       // matches your seller code
+      attachment: true,           // force browser download
+    });
+
+    console.log("✅ Signed Cloudinary template URL:", signedUrl);
+
+    // 9️⃣ Optional: suggest filename
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${normalizedParty}_contract_template_${contractId}.${format}"`
+    );
+
+    return res.redirect(signedUrl);
+  } catch (error) {
+    console.error("❌ Download contract template (admin) error:", error);
+    req.flash(
+      "error",
+      "Error downloading contract template: " + (error.message || "Unknown error")
+    );
+    return res.redirect("/admin/pending-contracts");
+  }
 };
+
+
+
 
 
 // Fix the bulkApproveContracts method
@@ -1488,26 +1932,109 @@ exports.getDashboard = async (req, res) => {
 };
 
 // UPDATED: Get all projects with new statuses
+// exports.getAllProjects = async (req, res) => {
+//   try {
+//     const projects = await Project.find()
+//       .populate('customer', 'name email')
+//       .populate('selectedBid')
+//       .sort({ createdAt: -1 });
+
+//     res.render('admin/all-projects', {
+//       user: req.user,
+//       currentPage: 'all-projects',
+//       projects: projects || [],
+//       moment: require('moment')
+//     });
+//   } catch (error) {
+//     console.error('Get all projects error:', error);
+//     req.flash('error', 'Error loading projects');
+//     res.redirect('/admin/dashboard');
+//   }
+// };
+
+//uttkarsh
 exports.getAllProjects = async (req, res) => {
   try {
-    const projects = await Project.find()
-      .populate('customer', 'name email')
-      .populate('selectedBid')
+    const {
+      search,
+      category,
+      status,
+      adminStatus,
+      startDate,
+      endDate,
+    } = req.query;
+
+    // 1️⃣ Build query object
+    const query = {};
+
+    // 🔍 Text search (adjust field names as per your schema)
+    if (search && search.trim() !== "") {
+      const regex = new RegExp(search.trim(), "i"); // case-insensitive
+      query.$or = [
+        { title: regex },          // project title
+        { "customerName": regex }, // if you store customerName directly
+        // you can remove/change this depending on schema
+      ];
+    }
+
+    // 📂 Category filter
+    if (category && category !== "") {
+      query.category = category;
+    }
+
+    // 📌 Project status filter
+    if (status && status !== "") {
+      query.status = status; // pending / active / defected / completed
+    }
+
+    // ✅ Admin verification status
+    if (adminStatus && adminStatus !== "") {
+      query.adminStatus = adminStatus; // pending / approved / rejected
+    }
+
+    // 🗓 Date range filter
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999); // include whole endDate
+        query.createdAt.$lte = end;
+      }
+    }
+
+    // 2️⃣ Get distinct categories for dropdown
+    const categories = await Project.distinct("category");
+
+    // 3️⃣ Fetch filtered projects
+    const projects = await Project.find(query)
+      .populate("customer", "name email")
+      .populate("selectedBid")
       .sort({ createdAt: -1 });
 
-    res.render('admin/all-projects', {
+    // 4️⃣ Render view with filters + data
+    res.render("admin/all-projects", {
       user: req.user,
-      currentPage: 'all-projects',
-       active: "all-projects",
+      currentPage: "all-projects",
       projects: projects || [],
-      moment: require('moment')
+      categories,
+      search: search || "",
+      category: category || "",
+      status: status || "",
+      adminStatus: adminStatus || "",
+      startDate: startDate || "",
+      endDate: endDate || "",
+      moment: require("moment"),
     });
   } catch (error) {
-    console.error('Get all projects error:', error);
-    req.flash('error', 'Error loading projects');
-    res.redirect('/admin/dashboard');
+    console.error("Get all projects error:", error);
+    req.flash("error", "Error loading projects");
+    res.redirect("/admin/dashboard");
   }
 };
+
 
 
 

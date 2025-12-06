@@ -2,76 +2,142 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All Projects - Admin - Propload</title>
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
 
   <style>
     :root {
       --propload-secondary: #2f6c7b;
-      --card-shadow: 0 8px 20px rgba(47,76,86,0.06);
+      --propload-primary: #e9e2b3;
     }
-
-    body { background: #f9fafb; }
-
+    body {
+      background: #f9fafb;
+    }
     .content-area {
       margin-left: 280px;
       transition: margin-left .25s ease;
     }
-
     @media(max-width:1024px){
       .content-area { margin-left:0; }
     }
-
     .card {
-      background:white;
-      border-radius:10px;
-      border:1px solid rgba(0,0,0,0.04);
-      box-shadow:var(--card-shadow);
-      transition:.2s ease;
-    }
-    .card:hover {
-      transform:translateY(-2px);
-      box-shadow:0 10px 25px rgba(47,76,86,0.08);
+      background: white;
+      border-radius: 10px;
+      border: 1px solid rgba(0,0,0,0.04);
+      box-shadow: 0 8px 20px rgba(47,76,86,0.06);
     }
   </style>
 </head>
 
-<body class="text-slate-900">
+<body>
 
-  <!-- Sidebar -->
-  <%- include('./sideNav') %>
+  <!-- Admin Sidebar -->
+ <%- include('../admin/sideNav', { active: 'projects' }) %>
+
 
   <main class="content-area min-h-screen px-6 py-8">
     <div class="max-w-7xl mx-auto">
 
-      <!-- Header -->
-      <div class="mb-8 p-5 bg-white border border-gray-100 rounded-xl shadow-sm">
-  <h1 class="text-2xl font-bold text-slate-800">
-    All Projects
-  </h1>
-
-  <p class="text-slate-500 mt-1 text-sm">
-    Manage & monitor all system projects
-  </p>
-
-  <div class="mt-3 w-16 h-1 rounded-full bg-[var(--propload-secondary)]"></div>
-</div>
-
-
       <!-- Flash Messages -->
       <%- include('../partials/flash-messages1') %>
 
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-500">All Projects</h1>
+          <p class="text-slate-500 mt-1">Manage and monitor all system projects</p>
+        </div>
+      </div>
 
-        <!-- Total Projects -->
-        <div class="card p-5 flex items-center">
-          <div class="p-3 bg-blue-100 text-blue-600 rounded-full">
+      <!-- FILTER BAR -->
+      <div class="card p-6 mb-8">
+        <form action="/admin/all-projects" method="GET" class="grid md:grid-cols-4 gap-4">
+
+          <!-- Search -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Search Project</label>
+            <input type="text" name="search" value="<%= search || '' %>"
+              placeholder="Title / Customer..."
+              class="w-full mt-1 px-3 py-2 border rounded-md focus:ring focus:ring-[var(--propload-secondary)]">
+          </div>
+
+          <!-- Category Filter -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Category</label>
+            <select name="category"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+              <option value="">All</option>
+              <% categories.forEach(cat => { %>
+                <option value="<%= cat %>" <%= category===cat ? "selected" : "" %>><%= cat %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <!-- Project Status -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Project Status</label>
+            <select name="status"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+              <option value="">All</option>
+              <option value="pending" <%= status==='pending'?"selected":"" %>>Pending</option>
+              <option value="active" <%= status==='active'?"selected":"" %>>Active</option>
+              <option value="defected" <%= status==='defected'?"selected":"" %>>Defected</option>
+              <option value="completed" <%= status==='completed'?"selected":"" %>>Completed</option>
+            </select>
+          </div>
+
+          <!-- Verification Status -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Verification</label>
+            <select name="adminStatus"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+              <option value="">All</option>
+              <option value="pending" <%= adminStatus==='pending'?"selected":"" %>>Pending</option>
+              <option value="approved" <%= adminStatus==='approved'?"selected":"" %>>Approved</option>
+              <option value="rejected" <%= adminStatus==='rejected'?"selected":"" %>>Rejected</option>
+            </select>
+          </div>
+
+          <!-- Date Range -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Created After</label>
+            <input type="date" name="startDate" value="<%= startDate || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <div>
+            <label class="text-sm font-medium text-slate-600">Created Before</label>
+            <input type="date" name="endDate" value="<%= endDate || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <!-- Buttons -->
+          <div class="md:col-span-2 flex items-end gap-3">
+<button type="submit"
+  style="background-color:#2f6c7b !important; color:white !important;"
+  class="px-5 py-2 rounded-md hover:opacity-90 transition">
+  <i class="fas fa-filter mr-2"></i> Apply Filters
+</button>
+
+
+
+            <a href="/admin/all-projects"
+              class="px-5 py-2 bg-gray-200 text-gray-700 rounded-md">
+              Reset
+            </a>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-blue-100 text-blue-600 rounded-lg">
             <i class="fas fa-project-diagram text-xl"></i>
           </div>
           <div class="ml-4">
@@ -80,9 +146,8 @@
           </div>
         </div>
 
-        <!-- Pending -->
-        <div class="card p-5 flex items-center">
-          <div class="p-3 bg-yellow-100 text-yellow-600 rounded-full">
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-yellow-100 text-yellow-600 rounded-lg">
             <i class="fas fa-clock text-xl"></i>
           </div>
           <div class="ml-4">
@@ -91,9 +156,8 @@
           </div>
         </div>
 
-        <!-- Active -->
-        <div class="card p-5 flex items-center">
-          <div class="p-3 bg-green-100 text-green-600 rounded-full">
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-green-100 text-green-600 rounded-lg">
             <i class="fas fa-check-circle text-xl"></i>
           </div>
           <div class="ml-4">
@@ -102,151 +166,120 @@
           </div>
         </div>
 
-        <!-- Defected -->
-        <div class="card p-5 flex items-center">
-          <div class="p-3 bg-red-100 text-red-600 rounded-full">
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-red-100 text-red-600 rounded-lg">
             <i class="fas fa-exclamation-triangle text-xl"></i>
           </div>
           <div class="ml-4">
-            <p class="text-sm text-slate-500">Defected</p>
+            <p class="text-sm text-slate-500">Defected Projects</p>
             <p class="text-2xl font-bold"><%= projects.filter(p=>p.adminStatus==='rejected').length %></p>
           </div>
         </div>
-
       </div>
 
       <!-- Projects Table -->
       <div class="card overflow-hidden">
         <div class="overflow-x-auto">
-
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Customer</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Bids</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Round</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Created</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Verification</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Project</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Bids</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Round</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Verification</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
 
             <tbody class="bg-white divide-y divide-gray-200">
               <% projects.forEach(project => { %>
-              <tr class="hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-800">
+                      <a href="/admin/projects/<%= project._id %>" class="text-[var(--propload-secondary)]">
+                        <%= project.title %>
+                      </a>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                      <%= project.category.replace('-', ' ') %>
+                    </div>
+                  </td>
 
-                <!-- Title -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <a href="/admin/projects/<%= project._id %>"
-                     class="text-[var(--propload-secondary)] font-medium hover:underline">
-                     <%= project.title %>
-                  </a>
-                  <p class="text-xs text-slate-500 capitalize"><%= project.category.replace('-', ' ') %></p>
-                </td>
+                  <td class="px-6 py-4">
+                    <p class="text-sm text-gray-900"><%= project.customer.name %></p>
+                    <p class="text-sm text-gray-500"><%= project.customer.email %></p>
+                  </td>
 
-                <!-- Customer -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <p class="text-sm font-medium text-slate-700"><%= project.customer.name %></p>
-                  <p class="text-xs text-slate-500"><%= project.customer.email %></p>
-                </td>
-
-                <!-- Status -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full 
-                    <%= project.status==='pending'?'bg-yellow-100 text-yellow-700':'' %>
-                    <%= project.status==='active'?'bg-green-100 text-green-700':'' %>
-                    <%= project.status==='defected'?'bg-red-100 text-red-700':'' %>
-                    <%= project.status==='completed'?'bg-blue-100 text-blue-700':'' %>
-                  ">
-                    <%= project.status %>
-                  </span>
-                </td>
-
-                <!-- Bids -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= project.bids ? project.bids.length : 0 %>
-                </td>
-
-                <!-- Round -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <% if (project.biddingRounds?.currentRound) { %>
-                    <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">
-                      Round <%= project.biddingRounds.currentRound %>
+                  <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded-full text-xs font-semibold
+                      <%= project.status==='pending'?'bg-yellow-100 text-yellow-800':'' %>
+                      <%= project.status==='active'?'bg-green-100 text-green-800':'' %>
+                      <%= project.status==='defected'?'bg-red-100 text-red-800':'' %>
+                      <%= project.status==='completed'?'bg-blue-100 text-blue-800':'' %>">
+                      <%= project.status %>
                     </span>
-                  <% } else { %>
-                    <span class="text-slate-400">Not Started</span>
-                  <% } %>
-                </td>
+                  </td>
 
-                <!-- Created -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= moment(project.createdAt).format('MMM D, YYYY') %>
-                </td>
+                  <td class="px-6 py-4 text-sm text-gray-500">
+                    <%= project.bids?.length || 0 %> bids
+                  </td>
 
-                <!-- Verification -->
-                <td class="px-6 py-4 text-sm">
-                  <% if (project.adminStatus === 'pending') { %>
-                    <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs">Pending</span>
+                  <td class="px-6 py-4 text-sm text-gray-500">
+                    <% if (project.biddingRounds?.currentRound) { %>
+                      <span class="px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs">
+                        Round <%= project.biddingRounds.currentRound %>
+                      </span>
+                    <% } else { %>
+                      <span class="text-gray-400">N/A</span>
+                    <% } %>
+                  </td>
 
-                  <% } else if (project.adminStatus === 'approved') { %>
-                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs">Approved</span>
-                    <p class="text-xs text-green-600"><%= moment(project.adminVerifiedAt).format('MMM D') %></p>
+                  <td class="px-6 py-4 text-sm text-gray-500">
+                    <%= moment(project.createdAt).format('MMM D, YYYY') %>
+                  </td>
 
-                  <% } else if (project.adminStatus === 'rejected') { %>
-                    <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs">Defected</span>
+                  <td class="px-6 py-4">
+                    <% if (project.adminStatus === 'pending') { %>
+                      <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">Pending</span>
+                    <% } else if (project.adminStatus === 'approved') { %>
+                      <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Approved</span>
+                    <% } else { %>
+                      <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Rejected</span>
+                    <% } %>
+                  </td>
 
-                  <% } else { %>
-                    <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs"><%= project.adminStatus %></span>
-                  <% } %>
-                </td>
+                  <td class="px-6 py-4 text-sm font-medium">
+                   <a
+  href="/admin/projects/<%= project._id %>/verify"
+  style="color: var(--propload-secondary) !important;"
+  class="text-xs font-medium hover:underline"
+>
+  <i class="fas fa-eye mr-1"></i> View
+</a>
 
-                <!-- Actions -->
-                <td class="px-6 py-4 text-xs font-medium space-y-1">
-
-                  <a href="/admin/projects/<%= project._id %>/verify"
-                     class="text-[var(--propload-secondary)] hover:underline block">
-                    <i class="fas fa-eye"></i> View Details
-                  </a>
-
-                  <% if(project.adminStatus==='pending'){ %>
-                  <a href="/admin/projects/<%= project._id %>/verify"
-                     class="text-blue-600 hover:text-blue-800 block">
-                    <i class="fas fa-clipboard-check"></i> Verify
-                  </a>
-                  <% } %>
-
-                  <% if(project.bidSettings?.isActive && project.status==='active'){ %>
-                  <form action="/admin/projects/<%= project._id %>/force-close" method="POST">
-                    <button class="text-red-600 hover:text-red-800"
-                      onclick="return confirm('Force close bidding?')">
-                      <i class="fas fa-stop-circle"></i> Close Bidding
-                    </button>
-                  </form>
-                  <% } %>
-
-                </td>
-
-              </tr>
+                  </td>
+                </tr>
               <% }) %>
             </tbody>
-
           </table>
-
         </div>
       </div>
 
-      <% if(projects.length===0){ %>
-      <div class="card p-8 mt-8 text-center">
-        <i class="fas fa-project-diagram text-gray-300 text-4xl mb-3"></i>
-        <h3 class="text-lg font-semibold text-slate-700">No Projects Found</h3>
-        <p class="text-slate-500">There are no projects in the system yet.</p>
-      </div>
-      <% } %>
-
     </div>
   </main>
+
+  <script>
+    // Auto-hide flash messages
+    setTimeout(() => {
+      document.querySelectorAll('.alert').forEach(msg => {
+        msg.style.opacity = '0';
+        setTimeout(() => msg.remove(), 500);
+      });
+    }, 4000);
+  </script>
 
 </body>
 </html>
