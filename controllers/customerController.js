@@ -10,6 +10,8 @@ const moment = require("moment");
 const statusAutomation = require("../services/statusAutomation");
 const axios = require('axios');
 const mime = require('mime-types');
+const Seller = require("../models/Seller");
+
 
 // Dashboard - ENHANCED with automatic processing
 exports.getDashboard = async (req, res) => {
@@ -3498,41 +3500,113 @@ exports.viewBidDetails = async (req, res) => {
 };
 
 // View Seller Profile
+// exports.viewSellerProfile = async (req, res) => {
+//   try {
+//     const { projectId, bidId } = req.params;
+//     const customerId = req.session.userId;
+
+//     const project = await Project.findById(projectId);
+//     const bid = await Bid.findById(bidId).populate('seller');
+    
+//     if (!project || !bid) {
+//       req.flash('error', 'Project or bid not found');
+//       return res.redirect('back');
+//     }
+
+//     // Verify customer owns the project
+//     if (project.customer.toString() !== customerId) {
+//       req.flash('error', 'Unauthorized access');
+//       return res.redirect('back');
+//     }
+
+//     const userData = req.session.user || { name: "Customer", email: "" };
+
+//     res.render('customer/seller-profile', {
+//       user: userData,
+//       currentPage: "projects",
+//       project,
+//       bid,
+//       seller: bid.seller,
+      
+//       moment: require("moment")
+//     });
+//   } catch (error) {
+//     console.error('Error viewing seller profile:', error);
+//     req.flash('error', 'Failed to load seller profile');
+//     res.redirect('back');
+//   }
+// };
+
 exports.viewSellerProfile = async (req, res) => {
-  try {
+
     const { projectId, bidId } = req.params;
     const customerId = req.session.userId;
 
+    // Fetch project and verify ownership
     const project = await Project.findById(projectId);
-    const bid = await Bid.findById(bidId).populate('seller');
-    
+    const bid = await Bid.findById(bidId).populate("seller");
+
     if (!project || !bid) {
-      req.flash('error', 'Project or bid not found');
-      return res.redirect('back');
+      req.flash("error", "Project or bid not found");
+      return res.redirect("back");
     }
 
-    // Verify customer owns the project
     if (project.customer.toString() !== customerId) {
-      req.flash('error', 'Unauthorized access');
-      return res.redirect('back');
+      req.flash("error", "Unauthorized access");
+      return res.redirect("back");
     }
+
+    // USER MODEL seller
+    const userSeller = bid.seller;
+
+    // SELLER MODEL details
+    const sellerDetails = await Seller.findOne({ userId: userSeller._id });
+
+    // Build final safe seller
+    const finalSeller = {
+      ...userSeller.toObject(),   // base user details
+
+      ...(sellerDetails
+        ? {
+            // merge seller schema data
+            ...sellerDetails.toObject(),
+
+            PersonalDetails: sellerDetails.PersonalDetails || [],
+            BusinessDetails: sellerDetails.BusinessDetails || [],
+            officeLocations: sellerDetails.officeLocations || [],
+            taxAssessments: sellerDetails.taxAssessments || [],
+            Aadhaar: sellerDetails.Aadhaar || null,
+            Pancard: sellerDetails.Pancard || null,
+          }
+        : {
+            // fallback defaults
+            PersonalDetails: [],
+            BusinessDetails: [],
+            officeLocations: [],
+            taxAssessments: [],
+            Aadhaar: null,
+            Pancard: null,
+            BusinessName: userSeller.companyName || "",
+            BusinessType: "",
+          }),
+    };
 
     const userData = req.session.user || { name: "Customer", email: "" };
 
-    res.render('customer/seller-profile', {
+    res.render("customer/seller-profile", {
       user: userData,
       currentPage: "projects",
       project,
       bid,
-      seller: bid.seller,
-      moment: require("moment")
+      seller: finalSeller,
+      moment: require("moment"),
     });
-  } catch (error) {
-    console.error('Error viewing seller profile:', error);
-    req.flash('error', 'Failed to load seller profile');
-    res.redirect('back');
-  }
+
+ 
 };
+
+
+
 
 module.exports = exports;
 
