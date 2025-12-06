@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= inspector.name %> - Inspector Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --success: #27ae60;
+        }
+        
+        body {
+            background: #f8f9fa;
+        }
+        
+        .detail-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .profile-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 50px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .profile-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23000000" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-size: cover;
+        }
+        
+        .profile-image-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+        }
+        
+        .profile-image {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid rgba(255, 255, 255, 0.3);
+            object-fit: cover;
+        }
+        
+        .verified-badge {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid white;
+        }
+        
+        .profile-info {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .profile-name {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .profile-title {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        .profile-tags {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        
+        .profile-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .rating-container {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            gap: 10px;
+        }
+        
+        .rating-stars {
+            color: #f1c40f;
+        }
+        
+        .detail-tabs {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: white;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-btn {
+            padding: 15px 30px;
+            border: none;
+            background: none;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-btn.active {
+            color: var(--secondary);
+            border-bottom: 3px solid var(--secondary);
+        }
+        
+        .tab-btn:hover:not(.active) {
+            color: var(--primary);
+        }
+        
+        .tab-content {
+            padding: 40px;
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid #eee;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+        
+        .info-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title i {
+            color: var(--secondary);
+        }
+        
+        .info-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-value {
+            color: #333;
+        }
+        
+        .info-icon {
+            color: var(--secondary);
+            width: 20px;
+        }
+        
+        .badge-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .info-badge {
+            background: #e3f2fd;
+            color: var(--secondary);
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .document-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.3s;
+        }
+        
+        .document-link:hover {
+            background: #f8f9fa;
+            border-color: var(--secondary);
+            color: var(--secondary);
+        }
+        
+        .document-icon {
+            color: var(--secondary);
+        }
+        
+        .map-container {
+            height: 300px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .action-buttons {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+        
+        .action-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        
+        .btn-print {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .btn-contact {
+            background: linear-gradient(135deg, var(--success), #2ecc71);
+            color: white;
+        }
+        
+        .btn-share {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+        }
+        
+        .btn-back {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--secondary);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            padding-left: 30px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 5px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--secondary);
+        }
+        
+        .timeline-date {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-content {
+            color: #333;
+        }
+        
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        @media (max-width: 768px) {
+            .profile-name {
+                font-size: 1.8rem;
+            }
+            
+            .tab-btn {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .action-buttons {
+                bottom: 20px;
+                right: 20px;
+                flex-direction: column;
+            }
+            
+            .action-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+        }
+        
+        .print-only {
+            display: none;
+        }
+        
+        @media print {
+            .action-buttons,
+            .detail-tabs {
+                display: none !important;
+            }
+            
+            .print-only {
+                display: block;
+            }
+            
+            .detail-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+            
+            .profile-header {
+                background: #f8f9fa !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="detail-container">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="container">
+                <div class="profile-info">
+                    <div class="profile-image-container">
+                        <img src="<%= inspector.profileImage || '/images/default-avatar.png' %>" 
+                             alt="<%= inspector.name %>" class="profile-image">
+                        <% if (inspector.status === 'Verified') { %>
+                            <div class="verified-badge" title="Verified Inspector">
+                                <i class="fas fa-check"></i>
+                            </div>
+                        <% } %>
+                    </div>
+                    
+                    <h1 class="profile-name"><%= inspector.title %> <%= inspector.name %></h1>
+                    
+                    <% if (inspector.type === 'Company' && inspector.companyName) { %>
+                        <h2 class="profile-title">
+                            <i class="fas fa-building me-2"></i><%= inspector.companyName %>
+                        </h2>
+                    <% } else { %>
+                        <h2 class="profile-title"><%= inspector.type %></h2>
+                    <% } %>
+                    
+                    <div class="profile-tags">
+                        <span class="profile-tag">
+                            <i class="fas fa-map-marker-alt me-2"></i>
+                            <%= inspector.city %>, <%= inspector.state %>
+                        </span>
+                        <span class="profile-tag">
+                            <i class="fas fa-briefcase me-2"></i>
+                            <%= inspector.experience %> years experience
+                        </span>
+                        <span class="profile-tag">
+                            <i class="fas fa-star me-2"></i>
+                            <%= inspector.experienceLevel %> Level
+                        </span>
+                    </div>
+                    
+                    <div class="rating-container">
+                        <div class="rating-stars">
+                            <% for(let i = 0; i < 5; i++) { %>
+                                <i class="fas fa-star<%= i < inspector.rating ? '' : '-half-alt' %>"></i>
+                            <% } %>
+                        </div>
+                        <span><%= inspector.rating.toFixed(1) %>/5 (<%= inspector.totalReviews %> reviews)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="detail-tabs">
+            <div class="container">
+                <div class="d-flex flex-wrap">
+                    <button class="tab-btn active" onclick="showTab('overview')">
+                        <i class="fas fa-eye me-2"></i>Overview
+                    </button>
+                    <button class="tab-btn" onclick="showTab('professional')">
+                        <i class="fas fa-briefcase me-2"></i>Professional
+                    </button>
+                    <button class="tab-btn" onclick="showTab('documents')">
+                        <i class="fas fa-file-contract me-2"></i>Documents
+                    </button>
+                    <button class="tab-btn" onclick="showTab('contact')">
+                        <i class="fas fa-address-card me-2"></i>Contact
+                    </button>
+                    <button class="tab-btn" onclick="showTab('financial')">
+                        <i class="fas fa-rupee-sign me-2"></i>Financial
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="container">
+            <!-- Overview Tab -->
+            <div class="tab-content active" id="overview-tab">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <!-- About Section -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-info-circle"></i> About</h3>
+                            <% if (inspector.description) { %>
+                                <p class="info-value"><%= inspector.description %></p>
+                            <% } else { %>
+                                <p class="text-muted">No description provided.</p>
+                            <% } %>
+                        </div>
+
+                        <!-- Experience & Specialization -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-chart-line"></i> Experience & Expertise</h3>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-calendar-alt info-icon"></i>
+                                            Total Experience
+                                        </div>
+                                        <div class="info-value">
+                                            <span class="fs-4 text-success fw-bold"><%= inspector.experience %></span> years
+                                            <span class="badge bg-success ms-2"><%= inspector.experienceLevel %></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-project-diagram info-icon"></i>
+                                            Projects Completed
+                                        </div>
+                                        <div class="info-value">
+                                            <span class="fs-4 text-primary fw-bold"><%= inspector.projectsCompleted || 0 %></span> projects
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-tools info-icon"></i>
+                                    Specialization
+                                </div>
+                                <div class="badge-list">
+                                    <% if (inspector.specialization && inspector.specialization.length > 0) { %>
+                                        <% inspector.specialization.forEach(spec => { %>
+                                            <span class="info-badge"><%= spec %></span>
+                                        <% }) %>
+                                    <% } else { %>
+                                        <span class="text-muted">Not specified</span>
+                                    <% } %>
+                                </div>
+                            </div>
+
+                            <% if (inspector.areasOfExpertise && inspector.areasOfExpertise.length > 0) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-star info-icon"></i>
+                                        Areas of Expertise
+                                    </div>
+                                    <div class="badge-list">
+                                        <% inspector.areasOfExpertise.forEach(area => { %>
+                                            <span class="info-badge bg-info"><%= area %></span>
+                                        <% }) %>
+                                    </div>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <!-- Quick Facts -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-lightbulb"></i> Quick Facts</h3>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-user-tag info-icon"></i>
+                                    Type
+                                </div>
+                                <div class="info-value">
+                                    <span class="badge bg-primary"><%= inspector.type %></span>
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-check-circle info-icon"></i>
+                                    Status
+                                </div>
+                                <div class="info-value">
+                                    <span class="badge <%= inspector.status === 'Active' ? 'bg-success' : 'bg-warning' %>">
+                                        <%= inspector.status %>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <% if (inspector.qualification) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-graduation-cap info-icon"></i>
+                                        Qualification
+                                    </div>
+                                    <div class="info-value"><%= inspector.qualification %></div>
+                                </div>
+                            <% } %>
+
+                            <% if (inspector.university) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-university info-icon"></i>
+                                        University
+                                    </div>
+                                    <div class="info-value"><%= inspector.university %></div>
+                                </div>
+                            <% } %>
+
+                            <% if (inspector.yearOfPassing) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-calendar info-icon"></i>
+                                        Year of Passing
+                                    </div>
+                                    <div class="info-value"><%= inspector.yearOfPassing %></div>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <!-- Service Areas -->
+                        <% if (inspector.serviceArea && inspector.serviceArea.length > 0) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-map-marked-alt"></i> Service Areas</h3>
+                                <div class="badge-list">
+                                    <% inspector.serviceArea.forEach(area => { %>
+                                        <span class="info-badge bg-warning"><%= area %></span>
+                                    <% }) %>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Professional Tab -->
+            <div class="tab-content" id="professional-tab">
+                <div class="row">
+                    <div class="col-lg-6">
+                        <!-- Certifications -->
+                        <% if (inspector.certifications && inspector.certifications.length > 0) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-award"></i> Certifications</h3>
+                                <div class="badge-list">
+                                    <% inspector.certifications.forEach(cert => { %>
+                                        <span class="info-badge bg-success"><%= cert %></span>
+                                    <% }) %>
+                                </div>
+                                <% if (inspector.certificationsValidUpto) { %>
+                                    <div class="info-item mt-3">
+                                        <div class="info-label">
+                                            <i class="fas fa-calendar-check info-icon"></i>
+                                            Valid Until
+                                        </div>
+                                        <div class="info-value">
+                                            <%= new Date(inspector.certificationsValidUpto).toLocaleDateString() %>
+                                        </div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
+
+                        <!-- Licensing -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-id-card"></i> Licensing & Registration</h3>
+                            
+                            <% if (inspector.licenseNo) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-file-certificate info-icon"></i>
+                                        License Number
+                                    </div>
+                                    <div class="info-value"><%= inspector.licenseNo %></div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.licenseAuthority) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-landmark info-icon"></i>
+                                        License Authority
+                                    </div>
+                                    <div class="info-value"><%= inspector.licenseAuthority %></div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.licenseValidUpto) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-calendar-alt info-icon"></i>
+                                        License Valid Until
+                                    </div>
+                                    <div class="info-value">
+                                        <%= new Date(inspector.licenseValidUpto).toLocaleDateString() %>
+                                    </div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.registrationNo) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-registered info-icon"></i>
+                                        Registration Number
+                                    </div>
+                                    <div class="info-value"><%= inspector.registrationNo %></div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.registrationCouncil) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-balance-scale info-icon"></i>
+                                        Registration Council
+                                    </div>
+                                    <div class="info-value"><%= inspector.registrationCouncil %></div>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <!-- Equipment -->
+                        <% if (inspector.equipmentAvailable && inspector.equipmentAvailable.length > 0) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-toolbox"></i> Equipment Available</h3>
+                                <div class="badge-list">
+                                    <% inspector.equipmentAvailable.forEach(equipment => { %>
+                                        <span class="info-badge bg-secondary"><%= equipment %></span>
+                                    <% }) %>
+                                </div>
+                                
+                                <% if (inspector.hasTestingLab) { %>
+                                    <div class="info-item mt-3">
+                                        <div class="info-label">
+                                            <i class="fas fa-flask info-icon"></i>
+                                            Testing Laboratory
+                                        </div>
+                                        <div class="info-value">
+                                            <span class="badge bg-success">Available</span>
+                                            <% if (inspector.labAccreditation) { %>
+                                                <span class="badge bg-info ms-2"><%= inspector.labAccreditation %></span>
+                                            <% } %>
+                                        </div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.vehiclesAvailable > 0) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-car info-icon"></i>
+                                            Vehicles Available
+                                        </div>
+                                        <div class="info-value"><%= inspector.vehiclesAvailable %> vehicles</div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
+
+                        <!-- Professional Memberships -->
+                        <% if (inspector.professionalBody || inspector.membershipNo) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-users"></i> Professional Memberships</h3>
+                                
+                                <% if (inspector.professionalBody) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-user-tie info-icon"></i>
+                                            Professional Body
+                                        </div>
+                                        <div class="info-value"><%= inspector.professionalBody %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.membershipNo) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-id-badge info-icon"></i>
+                                            Membership Number
+                                        </div>
+                                        <div class="info-value"><%= inspector.membershipNo %></div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documents Tab -->
+            <div class="tab-content" id="documents-tab">
+                <div class="row">
+                    <div class="col-lg-6">
+                        <!-- Document Links -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-folder-open"></i> Documents</h3>
+                            
+                            <% if (inspector.documents) { %>
+                                <% if (inspector.documents.resume) { %>
+                                    <a href="<%= inspector.documents.resume %>" target="_blank" class="document-link">
+                                        <i class="fas fa-file-pdf document-icon"></i>
+                                        <div>
+                                            <div class="fw-bold">Resume/CV</div>
+                                            <small class="text-muted">Click to view/download</small>
+                                        </div>
+                                    </a>
+                                <% } %>
+                                
+                                <% if (inspector.documents.degreeCertificate) { %>
+                                    <a href="<%= inspector.documents.degreeCertificate %>" target="_blank" class="document-link">
+                                        <i class="fas fa-file-certificate document-icon"></i>
+                                        <div>
+                                            <div class="fw-bold">Degree Certificate</div>
+                                            <small class="text-muted">Click to view/download</small>
+                                        </div>
+                                    </a>
+                                <% } %>
+                                
+                                <% if (inspector.documents.licenseCopy) { %>
+                                    <a href="<%= inspector.documents.licenseCopy %>" target="_blank" class="document-link">
+                                        <i class="fas fa-id-card document-icon"></i>
+                                        <div>
+                                            <div class="fw-bold">License Copy</div>
+                                            <small class="text-muted">Click to view/download</small>
+                                        </div>
+                                    </a>
+                                <% } %>
+                                
+                                <% if (inspector.documents.panCard) { %>
+                                    <a href="<%= inspector.documents.panCard %>" target="_blank" class="document-link">
+                                        <i class="fas fa-credit-card document-icon"></i>
+                                        <div>
+                                            <div class="fw-bold">PAN Card</div>
+                                            <small class="text-muted">Click to view/download</small>
+                                        </div>
+                                    </a>
+                                <% } %>
+                            <% } else { %>
+                                <p class="text-muted">No documents uploaded.</p>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <!-- Insurance Details -->
+                        <% if (inspector.hasInsurance) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-shield-alt"></i> Insurance Details</h3>
+                                
+                                <% if (inspector.insuranceCompany) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-building info-icon"></i>
+                                            Insurance Company
+                                        </div>
+                                        <div class="info-value"><%= inspector.insuranceCompany %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.insurancePolicyNo) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-file-contract info-icon"></i>
+                                            Policy Number
+                                        </div>
+                                        <div class="info-value"><%= inspector.insurancePolicyNo %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.insuranceValidUpto) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-calendar-check info-icon"></i>
+                                            Valid Until
+                                        </div>
+                                        <div class="info-value">
+                                            <%= new Date(inspector.insuranceValidUpto).toLocaleDateString() %>
+                                        </div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.insuranceAmount) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-rupee-sign info-icon"></i>
+                                            Insurance Amount
+                                        </div>
+                                        <div class="info-value">₹<%= inspector.insuranceAmount.toLocaleString() %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.documents && inspector.documents.insuranceCopy) { %>
+                                    <a href="<%= inspector.documents.insuranceCopy %>" target="_blank" class="document-link mt-3">
+                                        <i class="fas fa-file-shield document-icon"></i>
+                                        <div>
+                                            <div class="fw-bold">Insurance Copy</div>
+                                            <small class="text-muted">Click to view/download</small>
+                                        </div>
+                                    </a>
+                                <% } %>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Tab -->
+            <div class="tab-content" id="contact-tab">
+                <div class="row">
+                    <div class="col-lg-6">
+                        <!-- Contact Information -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-address-book"></i> Contact Information</h3>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-phone info-icon"></i>
+                                    Primary Phone
+                                </div>
+                                <div class="info-value">
+                                    <a href="tel:<%= inspector.phone %>" class="text-decoration-none">
+                                        <i class="fas fa-phone-alt me-2"></i><%= inspector.phone %>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <% if (inspector.alternatePhone) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-phone-alt info-icon"></i>
+                                        Alternate Phone
+                                    </div>
+                                    <div class="info-value">
+                                        <a href="tel:<%= inspector.alternatePhone %>" class="text-decoration-none">
+                                            <i class="fas fa-phone-alt me-2"></i><%= inspector.alternatePhone %>
+                                        </a>
+                                    </div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.whatsappNumber) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fab fa-whatsapp info-icon" style="color: #25D366;"></i>
+                                        WhatsApp
+                                    </div>
+                                    <div class="info-value">
+                                        <a href="https://wa.me/<%= inspector.whatsappNumber %>" target="_blank" 
+                                           class="text-decoration-none text-success">
+                                            <i class="fab fa-whatsapp me-2"></i><%= inspector.whatsappNumber %>
+                                        </a>
+                                    </div>
+                                </div>
+                            <% } %>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-envelope info-icon"></i>
+                                    Email
+                                </div>
+                                <div class="info-value">
+                                    <a href="mailto:<%= inspector.email %>" class="text-decoration-none">
+                                        <i class="fas fa-envelope me-2"></i><%= inspector.email %>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <% if (inspector.website) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-globe info-icon"></i>
+                                        Website
+                                    </div>
+                                    <div class="info-value">
+                                        <a href="<%= inspector.website %>" target="_blank" class="text-decoration-none">
+                                            <i class="fas fa-external-link-alt me-2"></i><%= inspector.website %>
+                                        </a>
+                                    </div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.linkedinProfile) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fab fa-linkedin info-icon" style="color: #0077B5;"></i>
+                                        LinkedIn
+                                    </div>
+                                    <div class="info-value">
+                                        <a href="<%= inspector.linkedinProfile %>" target="_blank" class="text-decoration-none">
+                                            <i class="fab fa-linkedin me-2"></i>View Profile
+                                        </a>
+                                    </div>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <!-- Address Information -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-map-marker-alt"></i> Address Information</h3>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-building info-icon"></i>
+                                    Office Address
+                                </div>
+                                <div class="info-value"><%= inspector.officeAddress %></div>
+                            </div>
+                            
+                            <% if (inspector.correspondenceAddress) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-mail-bulk info-icon"></i>
+                                        Correspondence Address
+                                    </div>
+                                    <div class="info-value"><%= inspector.correspondenceAddress %></div>
+                                </div>
+                            <% } %>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-map-pin info-icon"></i>
+                                            Pincode
+                                        </div>
+                                        <div class="info-value"><%= inspector.pincode %></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-city info-icon"></i>
+                                            City
+                                        </div>
+                                        <div class="info-value"><%= inspector.city %></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-landmark info-icon"></i>
+                                            District
+                                        </div>
+                                        <div class="info-value"><%= inspector.district %></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-flag info-icon"></i>
+                                            State
+                                        </div>
+                                        <div class="info-value"><%= inspector.state %></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">
+                                    <i class="fas fa-globe-asia info-icon"></i>
+                                    Country
+                                </div>
+                                <div class="info-value"><%= inspector.country || 'India' %></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Tab -->
+            <div class="tab-content" id="financial-tab">
+                <div class="row">
+                    <div class="col-lg-6">
+                        <!-- Bank Details -->
+                        <% if (inspector.bankName || inspector.accountNumber || inspector.ifscCode) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-university"></i> Bank Details</h3>
+                                
+                                <% if (inspector.bankName) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-landmark info-icon"></i>
+                                            Bank Name
+                                        </div>
+                                        <div class="info-value"><%= inspector.bankName %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.accountNumber) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-credit-card info-icon"></i>
+                                            Account Number
+                                        </div>
+                                        <div class="info-value"><%= inspector.accountNumber %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.ifscCode) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-code info-icon"></i>
+                                            IFSC Code
+                                        </div>
+                                        <div class="info-value"><%= inspector.ifscCode %></div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
+
+                        <!-- Tax Information -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-receipt"></i> Tax Information</h3>
+                            
+                            <% if (inspector.gstNo) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-file-invoice-dollar info-icon"></i>
+                                        GST Number
+                                    </div>
+                                    <div class="info-value"><%= inspector.gstNo %></div>
+                                </div>
+                            <% } %>
+                            
+                            <% if (inspector.panNo) { %>
+                                <div class="info-item">
+                                    <div class="info-label">
+                                        <i class="fas fa-id-card info-icon"></i>
+                                        PAN Number
+                                    </div>
+                                    <div class="info-value"><%= inspector.panNo %></div>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <!-- Service Rates -->
+                        <div class="info-card">
+                            <h3 class="card-title"><i class="fas fa-tags"></i> Service Rates</h3>
+                            
+                            <div class="row">
+                                <% if (inspector.hourlyRate) { %>
+                                    <div class="col-md-4">
+                                        <div class="text-center p-3 border rounded">
+                                            <div class="fs-4 fw-bold text-primary">₹<%= inspector.hourlyRate %></div>
+                                            <small class="text-muted">Per Hour</small>
+                                        </div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.dailyRate) { %>
+                                    <div class="col-md-4">
+                                        <div class="text-center p-3 border rounded">
+                                            <div class="fs-4 fw-bold text-success">₹<%= inspector.dailyRate %></div>
+                                            <small class="text-muted">Per Day</small>
+                                        </div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.projectRate) { %>
+                                    <div class="col-md-4">
+                                        <div class="text-center p-3 border rounded">
+                                            <div class="fs-4 fw-bold text-warning">₹<%= inspector.projectRate %></div>
+                                            <small class="text-muted">Per Project</small>
+                                        </div>
+                                    </div>
+                                <% } %>
+                            </div>
+                            
+                            <% if (!inspector.hourlyRate && !inspector.dailyRate && !inspector.projectRate) { %>
+                                <p class="text-muted mt-3">Rates not specified. Contact for quotation.</p>
+                            <% } %>
+                        </div>
+
+                        <!-- Company Information -->
+                        <% if (inspector.type === 'Company' && (inspector.companyRegNo || inspector.yearEstablished || inspector.companyStrength)) { %>
+                            <div class="info-card">
+                                <h3 class="card-title"><i class="fas fa-building"></i> Company Information</h3>
+                                
+                                <% if (inspector.companyRegNo) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-registered info-icon"></i>
+                                            Registration No.
+                                        </div>
+                                        <div class="info-value"><%= inspector.companyRegNo %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.yearEstablished) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-calendar-plus info-icon"></i>
+                                            Year Established
+                                        </div>
+                                        <div class="info-value"><%= inspector.yearEstablished %></div>
+                                    </div>
+                                <% } %>
+                                
+                                <% if (inspector.companyStrength) { %>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fas fa-users info-icon"></i>
+                                            Company Strength
+                                        </div>
+                                        <div class="info-value"><%= inspector.companyStrength %> employees</div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <a href="/list" class="action-btn btn-back" title="Back to List">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <button class="action-btn btn-share" title="Share Profile" onclick="shareProfile()">
+            <i class="fas fa-share-alt"></i>
+        </button>
+        <a href="tel:<%= inspector.phone %>" class="action-btn btn-contact" title="Contact Now">
+            <i class="fas fa-phone"></i>
+        </a>
+        <button class="action-btn btn-print" title="Print Profile" onclick="window.print()">
+            <i class="fas fa-print"></i>
+        </button>
+    </div>
+
+    <script>
+        // Tab Management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+        
+        // Share Profile
+        function shareProfile() {
+            if (navigator.share) {
+                navigator.share({
+                    title: '<%= inspector.name %> - Third Party Inspector',
+                    text: 'Check out this certified construction inspector',
+                    url: window.location.href
+                });
+            } else {
+                // Fallback: Copy to clipboard
+                navigator.clipboard.writeText(window.location.href);
+                alert('Profile link copied to clipboard!');
+            }
+        }
+        
+        // Initialize map (placeholder)
+        function initializeMap() {
+            // This would be implemented with Google Maps or similar service
+            console.log('Map initialization would go here');
+        }
+        
+        // Print only the profile
+        function printProfile() {
+            const printContent = document.querySelector('.detail-container').innerHTML;
+            const originalContent = document.body.innerHTML;
+            
+            document.body.innerHTML = printContent;
+            window.print();
+            document.body.innerHTML = originalContent;
+            window.location.reload();
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeMap();
+            
+            // Add smooth scrolling for anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+        });
+        
+        // QR Code generation for sharing
+        function generateQRCode() {
+            // This would generate a QR code for the profile
+            console.log('QR code generation would go here');
+        }
+    </script>
+</body>
+</html>

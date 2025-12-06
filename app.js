@@ -3,6 +3,7 @@ const express = require("express");
 const session = require("express-session");
 
 const path = require("path");
+const PDFDocument = require('pdfkit');
 const Contact = require("./models/Contact");
 const Feedback = require("./models/Feedback");
 const connectDB = require("./config/database");
@@ -481,6 +482,902 @@ app.get("/auto-process", async (req, res) => {
     });
   }
 });
+
+
+
+
+// Import Model
+const Inspector = require('./models/Inspector');
+
+
+
+// Create form route
+app.get('/create', (req, res) => {
+    res.render('admin/create');
+});
+
+// Handle form submission
+// Handle form submission
+app.post('/create', async (req, res) => {
+    try {
+        console.log('Form data received:', req.body);
+        
+        // Create inspector object
+        const inspectorData = {
+            // Basic Information
+            profileImage: req.body.profileImage || '/images/default-avatar.png',
+            title: req.body.title,
+            name: req.body.name,
+            type: req.body.type,
+            email: req.body.email,
+            phone: req.body.phone,
+            alternatePhone: req.body.alternatePhone || '',
+            whatsappNumber: req.body.whatsappNumber || '',
+            status: req.body.status || 'Active',
+            
+            // Company Information
+            companyName: req.body.companyName || '',
+            companyRegNo: req.body.companyRegNo || '',
+            companyLogo: req.body.companyLogo || '',
+            yearEstablished: req.body.yearEstablished ? parseInt(req.body.yearEstablished) : undefined,
+            companyStrength: req.body.companyStrength ? parseInt(req.body.companyStrength) : undefined,
+            
+            // Professional Information
+            experience: req.body.experience ? parseInt(req.body.experience) : 0,
+            specialization: req.body.specialization ? req.body.specialization.split(',').map(s => s.trim()) : [],
+            qualification: req.body.qualification || '',
+            university: req.body.university || '',
+            yearOfPassing: req.body.yearOfPassing ? parseInt(req.body.yearOfPassing) : undefined,
+            additionalQualifications: req.body.additionalQualifications ? req.body.additionalQualifications.split(',').map(q => q.trim()) : [],
+            areasOfExpertise: req.body.areasOfExpertise ? req.body.areasOfExpertise.split(',').map(a => a.trim()) : [],
+            projectsCompleted: req.body.projectsCompleted ? parseInt(req.body.projectsCompleted) : 0,
+            
+            // Certifications
+            certifications: req.body.certifications ? req.body.certifications.split(',').map(c => c.trim()) : [],
+            certificationsValidUpto: req.body.certificationsValidUpto ? new Date(req.body.certificationsValidUpto) : undefined,
+            
+            // Licensing
+            licenseNo: req.body.licenseNo || '',
+            licenseAuthority: req.body.licenseAuthority || '',
+            licenseValidUpto: req.body.licenseValidUpto ? new Date(req.body.licenseValidUpto) : undefined,
+            registrationNo: req.body.registrationNo || '',
+            registrationCouncil: req.body.registrationCouncil || '',
+            
+            // Equipment
+            equipmentAvailable: req.body.equipmentAvailable ? req.body.equipmentAvailable.split(',').map(e => e.trim()) : [],
+            hasTestingLab: req.body.hasTestingLab === 'true',
+            labAccreditation: req.body.labAccreditation || '',
+            vehiclesAvailable: req.body.vehiclesAvailable ? parseInt(req.body.vehiclesAvailable) : 0,
+            
+            // Address Information
+            officeAddress: req.body.officeAddress,
+            correspondenceAddress: req.body.correspondenceAddress || '',
+            pincode: req.body.pincode,
+            city: req.body.city,
+            district: req.body.district,
+            state: req.body.state,
+            country: req.body.country || 'India',
+            serviceArea: req.body.serviceArea ? req.body.serviceArea.split(',').map(area => area.trim()) : [],
+            
+            // Preferred Project Types
+            preferredProjectType: req.body.preferredProjectType ? 
+                (Array.isArray(req.body.preferredProjectType) ? req.body.preferredProjectType : [req.body.preferredProjectType]) : [],
+            
+            // Insurance
+            hasInsurance: req.body.hasInsurance === 'true',
+            insuranceCompany: req.body.insuranceCompany || '',
+            insurancePolicyNo: req.body.insurancePolicyNo || '',
+            insuranceValidUpto: req.body.insuranceValidUpto ? new Date(req.body.insuranceValidUpto) : undefined,
+            insuranceAmount: req.body.insuranceAmount ? parseFloat(req.body.insuranceAmount) : undefined,
+            
+            // Documents (build documents object)
+            documents: {
+                resume: req.body.resumeUrl || '',
+                degreeCertificate: req.body.degreeCertificateUrl || '',
+                licenseCopy: req.body.licenseCopyUrl || '',
+                panCard: req.body.panCardUrl || '',
+                gstCertificate: req.body.gstCertificateUrl || '',
+                companyRegistration: req.body.companyRegistrationUrl || '',
+                insuranceCopy: req.body.insuranceCopyUrl || ''
+            },
+            
+            // Online Presence
+            website: req.body.website || '',
+            linkedinProfile: req.body.linkedinProfile || '',
+            
+            // Financial Information
+            bankName: req.body.bankName || '',
+            accountNumber: req.body.accountNumber || '',
+            ifscCode: req.body.ifscCode || '',
+            gstNo: req.body.gstNo || '',
+            panNo: req.body.panNo || '',
+            hourlyRate: req.body.hourlyRate ? parseFloat(req.body.hourlyRate) : undefined,
+            dailyRate: req.body.dailyRate ? parseFloat(req.body.dailyRate) : undefined,
+            projectRate: req.body.projectRate ? parseFloat(req.body.projectRate) : undefined,
+            
+            // Additional Information
+            description: req.body.description || '',
+            notes: req.body.notes || '',
+            
+            // Terms & Status
+            termsAccepted: req.body.termsAccepted === 'true',
+            rating: 0,
+            totalReviews: 0
+        };
+        
+        console.log('Processed inspector data:', inspectorData);
+        
+        const inspector = new Inspector(inspectorData);
+        await inspector.save();
+        console.log('Inspector saved successfully with ID:', inspector._id);
+        
+        // Redirect to list page
+        res.redirect('/admin/dashboard');
+        
+    } catch (error) {
+        console.error('Error creating inspector:', error);
+        
+        // Send error response
+        res.status(500).send(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Error</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+            </head>
+            <body class="bg-light">
+                <div class="container mt-5">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8">
+                            <div class="card border-danger">
+                                <div class="card-header bg-danger text-white">
+                                    <h4 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Error Creating Inspector</h4>
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="text-danger">${error.message}</h5>
+                                    <p><strong>Error Details:</strong> ${error.name}</p>
+                                    <div class="alert alert-info">
+                                        <strong>Note:</strong> Please go back and check all required fields are filled correctly.
+                                    </div>
+                                    <div class="mt-4">
+                                        <a href="/create" class="btn btn-primary me-2">
+                                            <i class="fas fa-arrow-left me-2"></i>Go Back to Form
+                                        </a>
+                                        <a href="/list" class="btn btn-secondary">
+                                            <i class="fas fa-list me-2"></i>View All Inspectors
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `);
+    }
+});
+// List all inspectors with filtering
+app.get('/list', async (req, res) => {
+    try {
+        const filter = {};
+        
+        // Apply filters if provided
+        if (req.query.pincode) filter.pincode = req.query.pincode;
+        if (req.query.city) filter.city = req.query.city;
+        if (req.query.district) filter.district = req.query.district;
+        if (req.query.state) filter.state = req.query.state;
+        if (req.query.type) filter.type = req.query.type;
+        if (req.query.specialization) {
+            filter.specialization = { $in: [req.query.specialization] };
+        }
+        
+        const inspectors = await Inspector.find(filter);
+        res.render('seller/list', { 
+            inspectors,
+            filters: req.query
+        });
+    } catch (error) {
+        res.status(500).send('Error fetching inspectors');
+    }
+});
+
+// View inspector details
+app.get('/detail/:id', async (req, res) => {
+    try {
+        const inspector = await Inspector.findById(req.params.id);
+        if (!inspector) {
+            return res.status(404).send('Inspector not found');
+        }
+        res.render('seller/detail', { inspector });
+    } catch (error) {
+        res.status(500).send('Error fetching inspector details');
+    }
+});
+
+
+
+
+
+
+// PDF Export Route
+app.get('/export/pdf', async (req, res) => {
+    try {
+        const filter = {};
+        
+        // Apply filters if provided
+        if (req.query.pincode) filter.pincode = req.query.pincode;
+        if (req.query.city) filter.city = req.query.city;
+        if (req.query.district) filter.district = req.query.district;
+        if (req.query.state) filter.state = req.query.state;
+        if (req.query.type) filter.type = req.query.type;
+        if (req.query.specialization) {
+            filter.specialization = { $in: [req.query.specialization] };
+        }
+        
+        const inspectors = await Inspector.find(filter);
+        
+        // Create PDF document
+        const doc = new PDFDocument({
+            margin: 50,
+            size: 'A4',
+            layout: 'portrait'
+        });
+        
+        // Set response headers
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename=inspectors-list.pdf');
+        
+        // Pipe PDF to response
+        doc.pipe(res);
+        
+        // Add header
+        doc.fontSize(20)
+           .font('Helvetica-Bold')
+           .fillColor('#2c3e50')
+           .text('Third Party Inspectors Directory', { align: 'center' });
+        
+        doc.moveDown(0.5);
+        
+        // Add filters info
+        doc.fontSize(10)
+           .font('Helvetica')
+           .fillColor('#666666')
+           .text('Filters Applied:', { underline: true });
+        
+        const filters = [];
+        if (req.query.state) filters.push(`State: ${req.query.state}`);
+        if (req.query.city) filters.push(`City: ${req.query.city}`);
+        if (req.query.district) filters.push(`District: ${req.query.district}`);
+        if (req.query.pincode) filters.push(`Pincode: ${req.query.pincode}`);
+        if (req.query.type) filters.push(`Type: ${req.query.type}`);
+        if (req.query.specialization) filters.push(`Specialization: ${req.query.specialization}`);
+        
+        if (filters.length > 0) {
+            doc.text(filters.join(', '));
+        } else {
+            doc.text('All Inspectors');
+        }
+        
+        doc.moveDown();
+        
+        // Add report info
+        const reportDate = new Date().toLocaleDateString();
+        doc.fontSize(10)
+           .text(`Report Generated: ${reportDate}`, { align: 'right' });
+        doc.text(`Total Inspectors: ${inspectors.length}`, { align: 'right' });
+        
+        doc.moveDown(2);
+        
+        // Create table
+        const tableTop = doc.y;
+        const itemWidth = 60;
+        
+        // Table Headers
+        doc.font('Helvetica-Bold')
+           .fontSize(10)
+           .fillColor('#ffffff')
+           .rect(50, tableTop, 500, 20)
+           .fill('#2c3e50');
+        
+        doc.text('S.No', 55, tableTop + 6);
+        doc.text('Name', 105, tableTop + 6);
+        doc.text('Type', 205, tableTop + 6);
+        doc.text('Phone', 275, tableTop + 6);
+        doc.text('City', 355, tableTop + 6);
+        doc.text('State', 415, tableTop + 6);
+        
+        // Table Rows
+        let y = tableTop + 20;
+        
+        doc.font('Helvetica')
+           .fontSize(9)
+           .fillColor('#000000');
+        
+        inspectors.forEach((inspector, index) => {
+            // Alternate row colors
+            if (index % 2 === 0) {
+                doc.fillColor('#f8f9fa')
+                   .rect(50, y, 500, 20)
+                   .fill();
+                doc.fillColor('#000000');
+            }
+            
+            doc.text((index + 1).toString(), 55, y + 6);
+            doc.text(inspector.name, 105, y + 6, { width: 90 });
+            doc.text(inspector.type, 205, y + 6, { width: 65 });
+            doc.text(inspector.phone, 275, y + 6, { width: 75 });
+            doc.text(inspector.city, 355, y + 6, { width: 55 });
+            doc.text(inspector.state, 415, y + 6, { width: 65 });
+            
+            y += 20;
+            
+            // Add page break if needed
+            if (y > 750) {
+                doc.addPage();
+                y = 50;
+                
+                // Add header on new page
+                doc.fontSize(10)
+                   .font('Helvetica-Bold')
+                   .fillColor('#ffffff')
+                   .rect(50, y, 500, 20)
+                   .fill('#2c3e50');
+                
+                doc.text('S.No', 55, y + 6);
+                doc.text('Name', 105, y + 6);
+                doc.text('Type', 205, y + 6);
+                doc.text('Phone', 275, y + 6);
+                doc.text('City', 355, y + 6);
+                doc.text('State', 415, y + 6);
+                
+                y += 20;
+            }
+        });
+        
+        // Add footer
+        doc.moveDown(2);
+        doc.fontSize(8)
+           .fillColor('#666666')
+           .text(`Generated by Third Party Inspection System • Page ${doc.bufferedPageRange().count}`, { align: 'center' });
+        
+        // Finalize PDF
+        doc.end();
+        
+    } catch (error) {
+        console.error('Error generating PDF:', error);
+        res.status(500).send('Error generating PDF: ' + error.message);
+    }
+});
+
+// Detailed PDF Export with more information
+app.get('/export/detailed-pdf', async (req, res) => {
+    try {
+        const filter = {};
+        
+        // Apply filters if provided
+        if (req.query.pincode) filter.pincode = req.query.pincode;
+        if (req.query.city) filter.city = req.query.city;
+        if (req.query.district) filter.district = req.query.district;
+        if (req.query.state) filter.state = req.query.state;
+        if (req.query.type) filter.type = req.query.type;
+        if (req.query.specialization) {
+            filter.specialization = { $in: [req.query.specialization] };
+        }
+        
+        const inspectors = await Inspector.find(filter);
+        
+        // Create PDF document
+        const doc = new PDFDocument({
+            margin: 40,
+            size: 'A4',
+            layout: 'portrait'
+        });
+        
+        // Set response headers
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename=inspectors-detailed-list.pdf');
+        
+        // Pipe PDF to response
+        doc.pipe(res);
+        
+        // Add header with logo
+        doc.fontSize(24)
+           .font('Helvetica-Bold')
+           .fillColor('#2c3e50')
+           .text('Third Party Inspectors', 50, 50, { align: 'center' });
+        
+        doc.fontSize(16)
+           .font('Helvetica')
+           .fillColor('#3498db')
+           .text('Detailed Report', { align: 'center' });
+        
+        // Add report info
+        const reportDate = new Date().toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+        });
+        
+        doc.moveDown(1);
+        doc.fontSize(10)
+           .font('Helvetica')
+           .fillColor('#666666')
+           .text(`Report Date: ${reportDate}`, 50, doc.y, { align: 'left' })
+           .text(`Total Inspectors: ${inspectors.length}`, { align: 'right' });
+        
+        // Add filters info
+        doc.moveDown(1);
+        doc.fontSize(10)
+           .font('Helvetica-Bold')
+           .fillColor('#e74c3c')
+           .text('Filters Applied:');
+        
+        doc.font('Helvetica')
+           .fillColor('#666666');
+        
+        const filters = [];
+        if (req.query.state) filters.push(`State: ${req.query.state}`);
+        if (req.query.city) filters.push(`City: ${req.query.city}`);
+        if (req.query.district) filters.push(`District: ${req.query.district}`);
+        if (req.query.pincode) filters.push(`Pincode: ${req.query.pincode}`);
+        if (req.query.type) filters.push(`Type: ${req.query.type}`);
+        if (req.query.specialization) filters.push(`Specialization: ${req.query.specialization}`);
+        
+        if (filters.length > 0) {
+            doc.text(filters.join(' • '));
+        } else {
+            doc.text('All Inspectors (No filters applied)');
+        }
+        
+        doc.moveDown(2);
+        
+        // Process each inspector
+        inspectors.forEach((inspector, index) => {
+            // Check if we need a new page
+            if (doc.y > 700) {
+                doc.addPage();
+                doc.y = 50;
+            }
+            
+            // Inspector header
+            doc.fontSize(12)
+               .font('Helvetica-Bold')
+               .fillColor('#2c3e50')
+               .text(`${index + 1}. ${inspector.title || ''} ${inspector.name}`, { underline: true });
+            
+            doc.moveDown(0.5);
+            
+            // Basic Info Table
+            const infoTop = doc.y;
+            
+            // Background for info box
+            doc.fillColor('#f8f9fa')
+               .rect(50, infoTop, 500, 70)
+               .fill();
+            
+            doc.fillColor('#000000');
+            
+            // Company info if available
+            if (inspector.type === 'Company' && inspector.companyName) {
+                doc.fontSize(10)
+                   .font('Helvetica-Bold')
+                   .text('Company:', 60, infoTop + 10);
+                doc.font('Helvetica')
+                   .text(inspector.companyName, 120, infoTop + 10);
+            }
+            
+            // Contact info
+            doc.fontSize(10)
+               .font('Helvetica-Bold')
+               .text('Phone:', 60, infoTop + 25);
+            doc.font('Helvetica')
+               .text(inspector.phone, 120, infoTop + 25);
+            
+            if (inspector.email) {
+                doc.font('Helvetica-Bold')
+                   .text('Email:', 250, infoTop + 25);
+                doc.font('Helvetica')
+                   .text(inspector.email, 290, infoTop + 25);
+            }
+            
+            // Address
+            doc.fontSize(10)
+               .font('Helvetica-Bold')
+               .text('Address:', 60, infoTop + 40);
+            doc.font('Helvetica')
+               .text(`${inspector.officeAddress || ''}, ${inspector.city}, ${inspector.state} - ${inspector.pincode}`, 
+                     120, infoTop + 40, { width: 380 });
+            
+            // Experience and Specialization
+            doc.fontSize(10)
+               .font('Helvetica-Bold')
+               .text('Experience:', 60, infoTop + 55);
+            doc.font('Helvetica')
+               .text(`${inspector.experience || 0} years`, 120, infoTop + 55);
+            
+            if (inspector.specialization && inspector.specialization.length > 0) {
+                doc.font('Helvetica-Bold')
+                   .text('Specialization:', 250, infoTop + 55);
+                doc.font('Helvetica')
+                   .text(inspector.specialization.slice(0, 3).join(', '), 320, infoTop + 55, { width: 160 });
+            }
+            
+            doc.y = infoTop + 80;
+            doc.moveDown(1);
+            
+            // Separator line
+            doc.strokeColor('#e0e0e0')
+               .lineWidth(0.5)
+               .moveTo(50, doc.y)
+               .lineTo(550, doc.y)
+               .stroke();
+            
+            doc.moveDown(1);
+        });
+        
+        // Add footer
+        const pageCount = doc.bufferedPageRange().count;
+        for (let i = 0; i < pageCount; i++) {
+            doc.switchToPage(i);
+            
+            // Footer text
+            doc.fontSize(8)
+               .fillColor('#666666')
+               .text(
+                   `Page ${i + 1} of ${pageCount} • Generated by Third Party Inspection System • ${new Date().toLocaleDateString()}`,
+                   50, 800, { align: 'center' }
+               );
+        }
+        
+        // Finalize PDF
+        doc.end();
+        
+    } catch (error) {
+        console.error('Error generating detailed PDF:', error);
+        res.status(500).send('Error generating PDF: ' + error.message);
+    }
+});
+
+
+
+
+
+
+
+
+
+
+const LocalBuilder = require('./models/LocalBuilder');
+
+// Create builder form
+app.get('/create1', (req, res) => {
+    res.render('admin/create-builder');
+});
+
+// Handle builder creation
+app.post('/create1', async (req, res) => {
+    try {
+        console.log('Builder form data:', req.body);
+        
+        // Process form data
+        const builderData = {
+            // Basic Information
+            profileImage: req.body.profileImage || '/images/builder-default.png',
+            businessName: req.body.businessName,
+            ownerName: req.body.ownerName,
+            role: req.body.role,
+            
+            // Contact Information
+            contactPerson: req.body.contactPerson,
+            designation: req.body.designation,
+            email: req.body.email,
+            phone: req.body.phone,
+            alternatePhone: req.body.alternatePhone || '',
+            whatsappNumber: req.body.whatsappNumber || '',
+            
+            // Business Information
+            yearsOfOperation: req.body.yearsOfOperation ? parseInt(req.body.yearsOfOperation) : 0,
+            gstNo: req.body.gstNo || '',
+            panNo: req.body.panNo || '',
+            
+            // Services
+            laborForce: req.body.laborForce || { available: false },
+            transportation: req.body.transportation || { available: false },
+            equipmentRental: req.body.equipmentRental || { available: false },
+            governmentLiaison: req.body.governmentLiaison || { available: false },
+            contractServices: req.body.contractServices || { available: false },
+            materialProcurement: req.body.materialProcurement || { available: false },
+            wasteManagement: req.body.wasteManagement || { available: false },
+            siteServices: req.body.siteServices || { available: false },
+            
+            // Operational Area
+            operationalArea: req.body.operationalArea || {},
+            
+            // Address
+            officeAddress: req.body.officeAddress,
+            storageYardAddress: req.body.storageYardAddress || '',
+            pincode: req.body.pincode,
+            city: req.body.city,
+            district: req.body.district,
+            state: req.body.state,
+            
+            // Government Contacts
+            governmentContacts: req.body.governmentContacts || {},
+            
+            // Financial
+            paymentTerms: req.body.paymentTerms || {},
+            
+            // Certifications & Insurance
+            certifications: req.body.certifications || [],
+            insurance: req.body.insurance || { hasInsurance: false },
+            
+            // Past Projects
+            pastProjects: req.body.pastProjects || [],
+            
+            // Additional Info
+            description: req.body.description || '',
+            availability: req.body.availability || 'Immediately Available',
+            languagesSpoken: req.body.languagesSpoken || [],
+            responseTime: req.body.responseTime || '',
+            
+            // Status
+            status: req.body.status || 'Active',
+            rating: 0,
+            totalReviews: 0
+        };
+        
+        // Process labor force types if available
+        if (req.body.laborForce && req.body.laborForce.types) {
+            builderData.laborForce.types = Object.values(req.body.laborForce.types);
+        }
+        
+        // Process transportation vehicles if available
+        if (req.body.transportation && req.body.transportation.vehicles) {
+            builderData.transportation.vehicles = Object.values(req.body.transportation.vehicles);
+        }
+        
+        const builder = new LocalBuilder(builderData);
+        await builder.save();
+        
+        console.log('Builder saved successfully:', builder._id);
+        res.redirect('/admin/dashboard');
+        
+    } catch (error) {
+        console.error('Error creating builder:', error);
+        res.status(500).send('Error creating builder: ' + error.message);
+    }
+});
+
+// List all builders with filtering
+app.get('/list1', async (req, res) => {
+    try {
+        const filter = {};
+        
+        // Apply filters
+        if (req.query.city) filter.city = req.query.city;
+        if (req.query.district) filter.district = req.query.district;
+        if (req.query.state) filter.state = req.query.state;
+        if (req.query.role) filter.role = req.query.role;
+        
+        // Service-based filters
+        if (req.query.service) {
+            const service = req.query.service;
+            switch(service) {
+                case 'labor':
+                    filter['laborForce.available'] = true;
+                    break;
+                case 'transport':
+                    filter['transportation.available'] = true;
+                    break;
+                case 'equipment':
+                    filter['equipmentRental.available'] = true;
+                    break;
+                case 'government':
+                    filter['governmentLiaison.available'] = true;
+                    break;
+                case 'contract':
+                    filter['contractServices.available'] = true;
+                    break;
+            }
+        }
+        
+        const builders = await LocalBuilder.find(filter);
+        res.render('seller/list1', { 
+            builders,
+            filters: req.query
+        });
+    } catch (error) {
+        res.status(500).send('Error fetching builders: ' + error.message);
+    }
+});
+
+// View builder details
+app.get('/detail1/:id', async (req, res) => {
+    try {
+        const builder = await LocalBuilder.findById(req.params.id);
+        if (!builder) {
+            return res.status(404).send('Builder not found');
+        }
+        res.render('seller/detail1', { builder });
+    } catch (error) {
+        res.status(500).send('Error fetching builder details: ' + error.message);
+    }
+});
+
+
+
+// API for Inspector filters
+app.get('/api/filters/inspector', async (req, res) => {
+    try {
+        const filters = {
+            states: await Inspector.distinct('state'),
+            cities: await Inspector.distinct('city'),
+            districts: await Inspector.distinct('district'),
+            specializations: await Inspector.distinct('specialization')
+        };
+        res.json(filters);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+
+// API for LocalBuilder filters
+app.get('/api/filters/local-builder', async (req, res) => {
+    try {
+        const filters = {
+            cities: await LocalBuilder.distinct('city'),
+            districts: await LocalBuilder.distinct('district'),
+            states: await LocalBuilder.distinct('state'),
+            roles: await LocalBuilder.distinct('role')
+        };
+        res.json(filters);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Export to PDF
+app.get('/export1/pdf', async (req, res) => {
+    try {
+        const filter = {};
+        
+        if (req.query.city) filter.city = req.query.city;
+        if (req.query.state) filter.state = req.query.state;
+        if (req.query.role) filter.role = req.query.role;
+        
+        const builders = await LocalBuilder.find(filter);
+        
+        // You would need to install pdfkit: npm install pdfkit
+        const PDFDocument = require('pdfkit');
+        const doc = new PDFDocument({
+            margin: 50,
+            size: 'A4',
+            layout: 'portrait'
+        });
+        
+        // Set response headers
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename=builders-list.pdf');
+        
+        // Pipe PDF to response
+        doc.pipe(res);
+        
+        // Add header
+        doc.fontSize(20)
+           .font('Helvetica-Bold')
+           .fillColor('#2c3e50')
+           .text('Local Builders & Facilitators Directory', { align: 'center' });
+        
+        doc.moveDown(0.5);
+        
+        // Add filters info
+        doc.fontSize(10)
+           .font('Helvetica')
+           .fillColor('#666666')
+           .text('Filters Applied:', { underline: true });
+        
+        const filters = [];
+        if (req.query.state) filters.push(`State: ${req.query.state}`);
+        if (req.query.city) filters.push(`City: ${req.query.city}`);
+        if (req.query.role) filters.push(`Role: ${req.query.role}`);
+        if (req.query.service) filters.push(`Service: ${req.query.service}`);
+        
+        if (filters.length > 0) {
+            doc.text(filters.join(', '));
+        } else {
+            doc.text('All Builders');
+        }
+        
+        doc.moveDown();
+        
+        // Add report info
+        const reportDate = new Date().toLocaleDateString();
+        doc.fontSize(10)
+           .text(`Report Generated: ${reportDate}`, { align: 'right' });
+        doc.text(`Total Providers: ${builders.length}`, { align: 'right' });
+        
+        doc.moveDown(2);
+        
+        // Create table
+        const tableTop = doc.y;
+        
+        // Table Headers
+        doc.font('Helvetica-Bold')
+           .fontSize(10)
+           .fillColor('#ffffff')
+           .rect(50, tableTop, 500, 20)
+           .fill('#2c3e50');
+        
+        doc.text('S.No', 55, tableTop + 6);
+        doc.text('Business Name', 105, tableTop + 6);
+        doc.text('Role', 255, tableTop + 6);
+        doc.text('Phone', 325, tableTop + 6);
+        doc.text('City', 405, tableTop + 6);
+        
+        // Table Rows
+        let y = tableTop + 20;
+        
+        doc.font('Helvetica')
+           .fontSize(9)
+           .fillColor('#000000');
+        
+        builders.forEach((builder, index) => {
+            // Alternate row colors
+            if (index % 2 === 0) {
+                doc.fillColor('#f8f9fa')
+                   .rect(50, y, 500, 20)
+                   .fill();
+                doc.fillColor('#000000');
+            }
+            
+            doc.text((index + 1).toString(), 55, y + 6);
+            doc.text(builder.businessName, 105, y + 6, { width: 140 });
+            doc.text(builder.role, 255, y + 6, { width: 65 });
+            doc.text(builder.phone, 325, y + 6, { width: 75 });
+            doc.text(builder.city, 405, y + 6, { width: 65 });
+            
+            y += 20;
+            
+            // Add page break if needed
+            if (y > 750) {
+                doc.addPage();
+                y = 50;
+                
+                // Add header on new page
+                doc.fontSize(10)
+                   .font('Helvetica-Bold')
+                   .fillColor('#ffffff')
+                   .rect(50, y, 500, 20)
+                   .fill('#2c3e50');
+                
+                doc.text('S.No', 55, y + 6);
+                doc.text('Business Name', 105, y + 6);
+                doc.text('Role', 255, y + 6);
+                doc.text('Phone', 325, y + 6);
+                doc.text('City', 405, y + 6);
+                
+                y += 20;
+            }
+        });
+        
+        // Add footer
+        doc.moveDown(2);
+        doc.fontSize(8)
+           .fillColor('#666666')
+           .text(`Generated by Local Builder System • Page ${doc.bufferedPageRange().count}`, { align: 'center' });
+        
+        // Finalize PDF
+        doc.end();
+        
+    } catch (error) {
+        console.error('Error generating PDF:', error);
+        res.status(500).send('Error generating PDF: ' + error.message);
+    }
+});
+
+
 
 // 404 handler
 app.use("*", (req, res) => {
