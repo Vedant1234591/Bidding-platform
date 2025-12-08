@@ -11,6 +11,10 @@ const mongoose = require('mongoose');
 const cloudinary = require("cloudinary").v2;
 
 const path = require("path");
+const { 
+  sendProjectApprovedMail,
+  sendProjectDefectedMail 
+} = require("../services/emailService");
 
 
 //seler verification
@@ -2039,19 +2043,20 @@ exports.approveProject = async (req, res) => {
     const { projectId } = req.params;
     const { remarks } = req.body;
 
-    const project = await Project.findById(projectId);
+    // populate customer so we have email
+    const project = await Project.findById(projectId).populate("customer");
     if (!project) {
       req.flash('error', 'Project not found');
       return res.redirect('/admin/all-projects');
     }
 
-    // Use the new method from Project model
+    // Use the method from Project model
     await project.approveByAdmin(req.user._id);
 
-    // Notify customer
+    // Notify customer (Notice)
     const Notice = require('../models/Notice');
     await Notice.create({
-        targetId: project.customer._id,
+      targetId: project.customer._id,
       title: `Project Approved - ${project.title}`,
       content: `Your project "${project.title}" has been approved by admin and bidding is now active.${remarks ? ` Admin Remarks: ${remarks}` : ''}`,
       targetAudience: 'customer',
@@ -2062,7 +2067,17 @@ exports.approveProject = async (req, res) => {
       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    // Notify all sellers
+    // 🔔 EMAIL: Project Approved (Customer)
+    if (project.customer && project.customer.email) {
+      try {
+        await sendProjectApprovedMail(project.customer.email, project, remarks);
+        console.log("📩 Approval email sent to customer");
+      } catch (err) {
+        console.error("❌ Error sending approval email:", err.message);
+      }
+    }
+
+    // Notify all sellers (kept as is)
     await Notice.create({
       title: `New Project Available - ${project.title}`,
       content: `A new project "${project.title}" is now available for bidding in ${project.category}.`,
@@ -2082,6 +2097,7 @@ exports.approveProject = async (req, res) => {
   }
 };
 
+
 // NEW: Reject project with remarks
 exports.rejectProject = async (req, res) => {
   try {
@@ -2093,21 +2109,22 @@ exports.rejectProject = async (req, res) => {
       return res.redirect('/admin/all-projects');
     }
 
-    const project = await Project.findById(projectId);
+    const project = await Project.findById(projectId).populate("customer");
     if (!project) {
       req.flash('error', 'Project not found');
       return res.redirect('/admin/all-projects');
     }
 
-    // Use the new method from Project model
+    // Use the method from Project model (sets status to defected)
     await project.rejectByAdmin(req.user._id, remarks);
 
-    // Notify customer
     const Notice = require('../models/Notice');
+
+    // Notify customer (in-app notice)
     await Notice.create({
-        targetId: project.customer._id,
-      title: `Project Rejected - ${project.title}`,
-      content: `Your project "${project.title}" has been rejected by admin. Remarks: ${remarks}. Please edit and resubmit the project.`,
+      targetId: project.customer._id,
+      title: `Project Defected - ${project.title}`,
+      content: `Your project "${project.title}" has been defected by admin. Remarks: ${remarks}. Please edit and resubmit the project.`,
       targetAudience: 'customer',
       specificUser: project.customer,
       noticeType: 'error',
@@ -2116,7 +2133,17 @@ exports.rejectProject = async (req, res) => {
       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    req.flash('success', 'Project rejected successfully. Customer has been notified.');
+    // 🔔 EMAIL: Project Defected (Customer) – uses "defected" wording
+    if (project.customer && project.customer.email) {
+      try {
+        await sendProjectDefectedMail(project.customer.email, project, remarks);
+        console.log("📩 Defected (rejected) email sent to customer");
+      } catch (err) {
+        console.error("❌ Error sending defected email:", err.message);
+      }
+    }
+
+    req.flash('success', 'Project rejected (defected) successfully. Customer has been notified.');
     res.redirect('/admin/all-projects');
   } catch (error) {
     console.error('Reject project error:', error);
@@ -2124,6 +2151,7 @@ exports.rejectProject = async (req, res) => {
     res.redirect('/admin/all-projects');
   }
 };
+
 
 // UPDATED: Dashboard to show pending projects
 exports.getDashboard = async (req, res) => {

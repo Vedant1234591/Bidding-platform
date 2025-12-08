@@ -11,6 +11,9 @@ const statusAutomation = require("../services/statusAutomation");
 const axios = require('axios');
 const mime = require('mime-types');
 const Seller = require("../models/Seller");
+const { sendProjectCreatedMail,sendBidDefectedSellerMail,sendRound2SelectedSellerMail ,sendBidWonSellerMail  } = require("../services/emailService");
+
+
 
 exports.getDashboard = async (req, res) => {
   try {
@@ -1442,9 +1445,9 @@ exports.postProjectStep2 = async (req, res) => {
   try {
     const { category } = req.params;
 
-    console.log("=== STEP 2 DEBUG ===");
-    console.log("Request body:", req.body);
-    console.log("Files:", req.files);
+    // console.log("=== STEP 2 DEBUG ===");
+    // console.log("Request body:", req.body);
+    // console.log("Files:", req.files);
 
     // Process Cloudinary uploads
     const imageFiles = req.files?.images || [];
@@ -2645,6 +2648,22 @@ console.log("This is START date", startDate.toISOString().slice(0, 16));
     await project.save();
 
     console.log("✅ Project created successfully:", project._id);
+
+//send email for project creation 
+
+const customerEmail = req.session.user?.email;
+
+if (customerEmail) {
+  try {
+    await sendProjectCreatedMail(customerEmail, project);
+    // console.log("Project creation email sent to customer");
+  } catch (err) {
+    console.error("❌ Error sending project creation email:", err.message);
+  }
+}
+
+
+
 const userData = req.session.user
     const Notice = require("../models/Notice");
     await Notice.create({
@@ -2878,10 +2897,6 @@ exports.downloadCustomerCertificate = async (req, res) => {
       return res.redirect('/seller/my-bids');
     }
 
-    // Convert to raw URL if uploaded via image/upload
-    // const fileUrl = contract.customerCertificate.url.replace('/image/upload/', '/raw/upload/');
-    // console.log("Streaming file from URL:", fileUrl);
-    // console.log("Expected filename:", contract.customerCertificate.filename);
  const fileUrl = contract.customerSignedContract.url.replace('/image/upload/', '/raw/upload/');
     console.log("Streaming from raw URL:", fileUrl);
     const axios = require('axios');
@@ -2967,113 +2982,6 @@ exports.downloadFinalCertificate = async (req, res) => {
   }
 };
 
-
-
-
-
-
-
-
-// Download Customer Contract
-// exports.downloadCustomerContract = async (req, res) => {
-
-//   console.log("Debugging downloading customer contract")
-//     try {
-//         const { bidId } = req.params;
-//         const customerId = req.session.userId;
-
-//   console.log("Debugging downloading customer contract 1")
-
-
-//         const bid = await Bid.findOne({ _id: bidId }).populate('project');
-//         if (!bid || bid.project.customer.toString() !== customerId) {
-//             req.flash('error', 'Unauthorized access');
-//             return res.redirect('/customer/my-projects');
-//         }
-
-//         const contract = await Contract.findOne({ bid: bidId });
-//         if (!contract || !contract.customerSignedContract?.url) {
-//             req.flash('error', 'Customer contract not available');
-//             return res.redirect('/customer/my-projects');
-//         }
-
-//         console.log("The url",contract.customerSignedContract.url)
-
-//         res.redirect(contract.customerSignedContract.url);
-//     } catch (error) {
-//         console.error('❌ Download customer contract error:', error);
-//         req.flash('error', 'Error downloading customer contract');
-//   console.log("Debugging downloading customer contract 2")
-
-//         res.redirect('/customer/my-projects');
-//     }
-// };
-
-// const cloudinary = require('cloudinary').v2; // Make sure cloudinary is configured
-
-// exports.downloadCustomerContract = async (req, res) => {
-//   console.log("📥 downloadCustomerContract called");
-
-//   try {
-//     const { bidId } = req.params;
-//     const customerId = req.session.userId;
-
-//     console.log("🔹 bidId:", bidId);
-//     console.log("🔹 customerId from session:", customerId);
-
-//     const bid = await Bid.findOne({ _id: bidId }).populate('project');
-//     if (!bid || bid.project.customer.toString() !== customerId) {
-//       req.flash('error', 'Unauthorized access');
-//       return res.redirect('/customer/my-projects');
-//     }
-
-//     const contract = await Contract.findOne({ bid: bidId });
-//     if (!contract || !contract.customerSignedContract?.url) {
-//       console.log("❌ Customer contract missing");
-//       req.flash("error", "Customer contract not available yet");
-//       return res.redirect("/customer/my-projects");
-//     }
-
-//     // Extract public_id
-//      const publicId = contract.customerSignedContract.public_id
-//     // const publicId = contract.customerSignedContract.public_id
-//     //   ? contract.customerSignedContract.public_id
-//     //   : contract.customerSignedContract.url.split("/upload/")[1]?.split(".pdf")[0];
-
-//     console.log("📂 Extracted publicId:", publicId);
-
-//     // Generate signed Cloudinary URL for authenticated download
-//   const signedUrl = cloudinary.utils.private_download_url(publicId, null, {
-//   resource_type: "raw",
-//   type: "authenticated",
-//   attachment: true,
-// });
-
-
-//     console.log("🔗 Signed URL generated:", signedUrl);
-
-//     // Set headers (optional)
-//     res.setHeader(
-//       "Content-Disposition",
-//       `attachment; filename="customer_contract_${bidId}.pdf"`
-//     );
-//     res.setHeader("Content-Type", "application/pdf");
-
-//     console.log("✅ Redirecting to signed URL...");
-//     return res.redirect(signedUrl);
-
-//   } catch (error) {
-//     console.error("❌ Download customer contract error:", error);
-//     req.flash("error", "Error downloading customer contract: " + error.message);
-//     return res.redirect("/customer/my-projects");
-//   }
-// };
-
-
-
-
-
-// Download Seller Contract
 
 
 exports.downloadCustomerContract = async (req, res) => {
@@ -3322,79 +3230,6 @@ exports.getNotifications = async (req, res) => {
 
 
 
-// Auto-complete Round 2 and select winner
-// exports.autoCompleteRound2 = async (req, res) => {
-//   try {
-//     const { projectId } = req.params;
-//     const customerId = req.session.userId;
-
-//     const Project = require('../models/Project');
-//     const statusAutomation = require('../services/statusAutomation');
-    
-//     // Get the project first
-//     const project = await Project.findById(projectId);
-//     if (!project) {
-//       throw new Error('Project not found');
-//     }
-
-//     // Use the project method directly instead of statusAutomation
-//     await project.completeRound2();
-    
-//     // Get the winning bid to initialize contract
-//     const winningBid = await Bid.findById(project.finalWinner.bid);
-//     if (winningBid) {
-//       await statusAutomation.initializeContractForWinner(project, winningBid, {});
-//     }
-
-//     req.flash("success", "Final round completed! Winner selected and contract process started.");
-//     res.redirect(`/customer/project/${projectId}`);
-//   } catch (error) {
-//     console.error("Auto complete Round 2 error:", error);
-//     req.flash("error", error.message || "Error completing final round");
-//     res.redirect("/customer/my-projects");
-//   }
-// };
-// Auto-complete Round 2 and select winner
-// exports.autoCompleteRound2 = async (req, res) => {
-//   try {
-//     const { projectId } = req.params;
-//     const customerId = req.session.userId;
-
-//     const Project = require('../models/Project');
-//     const Bid = require('../models/Bid'); // ADD THIS IMPORT
-//     const statusAutomation = require('../services/statusAutomation');
-    
-//     // Get the project first
-//     const project = await Project.findById(projectId);
-//     if (!project) {
-//       throw new Error('Project not found');
-//     }
-
-//     // Use the project method directly instead of statusAutomation
-//     await project.completeRound2();
-    
-//     // Get the updated project to ensure we have the latest data
-//     const updatedProject = await Project.findById(projectId);
-    
-//     // Check if project was successfully awarded and get winning bid
-//     if (updatedProject.status === 'awarded' && updatedProject.finalWinner && updatedProject.finalWinner.bid) {
-//       const winningBid = await Bid.findById(updatedProject.finalWinner.bid);
-//       if (winningBid) {
-//         // Initialize contract for winner
-//         await statusAutomation.initializeContractForWinner(updatedProject, winningBid, {});
-        
-//         console.log(`✅ Contract initialized for project ${projectId}`);
-//       }
-//     }
-
-//     req.flash("success", "Final round completed! Winner selected and contract process started.");
-//     res.redirect(`/customer/project/${projectId}`);
-//   } catch (error) {
-//     console.error("Auto complete Round 2 error:", error);
-//     req.flash("error", error.message || "Error completing final round");
-//     res.redirect("/customer/my-projects");
-//   }
-// };
 
 // exports.autoCompleteRound2 = async (req, res) => {
 //   try {
@@ -3409,7 +3244,7 @@ exports.getNotifications = async (req, res) => {
 //       throw new Error('Project not found');
 //     }
 
-//     // Use the project method directly - this will handle contract creation
+//     // Use the project method directly - this will handle contract creation via statusAutomation
 //     await project.completeRound2();
     
 //     console.log(`✅ Round 2 completed and contract initialized for project ${projectId}`);
@@ -3422,6 +3257,7 @@ exports.getNotifications = async (req, res) => {
 //     res.redirect("/customer/my-projects");
 //   }
 // };
+
 exports.autoCompleteRound2 = async (req, res) => {
   try {
     const { projectId } = req.params;
@@ -3430,15 +3266,32 @@ exports.autoCompleteRound2 = async (req, res) => {
     const Project = require('../models/Project');
     
     // Get the project first
-    const project = await Project.findById(projectId);
+    let project = await Project.findById(projectId);
     if (!project) {
       throw new Error('Project not found');
     }
 
     // Use the project method directly - this will handle contract creation via statusAutomation
-    await project.completeRound2();
+    project = await project.completeRound2(); // returns updated project
     
     console.log(`✅ Round 2 completed and contract initialized for project ${projectId}`);
+
+    // 🔔 EMAIL: Inform winning service provider
+    try {
+      if (project.finalWinner && project.finalWinner.bid) {
+        const winningBid = await Bid.findById(project.finalWinner.bid).populate("seller");
+        if (winningBid && winningBid.seller && winningBid.seller.email) {
+          await sendBidWonSellerMail(winningBid.seller.email, project, winningBid);
+          console.log("📩 Winner email sent (autoCompleteRound2) to:", winningBid.seller.email);
+        } else {
+          console.warn("⚠ Could not find seller email for winning bid (autoCompleteRound2)");
+        }
+      } else {
+        console.warn("⚠ No finalWinner recorded on project after completeRound2");
+      }
+    } catch (emailErr) {
+      console.error("❌ Error sending winner email (autoCompleteRound2):", emailErr.message);
+    }
 
     req.flash("success", "Final round completed! Winner selected and contract process started.");
     res.redirect(`/customer/project/${projectId}`);
@@ -3448,6 +3301,73 @@ exports.autoCompleteRound2 = async (req, res) => {
     res.redirect("/customer/my-projects");
   }
 };
+
+
+
+
+// exports.selectWinner = async (req, res) => {
+//   try {
+//     const { projectId } = req.params;
+//     const { winningBidId } = req.body;
+//     const customerId = req.session.userId;
+
+//     const project = await Project.findById(projectId);
+//     if (!project || project.customer.toString() !== customerId) {
+//       req.flash("error", "Project not found or unauthorized");
+//       return res.redirect("/customer/my-projects");
+//     }
+
+//     // Validate winning bid
+//     const winningBid = await Bid.findOne({
+//       _id: winningBidId,
+//       project: projectId,
+//       round: 2,
+//       selectionStatus: 'selected-round2'
+//     });
+
+//     if (!winningBid) {
+//       req.flash("error", "Invalid winning bid selection");
+//       return res.redirect(`/customer/project/${projectId}/round2-selection`);
+//     }
+
+//     // Use the new method from Project model
+//     await project.completeRound2(winningBidId);
+
+//     // Update winning bid
+//     await winningBid.markAsWon();
+
+//     // Mark other bids as lost
+//     await Bid.updateMany(
+//       {
+//         project: projectId,
+//         round: 2,
+//         _id: { $ne: winningBidId },
+//         selectionStatus: 'selected-round2'
+//       },
+//       { selectionStatus: 'lost' }
+//     );
+
+//     // Initialize contract using statusAutomation
+//     const statusAutomation = require('../services/statusAutomation');
+//     await statusAutomation.initializeContractForWinner(project, winningBid, {});
+
+//     req.flash("success", `Winning bid selected successfully! Contract process has started with ${winningBid.seller.companyName || winningBid.seller.name}`);
+//     res.redirect(`/customer/project/${projectId}`);
+//   } catch (error) {
+//     console.error("Select winner error:", error);
+//     req.flash("error", "Error selecting winning bid");
+//     res.redirect("/customer/my-projects");
+//   }
+// };
+
+// ============ BID DETAILS & PROFILE VIEWS ============
+
+// View Bid Details
+
+// ============ REAL-TIME STATUS UPDATES ============
+
+// Manual status update endpoint
+
 exports.selectWinner = async (req, res) => {
   try {
     const { projectId } = req.params;
@@ -3460,13 +3380,13 @@ exports.selectWinner = async (req, res) => {
       return res.redirect("/customer/my-projects");
     }
 
-    // Validate winning bid
+    // Validate winning bid (populate seller to get email)
     const winningBid = await Bid.findOne({
       _id: winningBidId,
       project: projectId,
       round: 2,
       selectionStatus: 'selected-round2'
-    });
+    }).populate("seller");
 
     if (!winningBid) {
       req.flash("error", "Invalid winning bid selection");
@@ -3494,7 +3414,24 @@ exports.selectWinner = async (req, res) => {
     const statusAutomation = require('../services/statusAutomation');
     await statusAutomation.initializeContractForWinner(project, winningBid, {});
 
-    req.flash("success", `Winning bid selected successfully! Contract process has started with ${winningBid.seller.companyName || winningBid.seller.name}`);
+    // 🔔 EMAIL: Inform winning service provider
+    try {
+      if (winningBid.seller && winningBid.seller.email) {
+        await sendBidWonSellerMail(winningBid.seller.email, project, winningBid);
+        console.log("📩 Winner email sent (selectWinner) to:", winningBid.seller.email);
+      } else {
+        console.warn("⚠ No seller email found for winning bid (selectWinner)");
+      }
+    } catch (emailErr) {
+      console.error("❌ Error sending winner email (selectWinner):", emailErr.message);
+    }
+
+    const sellerName = winningBid.seller.companyName || winningBid.seller.name || "selected seller";
+
+    req.flash(
+      "success",
+      `Winning bid selected successfully! Contract process has started with ${sellerName}`
+    );
     res.redirect(`/customer/project/${projectId}`);
   } catch (error) {
     console.error("Select winner error:", error);
@@ -3503,13 +3440,8 @@ exports.selectWinner = async (req, res) => {
   }
 };
 
-// ============ BID DETAILS & PROFILE VIEWS ============
 
-// View Bid Details
 
-// ============ REAL-TIME STATUS UPDATES ============
-
-// Manual status update endpoint
 exports.updateStatuses = async (req, res) => {
   try {
     const statusAutomation = require('../services/statusAutomation');
@@ -3702,6 +3634,32 @@ exports.getRound1Selection = async (req, res) => {
   }
 };
 // Mark Bid as Defected
+// exports.defectBid = async (req, res) => {
+//   try {
+//     const { projectId, bidId } = req.params;
+//     const { remarks } = req.body;
+//     const customerId = req.session.userId;
+
+//     console.log(`🚨 Marking bid ${bidId} as defected for project ${projectId}`);
+
+//     const project = await Project.findById(projectId);
+//     if (!project || project.customer.toString() !== customerId) {
+//       req.flash("error", "Project not found or unauthorized");
+//       return res.redirect("/customer/my-projects");
+//     }
+
+//     // Use project method to defect bid
+//     await project.defectBid(bidId, remarks, customerId);
+
+//     req.flash("success", "Bid marked as defected. Seller has 24 hours to resubmit.");
+//     res.redirect(`/customer/project/${projectId}/round1-selection`);
+//   } catch (error) {
+//     console.error("Defect bid error:", error);
+//     req.flash("error", "Error processing defect: " + error.message);
+//     res.redirect(`/customer/project/${projectId}/round1-selection`);
+//   }
+// };
+
 exports.defectBid = async (req, res) => {
   try {
     const { projectId, bidId } = req.params;
@@ -3716,10 +3674,37 @@ exports.defectBid = async (req, res) => {
       return res.redirect("/customer/my-projects");
     }
 
-    // Use project method to defect bid
+    // 1) Mark bid as defected using project method
     await project.defectBid(bidId, remarks, customerId);
 
-    req.flash("success", "Bid marked as defected. Seller has 24 hours to resubmit.");
+    // 2) Fetch updated bid with seller info (to send email)
+    try {
+      const updatedBid = await Bid.findById(bidId).populate("seller");
+
+      if (!updatedBid || !updatedBid.seller || !updatedBid.seller.email) {
+        // console.warn("⚠ Could not find seller email for defected bid:", bidId);
+      } else {
+        const sellerEmail = updatedBid.seller.email;
+        const resubmissionDeadline = updatedBid.resubmissionDeadline; // set inside model
+
+        await sendBidDefectedSellerMail(
+          sellerEmail,
+          project,
+          updatedBid,
+          remarks,
+          resubmissionDeadline
+        );
+
+        // console.log("📩 Defected bid email sent to seller:", sellerEmail);
+      }
+    } catch (emailErr) {
+      console.error("❌ Error sending defected bid email:", emailErr.message);
+    }
+
+    req.flash(
+      "success",
+      "Bid marked as defected. Seller has 24 hours to resubmit."
+    );
     res.redirect(`/customer/project/${projectId}/round1-selection`);
   } catch (error) {
     console.error("Defect bid error:", error);
@@ -3727,7 +3712,113 @@ exports.defectBid = async (req, res) => {
     res.redirect(`/customer/project/${projectId}/round1-selection`);
   }
 };
+
 // Select Top 3 for Round 2 - FIXED VERSION
+// exports.selectTop3 = async (req, res) => {
+//   try {
+//     const { projectId } = req.params;
+//     const { selectedBids } = req.body;
+//     const customerId = req.session.userId;
+
+//     console.log(`🎯 Selecting top 3 for project ${projectId}:`, selectedBids);
+
+//     const project = await Project.findById(projectId);
+//     if (!project || project.customer.toString() !== customerId) {
+//       req.flash("error", "Project not found or unauthorized");
+//       return res.redirect("/customer/my-projects");
+//     }
+
+//     if (!selectedBids || !Array.isArray(selectedBids) || selectedBids.length !== 3) {
+//       req.flash("error", "Please select exactly 3 bids for Round 2");
+//       return res.redirect(`/customer/project/${projectId}/round1-selection`);
+//     }
+
+//     // Validate that selected bids are from top3 and are active
+//     const validSelections = project.round1Selections.top3.filter(selection =>
+//       selectedBids.includes(selection.bid.toString()) && 
+//       (selection.status === 'selected' || selection.status === 'resubmitted')
+//     );
+
+//     if (validSelections.length !== 3) {
+//       req.flash("error", "Invalid bid selection. Please select 3 active bids from the top 3.");
+//       return res.redirect(`/customer/project/${projectId}/round1-selection`);
+//     }
+
+//     // Start Round 2 with selected bids
+//     await project.selectTop3ForRound2(selectedBids);
+
+//     // Notify selected sellers
+//     const Notice = require("../models/Notice");
+//     for (const bidId of selectedBids) {
+//       const bid = await Bid.findById(bidId).populate('seller');
+//       if (bid && bid.seller) {
+//         await Notice.create({
+//           title: `Selected for Final Round - ${project.title}`,
+//           content: `Congratulations! Your bid has been selected for the final 24-hour round. You can update your bid multiple times before the deadline.`,
+//           targetAudience: "seller",
+//           specificUser: bid.seller._id,
+//           noticeType: "success",
+//           isActive: true,
+//           startDate: new Date(),
+//           endDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+//         });
+
+//         // Update bid status to selected-round2
+//         bid.selectionStatus = 'selected-round2';
+//         bid.round = 2;
+//         bid.isActiveInRound = true;
+        
+//         // Initialize round2Bid with current bid data
+//         if (!bid.round2Bid) {
+//           bid.round2Bid = {
+//             amount: bid.amount,
+//             proposal: bid.proposal,
+//             submittedAt: new Date(),
+//             revisionCount: 0,
+//             lastUpdatedAt: new Date()
+//           };
+//         }
+        
+//         await bid.save();
+//       }
+//     }
+
+//     // Mark all waiting queue bids as lost
+//     const waitingBids = await Bid.find({
+//       project: projectId,
+//       selectionStatus: 'waiting-queue'
+//     });
+
+//     for (const bid of waitingBids) {
+//       bid.selectionStatus = 'lost';
+//       bid.status = 'lost';
+//       bid.isActiveInRound = false;
+//       bid.isInWaitingQueue = false;
+//       bid.queuePosition = null;
+//       await bid.save();
+
+//       // Notify waiting queue sellers
+//       await Notice.create({
+//         title: `Project Completed - ${project.title}`,
+//         content: 'The project has moved to Round 2 and your bid in waiting queue is now marked as lost.',
+//         targetAudience: "seller",
+//         specificUser: bid.seller,
+//         noticeType: "info",
+//         isActive: true,
+//         startDate: new Date(),
+//         endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+//       });
+//     }
+
+//     req.flash("success", "Top 3 bids selected successfully! Final 24-hour round has started.");
+//     res.redirect(`/customer/project/${projectId}`);
+//   } catch (error) {
+//     console.error("Select top 3 error:", error);
+//     req.flash("error", "Error selecting top 3 bids: " + error.message);
+//     res.redirect(`/customer/project/${projectId}/round1-selection`);
+//   }
+// };
+
 exports.selectTop3 = async (req, res) => {
   try {
     const { projectId } = req.params;
@@ -3758,8 +3849,8 @@ exports.selectTop3 = async (req, res) => {
       return res.redirect(`/customer/project/${projectId}/round1-selection`);
     }
 
-    // Start Round 2 with selected bids
-    await project.selectTop3ForRound2(selectedBids);
+    // Start Round 2 with selected bids (this also sets round2 start/end)
+    const updatedProject = await project.selectTop3ForRound2(selectedBids);
 
     // Notify selected sellers
     const Notice = require("../models/Notice");
@@ -3767,7 +3858,7 @@ exports.selectTop3 = async (req, res) => {
       const bid = await Bid.findById(bidId).populate('seller');
       if (bid && bid.seller) {
         await Notice.create({
-          title: `Selected for Final Round - ${project.title}`,
+          title: `Selected for Final Round - ${updatedProject.title}`,
           content: `Congratulations! Your bid has been selected for the final 24-hour round. You can update your bid multiple times before the deadline.`,
           targetAudience: "seller",
           specificUser: bid.seller._id,
@@ -3794,6 +3885,20 @@ exports.selectTop3 = async (req, res) => {
         }
         
         await bid.save();
+
+        // 🔔 EMAIL: Inform seller about Top 3 & final bid fight
+        try {
+          const sellerEmail = bid.seller.email;
+          await sendRound2SelectedSellerMail(
+            sellerEmail,
+            updatedProject,
+            bid,
+            updatedProject.biddingRounds?.round2?.endDate
+          );
+          console.log("📩 Round 2 selection email sent to:", sellerEmail);
+        } catch (emailErr) {
+          console.error("❌ Error sending round 2 selection email:", emailErr.message);
+        }
       }
     }
 
@@ -3813,7 +3918,7 @@ exports.selectTop3 = async (req, res) => {
 
       // Notify waiting queue sellers
       await Notice.create({
-        title: `Project Completed - ${project.title}`,
+        title: `Project Completed - ${updatedProject.title}`,
         content: 'The project has moved to Round 2 and your bid in waiting queue is now marked as lost.',
         targetAudience: "seller",
         specificUser: bid.seller,
@@ -3832,6 +3937,7 @@ exports.selectTop3 = async (req, res) => {
     res.redirect(`/customer/project/${projectId}/round1-selection`);
   }
 };
+
 
 
 exports.viewBidDetails = async (req, res) => {
