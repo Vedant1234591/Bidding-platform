@@ -7,6 +7,7 @@ const Contract = require("../models/Contract");
 const Agreement = require('../models/Agreement');
 const Seller = require("../models/Seller");
 const cloudinary = require("../config/cloudinary");
+const { sendBidSubmittedSellerMail } = require("../services/emailService");
 // Add these imports at the top
 const moment = require("moment");
 
@@ -2249,7 +2250,7 @@ exports.getMyBids = async (req, res) => {
       .populate("customer", "name email phone")
       .sort({ createdAt: -1 });
 
-    console.log(`📊 Found ${myBids.length} total bids for seller ${sellerId}`);
+    // console.log(`📊 Found ${myBids.length} total bids for seller ${sellerId}`);
 
     // Group bids by status with logic for multi-round
     const bidsByStatus = {
@@ -2306,7 +2307,7 @@ exports.getMyBids = async (req, res) => {
       .populate('project', 'title')
       .populate('bid', 'amount proposal status');
 
-    console.log(`📄 Found ${allContracts.length} contracts for ${allBidIds.length} bids`);
+    // console.log(`📄 Found ${allContracts.length} contracts for ${allBidIds.length} bids`);
 
     // Build map bidId -> contract
     const contractMap = {};
@@ -2324,12 +2325,12 @@ exports.getMyBids = async (req, res) => {
     });
 
     // If you want to log sample for debugging
-    console.log('📋 Sample bids with contract attached:', myBids.slice(0, 6).map(b => ({
-      id: String(b._id),
-      selectionStatus: b.selectionStatus,
-      hasContract: !!b.contract,
-      contractId: b.contract ? String(b.contract._id) : null
-    })));
+    // console.log('📋 Sample bids with contract attached:', myBids.slice(0, 6).map(b => ({
+    //   id: String(b._id),
+    //   selectionStatus: b.selectionStatus,
+    //   hasContract: !!b.contract,
+    //   contractId: b.contract ? String(b.contract._id) : null
+    // })));
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
@@ -2342,15 +2343,7 @@ exports.getMyBids = async (req, res) => {
       status: { $ne: 'lost' }
     });
 
-    console.log('📈 Bid counts by status:', {
-      submitted: bidsByStatus.submitted.length,
-      defected: bidsByStatus.defected.length,
-      waitingQueue: bidsByStatus.waitingQueue.length,
-      selectedRound1: bidsByStatus.selectedRound1.length,
-      selectedRound2: bidsByStatus.selectedRound2.length,
-      won: bidsByStatus.won.length,
-      lost: bidsByStatus.lost.length
-    });
+   
 
     res.render("seller/my-bids", {
       user: userData,
@@ -2644,6 +2637,28 @@ exports.submitRound1Bid = async (req, res) => {
       await project.save();
       console.log('✅ Bid added to project');
     }
+
+       try {
+      // If you store user in session
+      let sellerEmail = req.session.user?.email;
+
+      // Fallback: load from DB if not in session
+      if (!sellerEmail) {
+        const sellerUser = await User.findById(sellerId);
+        sellerEmail = sellerUser?.email;
+      }
+
+      if (sellerEmail) {
+        await sendBidSubmittedSellerMail(sellerEmail, project, bid);
+        console.log("📩 Bid submitted email sent to seller");
+      } else {
+        console.warn("⚠ No seller email found to send bid confirmation");
+      }
+    } catch (emailErr) {
+      console.error("❌ Error sending bid submitted email:", emailErr.message);
+    }
+
+
 
     req.flash("success", "Bid submitted successfully for Round 1!");
     res.redirect("/seller/my-bids");
