@@ -3,84 +3,296 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Local Builders & Facilitators Directory</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Local Builders & Facilitators - Propload</title>
+    
+    <!-- Tailwind & Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
     <style>
         :root {
-            --primary: #2c3e50;
-            --secondary: #3498db;
-            --accent: #e74c3c;
-            --light: #ecf0f1;
-            --success: #27ae60;
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --propload-light: #f8f7f0;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+            --sidebar-width: 280px;
         }
         
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f9fafb;
+            color: #1f2937;
+            font-family: 'Inter', sans-serif;
+            display: flex;
             min-height: 100vh;
         }
         
-        .main-container {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            min-height: 100vh;
+        main {
+            flex: 1;
+            padding: 2rem;
+            margin-left: var(--sidebar-width);
+            transition: margin-left .25s ease;
+            max-width: calc(100vw - var(--sidebar-width));
         }
         
-        /* Header Styles */
-        .main-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        @media (max-width: 1024px) {
+            main {
+                margin-left: 0;
+                padding: 1rem;
+                max-width: 100vw;
+            }
+        }
+        
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(47, 108, 123, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(47, 76, 86, 0.12);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--propload-secondary) 0%, #3a8699 100%);
             color: white;
-            padding: 40px 0;
-            margin-bottom: 40px;
-            position: relative;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(47, 108, 123, 0.25);
+        }
+        
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--propload-secondary) 0%, #4a90a5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .section-header {
+            color: var(--propload-secondary);
+            font-weight: 600;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: #e5e7eb;
             overflow: hidden;
         }
         
-        .main-header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23000000" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-            background-size: cover;
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--propload-secondary), #4a90a5);
         }
         
-        .stats-card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: var(--surface);
+            border-right: 1px solid rgba(15, 23, 42, 0.04);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            padding: 1.25rem;
+            transition: transform .3s ease;
+            box-shadow: 2px 0 20px rgba(47, 76, 86, 0.04);
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            padding: .625rem .75rem;
+            border-radius: .75rem;
+            color: var(--propload-secondary);
+            font-weight: 600;
+            transition: all .18s ease;
+            margin-bottom: 4px;
+        }
+        
+        .menu-item:hover {
+            background: linear-gradient(90deg, rgba(233,226,179,0.15), rgba(47,108,123,0.05));
+            box-shadow: 0 2px 8px rgba(47,108,123,0.08);
+            transform: translateX(4px);
+        }
+        
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(233,226,179,0.32), rgba(47,108,123,0.08));
+            box-shadow: inset 0 0 0 1px rgba(47,108,123,0.1), 0 2px 8px rgba(47,108,123,0.1);
+        }
+        
+        .logout-btn {
+            background: #ffffff;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(15, 23, 42, 0.04);
+            transition: all 0.2s ease;
+            border-radius: 10px;
+        }
+        
+        .logout-btn:hover {
+            background: linear-gradient(90deg, rgba(233,226,179,0.2), rgba(47,108,123,0.05));
+            box-shadow: 0 4px 12px rgba(47,108,123,0.1);
+            transform: translateY(-2px);
+        }
+        
+        /* Mobile Sidebar */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 30;
+            display: none;
+        }
+        .drawer-backdrop.show { display: block; }
+        
+        /* Builder Card Styles */
+        .builder-card {
+            width: 100%;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .profile-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 4px solid white;
+            object-fit: cover;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .rating-stars {
+            color: #fbbf24;
+            font-size: 0.9rem;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            font-weight: 500;
+            color: #1f2937;
+        }
+        
+        .service-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
             border-radius: 15px;
-            padding: 20px;
-            margin: 10px 0;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .service-labor { 
+            background: rgba(16, 185, 129, 0.1); 
+            color: #047857; 
+        }
+        .service-transport { 
+            background: rgba(59, 130, 246, 0.1); 
+            color: #1d4ed8; 
+        }
+        .service-equipment { 
+            background: rgba(245, 158, 11, 0.1); 
+            color: #b45309; 
+        }
+        .service-govt { 
+            background: rgba(139, 92, 246, 0.1); 
+            color: #7c3aed; 
+        }
+        .service-contract { 
+            background: rgba(239, 68, 68, 0.1); 
+            color: #dc2626; 
+        }
+        .service-material { 
+            background: rgba(6, 182, 212, 0.1); 
+            color: #0e7490; 
+        }
+        
+        .capacity-badge {
+            background: rgba(107, 114, 128, 0.1);
+            color: #4b5563;
+            padding: 0.15rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            margin-left: 0.25rem;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        /* Header Stats */
+        .stats-card {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(47, 108, 123, 0.1));
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
         }
         
         .stats-number {
-            font-size: 2.5rem;
+            font-size: 2rem;
             font-weight: bold;
+            color: var(--propload-secondary);
             margin: 0;
         }
         
         .stats-label {
-            font-size: 0.9rem;
-            opacity: 0.9;
+            font-size: 0.875rem;
+            color: var(--muted);
+            margin: 0;
         }
         
         /* Filter Panel */
         .filter-panel {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            background: var(--surface);
         }
         
         .filter-section {
-            margin-bottom: 25px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid #eee;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(47, 108, 123, 0.1);
         }
         
         .filter-section:last-child {
@@ -90,342 +302,150 @@
         }
         
         .filter-title {
-            color: var(--primary);
+            color: var(--propload-secondary);
             font-weight: 600;
-            margin-bottom: 15px;
+            margin-bottom: 1rem;
             display: flex;
             align-items: center;
-            gap: 10px;
-        }
-        
-        .filter-title i {
-            color: var(--secondary);
-        }
-        
-        .btn-apply-filters {
-            background: linear-gradient(135deg, var(--secondary), var(--primary));
-            color: white;
-            padding: 12px 30px;
-            border: none;
-            border-radius: 25px;
-            font-weight: 600;
-            width: 100%;
-        }
-        
-        .btn-clear-filters {
-            background: transparent;
-            color: var(--accent);
-            border: 2px solid var(--accent);
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-weight: 600;
-            width: 100%;
-            margin-top: 10px;
-        }
-        
-        /* Builder Cards */
-        .builder-card {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-            overflow: hidden;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border: 1px solid #eee;
-        }
-        
-        .builder-card:hover {
-            transform: translateY(-10px) scale(1.02);
-            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            padding: 25px;
-            position: relative;
-            min-height: 180px;
-        }
-        
-        .profile-badge {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: var(--accent);
-            color: white;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-        
-        .profile-image {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            border: 5px solid white;
-            object-fit: cover;
-            margin-bottom: 15px;
-        }
-        
-        .rating-stars {
-            color: #f1c40f;
-            margin-bottom: 10px;
-        }
-        
-        .card-body {
-            padding: 30px;
-        }
-        
-        .info-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-        
-        .info-row:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
-        }
-        
-        .info-icon {
-            color: var(--secondary);
-            font-size: 1.2rem;
-            width: 30px;
-            text-align: center;
-        }
-        
-        .info-label {
-            font-weight: 600;
-            color: var(--primary);
-            margin-bottom: 5px;
-        }
-        
-        .info-value {
-            color: #666;
-        }
-        
-        .service-badge {
-            display: inline-block;
-            background: #e3f2fd;
-            color: var(--secondary);
-            padding: 5px 15px;
-            border-radius: 15px;
-            margin: 3px;
-            font-size: 0.85rem;
-        }
-        
-        .service-badge.labor { background: #e8f5e9; color: #2e7d32; }
-        .service-badge.transport { background: #fff3e0; color: #f57c00; }
-        .service-badge.equipment { background: #f3e5f5; color: #7b1fa2; }
-        .service-badge.govt { background: #e8eaf6; color: #303f9f; }
-        .service-badge.contract { background: #fce4ec; color: #c2185b; }
-        .service-badge.material { background: #e0f2f1; color: #00796b; }
-        
-        .capacity-badge {
-            background: #f5f5f5;
-            color: #666;
-            padding: 3px 10px;
-            border-radius: 10px;
-            font-size: 0.7rem;
-        }
-        
-        .action-buttons {
-            padding: 20px;
-            border-top: 1px solid #eee;
-            background: #f8f9fa;
-            display: flex;
-            gap: 10px;
-        }
-        
-        .btn-view {
-            background: linear-gradient(135deg, var(--secondary), #2980b9);
-            color: white;
-            padding: 10px 25px;
-            border-radius: 25px;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 500;
-            transition: all 0.3s;
-            flex: 1;
-            text-align: center;
-        }
-        
-        .btn-view:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
-            color: white;
-        }
-        
-        .btn-contact {
-            background: white;
-            color: var(--secondary);
-            border: 2px solid var(--secondary);
-            padding: 10px 25px;
-            border-radius: 25px;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 500;
-            transition: all 0.3s;
-            flex: 1;
-            text-align: center;
-        }
-        
-        .btn-contact:hover {
-            background: var(--secondary);
-            color: white;
-            transform: translateY(-2px);
+            gap: 0.5rem;
         }
         
         /* Search Bar */
         .search-container {
             position: relative;
-            margin-bottom: 30px;
+            margin-bottom: 1.5rem;
         }
         
         .search-input {
-            padding: 15px 20px 15px 50px;
-            border-radius: 25px;
-            border: 2px solid #eee;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
             width: 100%;
-            font-size: 1.1rem;
-            transition: all 0.3s;
+            transition: all 0.2s;
         }
         
         .search-input:focus {
-            border-color: var(--secondary);
-            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+            outline: none;
+            border-color: var(--propload-secondary);
+            box-shadow: 0 0 0 3px rgba(47, 108, 123, 0.1);
         }
         
         .search-icon {
             position: absolute;
-            left: 20px;
+            left: 1rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #666;
-        }
-        
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-        }
-        
-        .empty-state i {
-            font-size: 5rem;
-            color: #ddd;
-            margin-bottom: 20px;
-        }
-        
-        /* Loading State */
-        .loading-state {
-            text-align: center;
-            padding: 40px;
-        }
-        
-        .spinner {
-            width: 50px;
-            height: 50px;
-            border: 5px solid #f3f3f3;
-            border-top: 5px solid var(--secondary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        /* Responsive Grid */
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-            gap: 30px;
-            padding: 20px 0;
-        }
-        
-        /* Status Badges */
-        .status-badge {
-            padding: 5px 15px;
-            border-radius: 15px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-        
-        .status-active {
-            background: #d5f4e6;
-            color: #27ae60;
-        }
-        
-        .status-verified {
-            background: #d5e8ff;
-            color: #3498db;
-        }
-        
-        .status-inactive {
-            background: #f5f5f5;
-            color: #7f8c8d;
+            color: var(--muted);
         }
         
         /* Quick Actions */
         .quick-actions {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 30px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
             display: flex;
-            gap: 15px;
+            gap: 1rem;
             flex-wrap: wrap;
+            margin-bottom: 1.5rem;
         }
         
         .action-btn {
             flex: 1;
-            min-width: 200px;
-            padding: 15px;
-            border-radius: 10px;
+            min-width: 150px;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
             border: none;
             font-weight: 500;
             transition: all 0.3s;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 0.5rem;
+            cursor: pointer;
         }
         
         .action-btn-primary {
-            background: linear-gradient(135deg, var(--success), #2ecc71);
+            background: linear-gradient(135deg, var(--propload-secondary), #3a8699);
             color: white;
         }
         
         .action-btn-secondary {
-            background: #f8f9fa;
-            color: var(--primary);
-            border: 2px solid #eee;
+            background: white;
+            color: var(--propload-secondary);
+            border: 1px solid var(--propload-secondary);
         }
         
         .action-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 12px rgba(47, 108, 123, 0.15);
         }
         
-        /* Mobile Responsive */
+        /* Status Badges */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #047857;
+        }
+        
+        .status-verified {
+            background: rgba(59, 130, 246, 0.1);
+            color: #1d4ed8;
+        }
+        
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(47, 108, 123, 0.1);
+        }
+        
+        .pagination-btn {
+            background: white;
+            border: 1px solid #d1d5db;
+            color: var(--propload-secondary);
+            padding: 0.5rem 1rem;
+            margin: 0 0.25rem;
+            border-radius: 0.375rem;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .pagination-btn:hover {
+            border-color: var(--propload-secondary);
+            background: rgba(47, 108, 123, 0.05);
+        }
+        
+        .pagination-btn.active {
+            background: var(--propload-secondary);
+            color: white;
+            border-color: var(--propload-secondary);
+        }
+        
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animated-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        /* Responsive */
         @media (max-width: 768px) {
-            .grid-container {
+            .info-grid {
                 grid-template-columns: 1fr;
-            }
-            
-            .main-header {
-                padding: 30px 0;
-            }
-            
-            .stats-card {
-                text-align: center;
             }
             
             .quick-actions {
@@ -435,142 +455,273 @@
             .action-btn {
                 min-width: 100%;
             }
-        }
-        
-        /* Animation for cards */
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
+            
+            .grid-container {
+                grid-template-columns: 1fr !important;
             }
         }
         
-        .builder-card {
-            animation: fadeInUp 0.6s ease-out;
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+        
+        /* Mobile Sidebar Toggle */
+        #openSidebarBtn {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+            display: none;
+            background: white;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(47, 108, 123, 0.2);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        @media (max-width: 1024px) {
+            #openSidebarBtn {
+                display: flex;
+            }
         }
     </style>
 </head>
-<body>
-    <div class="main-container">
-        <!-- Header -->
-        <div class="main-header">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="display-4"><i class="fas fa-handshake"></i> Local Builders & Facilitators</h1>
-                        <p class="lead">Find local contractors for labor, equipment, transport & government liaison</p>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="row">
-                            <div class="col-6">
-                                <div class="stats-card">
-                                    <p class="stats-number"><%= builders.length %></p>
-                                    <p class="stats-label">Total Providers</p>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="stats-card">
-                                    <p class="stats-number">
-                                        <%= builders.filter(b => b.role === 'Full-service Coordinator').length %>
-                                    </p>
-                                    <p class="stats-label">Full-service</p>
-                                </div>
-                            </div>
+<body class="antialiased">
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="sidebar transform -translate-x-full lg:translate-x-0"
+        aria-hidden="true">
+        <div class="flex flex-col h-full">
+            <!-- Logo + Profile -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="cursor-pointer" onclick="window.location.href='/seller/profile'">
+                    <img src="/images/landing/logo.png" alt="Propload"
+                        class="h-12 w-auto object-contain" onerror="this.style.display='none'">
+                    <div class="flex items-center gap-2 mt-2">
+                        <div class="ml-3 w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer">
+                            <i class="fas fa-user" style="color: var(--propload-secondary);"></i>
                         </div>
+                        <div class="text-s muted">Seller</div>
                     </div>
                 </div>
+                <button id="sidebarCloseBtn" class="lg:hidden p-2 rounded-md text-slate-500"
+                    aria-label="Close menu" title="Close menu">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 overflow-y-auto">
+                <ul class="space-y-1">
+                    <li>
+                        <a href="/seller/dashboard"
+                            class="menu-item">
+                            <i class="fas fa-chart-line"></i><span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/find-bids"
+                            class="menu-item">
+                            <i class="fas fa-search"></i><span>Find Bids</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/my-bids"
+                            class="menu-item">
+                            <i class="fas fa-list"></i><span>My Bids</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/active-bids"
+                            class="menu-item">
+                            <i class="fas fa-trophy"></i><span>Active Projects</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/notices"
+                            class="menu-item">
+                            <i class="fas fa-bell"></i><span>Notices</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/support"
+                            class="menu-item">
+                            <i class="fas fa-headset"></i><span>Support</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/list"
+                            class="menu-item">
+                            <i class="fas fa-exclamation-triangle"></i><span>Find Inspection Team</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/list1"
+                            class="menu-item active">
+                            <i class="fas fa-flag-checkered"></i><span>Find Local Builder</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Footer / Logout -->
+            <div class="mt-6">
+                <form action="/auth/logout" method="post" class="inline-block w-full">
+                    <button type="submit" class="w-full text-left px-3 py-2 rounded-md font-semibold logout-btn">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Backdrop for Mobile -->
+    <div id="drawerBackdrop"
+        class="drawer-backdrop"></div>
+
+    <!-- Mobile Sidebar Toggle -->
+    <button id="openSidebarBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Header Section -->
+        <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+            <div>
+                <h1 class="text-3xl font-bold gradient-text flex items-center gap-2">
+                    <i class="fas fa-flag-checkered"></i>
+                    Local Builders & Facilitators
+                </h1>
+                <p class="text-sm text-slate-500 mt-2 flex items-center gap-2">
+                    <i class="fas fa-handshake"></i>
+                    Find local contractors for labor, equipment, transport & government liaison
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-sm">
+                <span class="badge bg-green-100 text-green-800 flex items-center">
+                    <i class="fas fa-users mr-1"></i>
+                    <%= builders.length %> Total Providers
+                </span>
+                <span class="badge bg-[var(--propload-primary)] text-[var(--propload-secondary)] flex items-center">
+                    <i class="fas fa-user-tie mr-1"></i>
+                    <%= builders.filter(b => b.role === 'Full-service Coordinator').length %> Full-service
+                </span>
             </div>
         </div>
 
-        <div class="container">
-            <!-- Quick Actions -->
-            <div class="quick-actions">
-               
-                <button class="action-btn action-btn-secondary" onclick="exportToPDF()">
-                    <i class="fas fa-file-pdf me-2"></i> Export to PDF
-                </button>
-                <button class="action-btn action-btn-secondary" onclick="showAllBuilders()">
-                    <i class="fas fa-eye me-2"></i> Show All
-                </button>
-            </div>
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <button class="action-btn action-btn-primary" onclick="exportToPDF()">
+                <i class="fas fa-file-pdf"></i> Export to PDF
+            </button>
+            <button class="action-btn action-btn-secondary" onclick="showAllBuilders()">
+                <i class="fas fa-eye"></i> Show All
+            </button>
+            <button class="action-btn action-btn-secondary" onclick="printDirectory()">
+                <i class="fas fa-print"></i> Print Directory
+            </button>
+        </div>
 
-            <div class="row">
-                <!-- Filter Panel -->
-                <div class="col-lg-3">
-                    <div class="filter-panel">
-                        <h3 class="filter-title"><i class="fas fa-filter"></i> Filters</h3>
-                        
-                        <!-- Search -->
-                        <div class="filter-section">
-                            <div class="search-container">
-                                <i class="fas fa-search search-icon"></i>
-                                <input type="text" class="search-input" placeholder="Search providers..." 
-                                       id="searchInput" onkeyup="searchBuilders()">
-                            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Filter Panel -->
+            <div class="lg:col-span-1">
+                <div class="card filter-panel sticky top-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-filter" style="color: var(--propload-secondary)"></i>
+                        Advanced Filters
+                    </h3>
+                    
+                    <!-- Search -->
+                    <div class="filter-section">
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" class="search-input" placeholder="Search providers..." 
+                                   id="searchInput" onkeyup="searchBuilders()">
                         </div>
-                        
-                        <!-- Service Type Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-concierge-bell"></i> Service Type</h6>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="service" id="serviceAll" 
-                                       value="" onchange="applyFilters()" <%= !filters || !filters.service ? 'checked' : '' %>>
-                                <label class="form-check-label" for="serviceAll">All Services</label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="service" id="serviceLabor" 
-                                       value="labor" onchange="applyFilters()" <%= filters && filters.service === 'labor' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="serviceLabor">
-                                    <i class="fas fa-users me-1"></i> Labor Force
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="service" id="serviceTransport" 
-                                       value="transport" onchange="applyFilters()" <%= filters && filters.service === 'transport' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="serviceTransport">
-                                    <i class="fas fa-truck me-1"></i> Transportation
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="service" id="serviceEquipment" 
-                                       value="equipment" onchange="applyFilters()" <%= filters && filters.service === 'equipment' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="serviceEquipment">
-                                    <i class="fas fa-tools me-1"></i> Equipment Rental
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="service" id="serviceGovt" 
-                                       value="government" onchange="applyFilters()" <%= filters && filters.service === 'government' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="serviceGovt">
-                                    <i class="fas fa-file-contract me-1"></i> Government Liaison
-                                </label>
-                            </div>
+                    </div>
+                    
+                    <!-- Service Type Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-concierge-bell"></i> Service Type
+                        </h6>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="radio" name="service" value="" class="mr-2" 
+                                       onchange="applyFilters()" <%= !filters || !filters.service ? 'checked' : '' %>>
+                                <span class="text-sm">All Services</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="service" value="labor" class="mr-2"
+                                       onchange="applyFilters()" <%= filters && filters.service === 'labor' ? 'checked' : '' %>>
+                                <span class="text-sm flex items-center gap-1">
+                                    <i class="fas fa-users text-xs"></i> Labor Force
+                                </span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="service" value="transport" class="mr-2"
+                                       onchange="applyFilters()" <%= filters && filters.service === 'transport' ? 'checked' : '' %>>
+                                <span class="text-sm flex items-center gap-1">
+                                    <i class="fas fa-truck text-xs"></i> Transportation
+                                </span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="service" value="equipment" class="mr-2"
+                                       onchange="applyFilters()" <%= filters && filters.service === 'equipment' ? 'checked' : '' %>>
+                                <span class="text-sm flex items-center gap-1">
+                                    <i class="fas fa-tools text-xs"></i> Equipment Rental
+                                </span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="service" value="government" class="mr-2"
+                                       onchange="applyFilters()" <%= filters && filters.service === 'government' ? 'checked' : '' %>>
+                                <span class="text-sm flex items-center gap-1">
+                                    <i class="fas fa-file-contract text-xs"></i> Government Liaison
+                                </span>
+                            </label>
                         </div>
-                        
-                        <!-- Role Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-user-tag"></i> Role</h6>
-                            <select class="form-select" name="role" onchange="applyFilters()">
-                                <option value="">All Roles</option>
-                                <option value="Labor Contractor" <%= filters && filters.role === 'Labor Contractor' ? 'selected' : '' %>>Labor Contractor</option>
-                                <option value="Equipment Rental" <%= filters && filters.role === 'Equipment Rental' ? 'selected' : '' %>>Equipment Rental</option>
-                                <option value="Transport Contractor" <%= filters && filters.role === 'Transport Contractor' ? 'selected' : '' %>>Transport Contractor</option>
-                                <option value="Documentation Specialist" <%= filters && filters.role === 'Documentation Specialist' ? 'selected' : '' %>>Documentation Specialist</option>
-                                <option value="Government Liaison" <%= filters && filters.role === 'Government Liaison' ? 'selected' : '' %>>Government Liaison</option>
-                                <option value="Full-service Coordinator" <%= filters && filters.role === 'Full-service Coordinator' ? 'selected' : '' %>>Full-service Coordinator</option>
-                            </select>
-                        </div>
-                        
-                        <!-- Location Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-map-marker-alt"></i> Location</h6>
-                            <div class="mb-3">
-                                <label class="form-label small">State</label>
-                                <select class="form-select" name="state" onchange="applyFilters()">
+                    </div>
+                    
+                    <!-- Role Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-user-tag"></i> Provider Role
+                        </h6>
+                        <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                name="role" onchange="applyFilters()">
+                            <option value="">All Roles</option>
+                            <option value="Labor Contractor" <%= filters && filters.role === 'Labor Contractor' ? 'selected' : '' %>>Labor Contractor</option>
+                            <option value="Equipment Rental" <%= filters && filters.role === 'Equipment Rental' ? 'selected' : '' %>>Equipment Rental</option>
+                            <option value="Transport Contractor" <%= filters && filters.role === 'Transport Contractor' ? 'selected' : '' %>>Transport Contractor</option>
+                            <option value="Documentation Specialist" <%= filters && filters.role === 'Documentation Specialist' ? 'selected' : '' %>>Documentation Specialist</option>
+                            <option value="Government Liaison" <%= filters && filters.role === 'Government Liaison' ? 'selected' : '' %>>Government Liaison</option>
+                            <option value="Full-service Coordinator" <%= filters && filters.role === 'Full-service Coordinator' ? 'selected' : '' %>>Full-service Coordinator</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Location Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-map-marker-alt"></i> Location
+                        </h6>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">State</label>
+                                <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm" 
+                                        name="state" onchange="applyFilters()">
                                     <option value="">All States</option>
                                     <% const states = [...new Set(builders.map(b => b.state))]; %>
                                     <% states.forEach(state => { %>
@@ -580,9 +731,10 @@
                                     <% }); %>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small">City</label>
-                                <select class="form-select" name="city" onchange="applyFilters()">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">City</label>
+                                <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                        name="city" onchange="applyFilters()">
                                     <option value="">All Cities</option>
                                     <% const cities = [...new Set(builders.map(b => b.city))]; %>
                                     <% cities.forEach(city => { %>
@@ -591,225 +743,279 @@
                                         </option>
                                     <% }); %>
                                 </select>
+                            </div>                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Pincode</label>
+                                <input type="text" class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                       name="pincode" placeholder="Enter pincode" 
+                                       value="<%= filters && filters.pincode ? filters.pincode : '' %>"
+                                       onchange="applyFilters()">
                             </div>
                         </div>
-                        
-                        <!-- Action Buttons -->
-                        <button class="btn btn-apply-filters" onclick="applyFilters()">
-                            <i class="fas fa-check me-2"></i>Apply Filters
-                        </button>
-                        <button class="btn btn-clear-filters" onclick="clearFilters()">
-                            <i class="fas fa-times me-2"></i>Clear All
-                        </button>
                     </div>
                     
-                  
-                        
-                        <!-- Quick Stats -->
-                        <div class="filter-panel">
-                          <h6 class="filter-title"><i class="fas fa-chart-bar"></i> Quick Stats</h6>
-
-                          <div class="mb-3">
-                            <small class="text-muted" id="laborCount">Loading...</small>
-                            <div class="progress" style="height: 8px;">
-                              <div class="progress-bar bg-success" id="laborBar" style="width: 0%"></div>
-                            </div>
-                          </div>
-
-                          <div class="mb-3">
-                            <small class="text-muted" id="transportCount">Loading...</small>
-                            <div class="progress" style="height: 8px;">
-                              <div class="progress-bar bg-primary" id="transportBar" style="width: 0%"></div>
-                            </div>
-                          </div>
-
-                          <div class="mb-3">
-                            <small class="text-muted" id="equipmentCount">Loading...</small>
-                            <div class="progress" style="height: 8px;">
-                              <div class="progress-bar bg-warning" id="equipmentBar" style="width: 0%"></div>
-                            </div>
-                          </div>
-
-                          <div class="mb-3">
-                            <small class="text-muted" id="govtCount">Loading...</small>
-                            <div class="progress" style="height: 8px;">
-                              <div class="progress-bar bg-info" id="govtBar" style="width: 0%"></div>
-                            </div>
-                          </div>
-                        </div>
-
-                  
+                    <!-- Action Buttons -->
+                    <div class="space-y-2">
+                        <button class="btn-primary w-full py-2.5 rounded-md flex items-center justify-center gap-2"
+                                onclick="applyFilters()">
+                            <i class="fas fa-check"></i> Apply Filters
+                        </button>
+                        <button class="w-full py-2.5 rounded-md border border-gray-300 text-slate-700 flex items-center justify-center gap-2 hover:bg-gray-50"
+                                onclick="clearFilters()">
+                            <i class="fas fa-times"></i> Clear All
+                        </button>
+                    </div>
                 </div>
-
-                <!-- Builder Cards -->
-                <div class="col-lg-9">
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <h3 class="mb-0">
-                                    <i class="fas fa-hard-hat me-2"></i>
-                                    Available Providers
-                                    <span class="badge bg-primary ms-2"><%= builders.length %></span>
-                                </h3>
-                                <div class="btn-group" role="group">
-                                    <button type="button" class="btn btn-outline-primary" onclick="changeView('grid')">
-                                        <i class="fas fa-th-large"></i> Grid
-                                    </button>
-                                    <button type="button" class="btn btn-outline-primary" onclick="changeView('list')">
-                                        <i class="fas fa-list"></i> List
-                                    </button>
-                                </div>
+                
+                <!-- Quick Stats -->
+                <div class="card p-5 mt-6">
+                    <h6 class="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-chart-bar" style="color: var(--propload-secondary)"></i>
+                        Service Distribution
+                    </h6>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600" id="laborCount">Labor Force</span>
+                                <span class="font-medium" id="laborPercent">0%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="laborBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600" id="transportCount">Transportation</span>
+                                <span class="font-medium" id="transportPercent">0%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="transportBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600" id="equipmentCount">Equipment Rental</span>
+                                <span class="font-medium" id="equipmentPercent">0%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="equipmentBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600" id="govtCount">Govt Liaison</span>
+                                <span class="font-medium" id="govtPercent">0%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="govtBar" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="grid-container" id="buildersContainer">
+            <!-- Builder Cards -->
+            <div class="lg:col-span-3">
+                <div class="card p-5 mb-6">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="text-xl font-semibold text-slate-800 flex items-center gap-2">
+                                <i class="fas fa-hard-hat" style="color: var(--propload-secondary)"></i>
+                                Available Providers
+                            </h3>
+                            <p class="text-sm text-slate-500 mt-1">
+                                Showing <%= builders.length %> results
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button class="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-slate-700 hover:bg-gray-50"
+                                    onclick="changeView('grid')">
+                                <i class="fas fa-th-large"></i> Grid
+                            </button>
+                            <button class="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-slate-700 hover:bg-gray-50"
+                                    onclick="changeView('list')">
+                                <i class="fas fa-list"></i> List
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Builder Cards Grid -->
+                    <div id="buildersContainer" class="grid-container grid-cols-1 md:grid-cols-2 gap-6">
                         <% if (!builders || builders.length === 0) { %>
-                            <div class="col-12">
+                            <div class="col-span-full">
                                 <div class="empty-state">
-                                    <i class="fas fa-user-slash"></i>
-                                    <h3>No Providers Found</h3>
-                                    <p class="text-muted">Try adjusting your filters or register a new provider.</p>
-                                   
+                                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                                        <i class="fas fa-user-slash text-gray-400 text-2xl"></i>
+                                    </div>
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-2">No Providers Found</h3>
+                                    <p class="text-gray-500 mb-4">Try adjusting your filters or check back later for new providers.</p>
+                                    <button class="btn-primary px-4 py-2 rounded-md" onclick="clearFilters()">
+                                        <i class="fas fa-redo mr-2"></i> Clear Filters
+                                    </button>
                                 </div>
                             </div>
                         <% } else { %>
                             <% builders.forEach(builder => { %>
-                                <div class="builder-card" data-id="<%= builder._id %>">
-                                    <div class="card-header">
-                                        <% if (builder.status === 'Verified') { %>
-                                            <span class="profile-badge">
-                                                <i class="fas fa-check-circle me-1"></i>Verified
-                                            </span>
-                                        <% } %>
-                                        
-                                        <div class="text-center">
-                                            <img src="<%= builder.profileImage || '/images/builder-default.png' %>" 
-                                                 alt="Profile" class="profile-image">
-                                            <h4 class="mb-1"><%= builder.businessName %></h4>
-                                            <p class="mb-1"><small><%= builder.ownerName %></small></p>
-                                            <div class="rating-stars">
-                                                <% for(let i = 0; i < 5; i++) { %>
-                                                    <i class="fas fa-star<%= i < builder.rating ? '' : '-half-alt' %>"></i>
-                                                <% } %>
-                                                <small>(<%= builder.totalReviews %>)</small>
-                                            </div>
-                                            <span class="badge bg-light text-dark mt-2">
-                                                <%= builder.role %>
-                                            </span>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="card-body">
-                                        <!-- Services Provided -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-concierge-bell"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Services Provided</div>
-                                                <div class="info-value">
-                                                    <% if (builder.laborForce && builder.laborForce.available) { %>
-                                                        <span class="service-badge labor">Labor Force</span>
-                                                        <% if (builder.laborForce.totalWorkers) { %>
-                                                            <span class="capacity-badge"><%= builder.laborForce.totalWorkers %> workers</span>
+                                <div class="card builder-card animated-card p-6" data-id="<%= builder._id %>">
+                                    <div class="flex flex-col md:flex-row gap-6">
+                                        <!-- Left Column: Profile -->
+                                        <div class="md:w-1/3">
+                                            <div class="text-center md:text-left">
+                                                <img src="<%= builder.profileImage || '/images/builder-default.png' %>" 
+                                                     alt="Profile" class="profile-image mx-auto md:mx-0 mb-4">
+                                                <div class="flex flex-col items-center md:items-start">
+                                                    <h4 class="font-semibold text-slate-800 text-lg mb-1">
+                                                        <%= builder.businessName %>
+                                                    </h4>
+                                                    <p class="text-sm text-slate-600 mb-2">
+                                                        <i class="fas fa-user mr-1"></i> <%= builder.ownerName %>
+                                                    </p>
+                                                    <% if (builder.status === 'Verified') { %>
+                                                        <span class="status-badge status-verified mb-2">
+                                                            <i class="fas fa-check-circle mr-1"></i>Verified
+                                                        </span>
+                                                    <% } %>
+                                                    <div class="rating-stars mb-2">
+                                                        <% for(let i = 0; i < 5; i++) { %>
+                                                            <i class="fas fa-star<%= i < builder.rating ? '' : '-half-alt' %>"></i>
                                                         <% } %>
+                                                        <span class="text-sm text-slate-500 ml-1">(<%= builder.totalReviews %>)</span>
+                                                    </div>
+                                                    <span class="badge bg-gray-100 text-gray-800 mb-3">
+                                                        <i class="fas fa-tag mr-1"></i><%= builder.role %>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Right Column: Details -->
+                                        <div class="md:w-2/3">
+                                            <!-- Services Provided -->
+                                            <div class="mb-4">
+                                                <div class="flex items-center gap-2 mb-3">
+                                                    <i class="fas fa-concierge-bell text-slate-500"></i>
+                                                    <span class="text-sm font-medium text-slate-700">Services Provided:</span>
+                                                </div>
+                                                <div class="flex flex-wrap gap-1 mb-3">
+                                                    <% if (builder.laborForce && builder.laborForce.available) { %>
+                                                        <span class="service-badge service-labor">
+                                                            <i class="fas fa-users mr-1"></i>Labor Force
+                                                            <% if (builder.laborForce.totalWorkers) { %>
+                                                                <span class="capacity-badge"><%= builder.laborForce.totalWorkers %></span>
+                                                            <% } %>
+                                                        </span>
                                                     <% } %>
                                                     <% if (builder.transportation && builder.transportation.available) { %>
-                                                        <span class="service-badge transport">Transportation</span>
+                                                        <span class="service-badge service-transport">
+                                                            <i class="fas fa-truck mr-1"></i>Transportation
+                                                        </span>
                                                     <% } %>
                                                     <% if (builder.equipmentRental && builder.equipmentRental.available) { %>
-                                                        <span class="service-badge equipment">Equipment Rental</span>
+                                                        <span class="service-badge service-equipment">
+                                                            <i class="fas fa-tools mr-1"></i>Equipment
+                                                        </span>
                                                     <% } %>
                                                     <% if (builder.governmentLiaison && builder.governmentLiaison.available) { %>
-                                                        <span class="service-badge govt">Government Liaison</span>
+                                                        <span class="service-badge service-govt">
+                                                            <i class="fas fa-file-contract mr-1"></i>Govt Liaison
+                                                        </span>
                                                     <% } %>
                                                     <% if (builder.contractServices && builder.contractServices.available) { %>
-                                                        <span class="service-badge contract">Contracts</span>
+                                                        <span class="service-badge service-contract">
+                                                            <i class="fas fa-handshake mr-1"></i>Contracts
+                                                        </span>
                                                     <% } %>
                                                     <% if (builder.materialProcurement && builder.materialProcurement.available) { %>
-                                                        <span class="service-badge material">Materials</span>
-                                                    <% } %>
-                                                    <% if (!builder.laborForce || !builder.laborForce.available) { %>
-                                                        <span class="text-muted">No services specified</span>
-                                                    <% } %>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Experience & Location -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-chart-line"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Experience & Location</div>
-                                                <div class="info-value">
-                                                    <% if (builder.yearsOfOperation) { %>
-                                                        <i class="fas fa-calendar-alt me-1"></i> <%= builder.yearsOfOperation %> years experience
-                                                        <br>
-                                                    <% } %>
-                                                    <i class="fas fa-map-marker-alt me-1"></i> <%= builder.city %>, <%= builder.district %>, <%= builder.state %>
-                                                    <br>
-                                                    <small class="text-muted">
-                                                        Response: <%= builder.responseTime || 'Within 24 hours' %>
-                                                        <% if (builder.availability) { %> • <%= builder.availability %><% } %>
-                                                    </small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Contact -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-phone"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Contact</div>
-                                                <div class="info-value">
-                                                    <i class="fas fa-user me-1"></i> <%= builder.contactPerson %>
-                                                    <% if (builder.designation) { %> (<%= builder.designation %>)<% } %>
-                                                    <br>
-                                                    <i class="fas fa-phone-alt me-1"></i> <%= builder.phone %>
-                                                    <% if (builder.whatsappNumber) { %>
-                                                        <br>
-                                                        <i class="fab fa-whatsapp me-1 text-success"></i> <%= builder.whatsappNumber %>
+                                                        <span class="service-badge service-material">
+                                                            <i class="fas fa-boxes mr-1"></i>Materials
+                                                        </span>
                                                     <% } %>
                                                 </div>
                                             </div>
-                                        </div>
-                                        
-                                        <!-- Additional Info -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-info-circle"></i>
+                                            
+                                            <!-- Experience & Location -->
+                                            <div class="mb-4">
+                                                <div class="flex items-start gap-2">
+                                                    <i class="fas fa-chart-line text-slate-500 mt-1"></i>
+                                                    <div>
+                                                        <div class="text-sm text-slate-700 mb-1">
+                                                            <% if (builder.yearsOfOperation) { %>
+                                                                <span class="font-medium"><%= builder.yearsOfOperation %> years experience</span>
+                                                            <% } %>
+                                                            <span class="mx-2">•</span>
+                                                            <i class="fas fa-map-marker-alt"></i> <%= builder.city %>, <%= builder.state %>
+                                                        </div>
+                                                        <div class="text-xs text-slate-500">
+                                                            Response: <%= builder.responseTime || 'Within 24 hours' %>
+                                                            <% if (builder.availability) { %> • <%= builder.availability %><% } %>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Additional Info</div>
-                                                <div class="info-value">
+                                            
+                                            <!-- Contact Information -->
+                                            <div class="mb-4">
+                                                <div class="flex items-start gap-2">
+                                                    <i class="fas fa-phone text-slate-500 mt-1"></i>
+                                                    <div>
+                                                        <div class="text-sm text-slate-700 mb-1">
+                                                            <i class="fas fa-user mr-1"></i> <%= builder.contactPerson %>
+                                                            <% if (builder.designation) { %>
+                                                                <span class="text-slate-500 text-xs">(<%= builder.designation %>)</span>
+                                                            <% } %>
+                                                        </div>
+                                                        <div class="text-sm">
+                                                            <i class="fas fa-phone-alt mr-1"></i> <%= builder.phone %>
+                                                        </div>
+                                                        <% if (builder.whatsappNumber) { %>
+                                                            <div class="text-sm text-green-600">
+                                                                <i class="fab fa-whatsapp mr-1"></i> <%= builder.whatsappNumber %>
+                                                            </div>
+                                                        <% } %>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Additional Info -->
+                                            <div class="mb-4">
+                                                <div class="flex flex-wrap gap-2">
                                                     <% if (builder.languagesSpoken && builder.languagesSpoken.length > 0) { %>
-                                                        <i class="fas fa-language me-1"></i> <%= builder.languagesSpoken.join(', ') %>
-                                                        <br>
+                                                        <div class="flex items-center gap-1 text-xs text-slate-600">
+                                                            <i class="fas fa-language"></i>
+                                                            <%= builder.languagesSpoken.slice(0, 2).join(', ') %>
+                                                            <% if (builder.languagesSpoken.length > 2) { %>+<% } %>
+                                                        </div>
                                                     <% } %>
+                                                    
                                                     <% if (builder.insurance && builder.insurance.hasInsurance) { %>
-                                                        <i class="fas fa-shield-alt me-1 text-success"></i> Insured
-                                                        <br>
+                                                        <div class="flex items-center gap-1 text-xs text-green-600">
+                                                            <i class="fas fa-shield-alt"></i> Insured
+                                                        </div>
                                                     <% } %>
+                                                    
                                                     <% if (builder.certifications && builder.certifications.length > 0) { %>
-                                                        <i class="fas fa-award me-1"></i> <%= builder.certifications.length %> certifications
+                                                        <div class="flex items-center gap-1 text-xs text-blue-600">
+                                                            <i class="fas fa-award"></i> <%= builder.certifications.length %> certs
+                                                        </div>
                                                     <% } %>
                                                 </div>
                                             </div>
+                                            
+                                            <!-- Action Buttons -->
+                                            <div class="action-buttons">
+                                                <a href="/detail1/<%= builder._id %>" 
+                                                   class="btn-primary px-4 py-2 rounded-md text-sm flex items-center justify-center gap-2 flex-1">
+                                                    <i class="fas fa-eye"></i> View Details
+                                                </a>
+                                                <a href="tel:<%= builder.phone %>" 
+                                                   class="bg-white border border-[var(--propload-secondary)] text-[var(--propload-secondary)] px-4 py-2 rounded-md text-sm flex items-center justify-center gap-2 flex-1 hover:bg-[var(--propload-secondary)] hover:text-white transition">
+                                                    <i class="fas fa-phone"></i> Contact Now
+                                                </a>
+                                            </div>
                                         </div>
-                                    </div>
-                                    
-                                    <div class="action-buttons">
-                                        <a href="/detail1/<%= builder._id %>" class="btn-view">
-                                            <i class="fas fa-eye me-1"></i> View Details
-                                        </a>
-                                        <a href="tel:<%= builder.phone %>" class="btn-contact">
-                                            <i class="fas fa-phone me-1"></i> Contact Now
-                                        </a>
                                     </div>
                                 </div>
                             <% }); %>
@@ -818,119 +1024,104 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
+        // Sidebar functionality
+        document.addEventListener("DOMContentLoaded", () => {
+            const sidebar = document.getElementById("sidebar");
+            const openBtn = document.getElementById("openSidebarBtn");
+            const closeBtn = document.getElementById("sidebarCloseBtn");
+            const backdrop = document.getElementById("drawerBackdrop");
 
- function calculateStats() {
-                            // Get all builder cards
-                            const builderCards = document.querySelectorAll('.builder-card');
-                            const total = builderCards.length;
-                            
-                            if (total === 0) {
-                                // Handle empty state
-                                document.getElementById('laborCount').textContent = 'Labor Force: 0';
-                                document.getElementById('transportCount').textContent = 'Transportation: 0';
-                                document.getElementById('equipmentCount').textContent = 'Equipment Rental: 0';
-                                document.getElementById('govtCount').textContent = 'Govt Liaison: 0';
-                                return;
-                            }
-                            
-                            // Initialize counters
-                            let laborCount = 0;
-                            let transportCount = 0;
-                            let equipmentCount = 0;
-                            let govtCount = 0;
-                            
-                            // Parse the data from each card
-                            builderCards.forEach(card => {
-                                const cardText = card.textContent || card.innerText;
-                                
-                                // Check for service badges
-                                if (cardText.includes('Labor Force')) laborCount++;
-                                if (cardText.includes('Transportation')) transportCount++;
-                                if (cardText.includes('Equipment Rental')) equipmentCount++;
-                                if (cardText.includes('Government Liaison')) govtCount++;
-                            });
-                            
-                            // Calculate percentages
-                            const laborPercent = Math.round((laborCount / total) * 100);
-                            const transportPercent = Math.round((transportCount / total) * 100);
-                            const equipmentPercent = Math.round((equipmentCount / total) * 100);
-                            const govtPercent = Math.round((govtCount / total) * 100);
-                            
-                            // Update the display
-                            document.getElementById('laborCount').textContent = `Labor Force: ${laborCount}`;
-                            document.getElementById('laborBar').style.width = `${laborPercent}%`;
-                            
-                            document.getElementById('transportCount').textContent = `Transportation: ${transportCount}`;
-                            document.getElementById('transportBar').style.width = `${transportPercent}%`;
-                            
-                            document.getElementById('equipmentCount').textContent = `Equipment Rental: ${equipmentCount}`;
-                            document.getElementById('equipmentBar').style.width = `${equipmentPercent}%`;
-                            
-                            document.getElementById('govtCount').textContent = `Govt Liaison: ${govtCount}`;
-                            document.getElementById('govtBar').style.width = `${govtPercent}%`;
-                        }
-                        
-                        // Run when page loads
-                        document.addEventListener('DOMContentLoaded', calculateStats);
-                        
-                        // Also run when filters are applied (if you want real-time updates)
-                        function updateStatsOnFilter() {
-                            // Debounce to prevent too many calculations
-                            clearTimeout(window.statsTimeout);
-                            window.statsTimeout = setTimeout(calculateStats, 100);
-                        }
-                        
-                        // Add event listeners to search and filter inputs
-                        document.getElementById('searchInput')?.addEventListener('input', updateStatsOnFilter);
-                        document.querySelectorAll('input[name="service"], select').forEach(input => {
-                            input.addEventListener('change', updateStatsOnFilter);
-                        });
+            const openSidebar = () => {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.add("show");
+                document.body.classList.add("overflow-hidden");
+                openBtn.classList.add("hidden");
+            };
 
+            const closeSidebar = () => {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.remove("show");
+                document.body.classList.remove("overflow-hidden");
+                openBtn.classList.remove("hidden");
+            };
 
-        // Filter Functions
-        function applyFilters() {
-            const filters = {};
-            
-            // Get service filter
-            const selectedService = document.querySelector('input[name="service"]:checked');
-            if (selectedService && selectedService.value) {
-                filters.service = selectedService.value;
-            }
-            
-            // Get role filter
-            const role = document.querySelector('[name="role"]').value;
-            if (role) filters.role = role;
-            
-            // Get location filters
-            const state = document.querySelector('[name="state"]').value;
-            if (state) filters.state = state;
-            
-            const city = document.querySelector('[name="city"]').value;
-            if (city) filters.city = city;
-            
-            // Build query string
-            const queryString = new URLSearchParams(filters).toString();
-            window.location.href = `/list1${queryString ? '?' + queryString : ''}`;
-        }
-        
-        function clearFilters() {
-            // Reset all filter inputs
-            document.querySelectorAll('input[name="service"]').forEach(radio => radio.checked = false);
-            document.getElementById('serviceAll').checked = true;
-            document.querySelector('[name="role"]').value = '';
-            document.querySelector('[name="state"]').value = '';
-            document.querySelector('[name="city"]').value = '';
-            
-            // Clear search input
-            document.getElementById('searchInput').value = '';
-            
-            // Reload page without filters
-            window.location.href = '/list1';
-        }
-        
+            // Listeners
+            openBtn?.addEventListener("click", openSidebar);
+            closeBtn?.addEventListener("click", closeSidebar);
+            backdrop?.addEventListener("click", closeSidebar);
+
+            // Responsive reset
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    sidebar.classList.remove("-translate-x-full");
+                    backdrop.classList.remove("show");
+                    document.body.classList.remove("overflow-hidden");
+                    openBtn.classList.remove("hidden");
+                } else {
+                    sidebar.classList.add("-translate-x-full");
+                }
+            });
+
+            // Calculate and update stats
+            calculateStats();
+        });
+function applyFilters() {
+    const filters = {};
+    
+    // Get service filter
+    const selectedService = document.querySelector('input[name="service"]:checked');
+    if (selectedService && selectedService.value) {
+        filters.service = selectedService.value;
+    }
+    
+    // Get role filter
+    const role = document.querySelector('[name="role"]').value;
+    if (role) filters.role = role;
+    
+    // Get location filters
+    const state = document.querySelector('[name="state"]').value;
+    if (state) filters.state = state;
+    
+    const city = document.querySelector('[name="city"]').value;
+    if (city) filters.city = city;
+    
+    // Get pincode filter - CORRECTED
+    const pincode = document.querySelector('[name="pincode"]').value;
+    if (pincode && pincode.trim() !== '') filters.pincode = pincode;
+    
+    // Build query string
+    const queryString = new URLSearchParams(filters).toString();
+    window.location.href = `/list1${queryString ? '?' + queryString : ''}`;
+}
+          
+      function clearFilters() {
+    // Reset all filter inputs
+    const serviceAll = document.querySelector('input[name="service"][value=""]');
+    if (serviceAll) serviceAll.checked = true;
+    
+    const roleEl = document.querySelector('[name="role"]');
+    if (roleEl) roleEl.value = '';
+    
+    const stateEl = document.querySelector('[name="state"]');
+    if (stateEl) stateEl.value = '';
+    
+    const cityEl = document.querySelector('[name="city"]');
+    if (cityEl) cityEl.value = '';
+    
+    // Clear pincode - CORRECTED
+    const pincodeEl = document.querySelector('[name="pincode"]');
+    if (pincodeEl) pincodeEl.value = '';
+    
+    // Clear search input
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.value = '';
+    
+    // Reload page without filters
+    window.location.href = '/list1';
+}
         function searchBuilders() {
             const searchTerm = document.getElementById('searchInput').value.toLowerCase();
             const cards = document.querySelectorAll('.builder-card');
@@ -943,6 +1134,9 @@
                     card.style.display = 'none';
                 }
             });
+            
+            // Update stats after search
+            setTimeout(calculateStats, 100);
         }
         
         function changeView(viewType) {
@@ -954,9 +1148,77 @@
             }
         }
         
-        // Export to PDF
+        function calculateStats() {
+            // Get all builder cards that are visible
+            const builderCards = document.querySelectorAll('.builder-card');
+            const visibleCards = Array.from(builderCards).filter(card => 
+                card.style.display !== 'none' && window.getComputedStyle(card).display !== 'none'
+            );
+            
+            const total = visibleCards.length;
+            
+            if (total === 0) {
+                // Handle empty state
+                document.getElementById('laborCount').textContent = 'Labor Force';
+                document.getElementById('laborPercent').textContent = '0%';
+                document.getElementById('laborBar').style.width = '0%';
+                
+                document.getElementById('transportCount').textContent = 'Transportation';
+                document.getElementById('transportPercent').textContent = '0%';
+                document.getElementById('transportBar').style.width = '0%';
+                
+                document.getElementById('equipmentCount').textContent = 'Equipment Rental';
+                document.getElementById('equipmentPercent').textContent = '0%';
+                document.getElementById('equipmentBar').style.width = '0%';
+                
+                document.getElementById('govtCount').textContent = 'Govt Liaison';
+                document.getElementById('govtPercent').textContent = '0%';
+                document.getElementById('govtBar').style.width = '0%';
+                return;
+            }
+            
+            // Initialize counters
+            let laborCount = 0;
+            let transportCount = 0;
+            let equipmentCount = 0;
+            let govtCount = 0;
+            
+            // Parse the data from each visible card
+            visibleCards.forEach(card => {
+                const cardText = card.textContent || card.innerText;
+                
+                // Check for service badges
+                if (cardText.includes('Labor Force')) laborCount++;
+                if (cardText.includes('Transportation')) transportCount++;
+                if (cardText.includes('Equipment')) equipmentCount++;
+                if (cardText.includes('Govt Liaison') || cardText.includes('Government')) govtCount++;
+            });
+            
+            // Calculate percentages
+            const laborPercent = Math.round((laborCount / total) * 100);
+            const transportPercent = Math.round((transportCount / total) * 100);
+            const equipmentPercent = Math.round((equipmentCount / total) * 100);
+            const govtPercent = Math.round((govtCount / total) * 100);
+            
+            // Update the display
+            document.getElementById('laborCount').textContent = `Labor Force (${laborCount})`;
+            document.getElementById('laborPercent').textContent = `${laborPercent}%`;
+            document.getElementById('laborBar').style.width = `${laborPercent}%`;
+            
+            document.getElementById('transportCount').textContent = `Transportation (${transportCount})`;
+            document.getElementById('transportPercent').textContent = `${transportPercent}%`;
+            document.getElementById('transportBar').style.width = `${transportPercent}%`;
+            
+            document.getElementById('equipmentCount').textContent = `Equipment Rental (${equipmentCount})`;
+            document.getElementById('equipmentPercent').textContent = `${equipmentPercent}%`;
+            document.getElementById('equipmentBar').style.width = `${equipmentPercent}%`;
+            
+            document.getElementById('govtCount').textContent = `Govt Liaison (${govtCount})`;
+            document.getElementById('govtPercent').textContent = `${govtPercent}%`;
+            document.getElementById('govtBar').style.width = `${govtPercent}%`;
+        }
+        
         function exportToPDF() {
-            // Get current filters
             const filters = {};
             const selectedService = document.querySelector('input[name="service"]:checked');
             if (selectedService && selectedService.value) filters.service = selectedService.value;
@@ -967,31 +1229,34 @@
             const city = document.querySelector('[name="city"]').value;
             if (city) filters.city = city;
             
-            // Build query string
             const queryString = new URLSearchParams(filters).toString();
-            
-            // Show loading message
-            alert('Generating PDF with filtered providers...');
             
             // Download PDF with applied filters
             window.open(`/export1/pdf${queryString ? '?' + queryString : ''}`, '_blank');
+        }
+        
+        function printDirectory() {
+            window.print();
         }
         
         function showAllBuilders() {
             window.location.href = '/list1';
         }
         
-        // Initialize when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            // Add click handlers to cards
-            document.querySelectorAll('.builder-card').forEach(card => {
-                card.addEventListener('click', function(e) {
-                    // Don't trigger if clicking on action buttons
-                    if (!e.target.closest('.action-buttons')) {
-                        const id = this.getAttribute('data-id');
-                        if (id) window.location.href = `/detail1/${id}`;
-                    }
-                });
+        // Add click handlers to cards
+        document.querySelectorAll('.builder-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (!e.target.closest('a') && !e.target.closest('button')) {
+                    const id = this.getAttribute('data-id');
+                    if (id) window.location.href = `/detail1/${id}`;
+                }
+            });
+        });
+        
+        // Update stats when filters change
+        document.querySelectorAll('input[name="service"], select[name="role"], select[name="state"], select[name="city"]').forEach(input => {
+            input.addEventListener('change', () => {
+                setTimeout(calculateStats, 100);
             });
         });
     </script>

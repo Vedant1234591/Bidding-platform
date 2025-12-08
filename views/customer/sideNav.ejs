@@ -80,57 +80,96 @@
   aria-hidden="true">
 
   <div class="flex flex-col h-full">
-    <!-- Logo + Profile -->
-    <div class="flex items-center justify-between mb-6">
-      <div class="cursor-pointer" onclick="window.location.href='/customer/profile'">
-        <img src="/images/landing/logo.png" alt="Propload"
-          class="h-12 w-auto object-contain" onerror="this.style.display='none'">
-        <div class="flex items-center gap-2 mt-2">
-          <div class="ml-3 w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer">
-            <i class="fas fa-user" style="color: var(--propload-secondary);"></i>
-          </div>
-          <div class="text-s muted">Customer</div>
+  <!-- Logo + Profile -->
+  <div class="flex items-center justify-between mb-6">
+    <div class="cursor-pointer" onclick="window.location.href='/customer/profile'">
+      <img
+        src="/images/landing/logo.png"
+        alt="Propload"
+        class="h-12 w-auto object-contain"
+        onerror="this.style.display='none'"
+      >
+
+      <div class="flex items-center gap-2 mt-3">
+        <!-- Avatar -->
+        <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
+          <% if (typeof profile !== 'undefined' && profile && profile.profileImage && profile.profileImage.url) { %>
+            <img
+              src="<%= profile.profileImage.url %>"
+              alt="<%= profile.name || 'Customer' %>"
+              class="w-full h-full object-cover"
+            />
+          <% } else { %>
+            <i class="fas fa-user text-gray-600 text-sm"></i>
+          <% } %>
+        </div>
+
+        <!-- Role text -->
+        <div class="text-md font-medium text-gray-600">
+          Customer
         </div>
       </div>
-
-      <button id="sidebarCloseBtn" class="lg:hidden p-2 rounded-md text-slate-500"
-        aria-label="Close menu" title="Close menu">
-        <i class="fas fa-times"></i>
-      </button>
     </div>
 
-    <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto">
-      <ul class="space-y-1">
-        <li><a href="/customer/dashboard"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
-            <i class="fas fa-chart-line"></i><span>Dashboard</span></a></li>
-        <li><a href="/customer/my-projects"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='my-projects') ? 'active' : '' %>">
-            <i class="fas fa-folder-open"></i><span>My Projects</span></a></li>
-        <li><a href="/customer/Active-projects"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='Active-projects') ? 'active' : '' %>">
-            <i class="fas fa-trophy"></i><span>Active Projects</span></a></li>
-        <li><a href="/customer/add-project"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='add-project') ? 'active' : '' %>">
-            <i class="fas fa-plus-circle"></i><span>Add Project</span></a></li>
-        <li><a href="/customer/notices"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='notices') ? 'active' : '' %>">
-            <i class="fas fa-bell"></i><span>Notices</span></a></li>
-        <li class="mt-4"><a href="/customer/support" class="menu-item">
-            <i class="fas fa-headset"></i><span>Support</span></a></li>
-      </ul>
-    </nav>
-
-    <!-- Footer / Logout -->
-    <div class="mt-6">
-      <form action="/auth/logout" method="post" class="inline-block w-full">
-        <button type="submit" class="w-full text-left px-3 py-2 rounded-md font-semibold logout-btn">
-          <i class="fas fa-sign-out-alt mr-3"></i><span>Logout</span>
-        </button>
-      </form>
-    </div>
+    <button
+      id="sidebarCloseBtn"
+      class="lg:hidden p-2 rounded-md text-slate-500"
+      aria-label="Close menu"
+      title="Close menu"
+    >
+      <i class="fas fa-times"></i>
+    </button>
   </div>
+
+  <!-- Navigation -->
+  <nav class="flex-1 overflow-y-auto">
+    <ul class="space-y-1">
+      <li>
+        <a href="/customer/dashboard"
+           class="menu-item <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'active' : '' %>">
+          <i class="fas fa-chart-line"></i><span>Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a href="/customer/my-projects"
+           class="menu-item <%= (typeof active !== 'undefined' && active === 'my-projects') ? 'active' : '' %>">
+          <i class="fas fa-folder-open"></i><span>My Projects</span>
+        </a>
+      </li>
+      <li>
+        <a href="/customer/Active-projects"
+           class="menu-item <%= (typeof active !== 'undefined' && active === 'Active-projects') ? 'active' : '' %>">
+          <i class="fas fa-trophy"></i><span>Active Projects</span>
+        </a>
+      </li>
+      
+      <li>
+        <a href="/customer/notices"
+           class="menu-item <%= (typeof active !== 'undefined' && active === 'notices') ? 'active' : '' %>">
+          <i class="fas fa-bell"></i><span>Notices</span>
+        </a>
+      </li>
+      <li class="mt-4">
+        <a href="/customer/support" class="menu-item">
+          <i class="fas fa-headset"></i><span>Support</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Footer / Logout -->
+  <div class="mt-6">
+    <form action="/auth/logout" method="post" class="inline-block w-full">
+      <button
+        type="submit"
+        class="w-full text-left px-3 py-2 rounded-md font-semibold logout-btn"
+      >
+        <i class="fas fa-sign-out-alt mr-3"></i><span>Logout</span>
+      </button>
+    </form>
+  </div>
+</div>
+
 </aside>
 
 <!-- Backdrop for Mobile -->

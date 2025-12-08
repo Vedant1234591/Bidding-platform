@@ -317,8 +317,8 @@ projectSchema.methods.completeRound1 = async function() {
     this.biddingRounds.round1.status = 'completed';
     this.biddingRounds.round1Completed = true;
     this.biddingRounds.currentRound = 1.5; // Selection phase
-    this.biddingRounds.selectionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-    
+    // this.biddingRounds.selectionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    this.biddingRounds.selectionDeadline = this.timeline.endDate
     // Clear existing selections
     this.round1Selections.top3 = [];
     this.round1Selections.waitingQueue = [];

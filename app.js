@@ -115,7 +115,7 @@ app.get("/all-feedbacks", async (req, res) => {
       })
     }));
     
-    res.render("all-feedbacks", {
+    res.render("admin/all-feedbacks", {
       feedbacks: formattedFeedbacks,
       currentRoute: "/all-feedbacks"
     });
@@ -203,6 +203,28 @@ app.post("/contact-us", async  (req, res) => {
     res.redirect('/auth/contact-us');
   }
 });
+const User = require('./models/User'); // adjust path
+
+app.use(async (req, res, next) => {
+  if (req.session.userId) {
+    try {
+      const user = await User.findById(req.session.userId);
+
+      // Make profile available in ALL EJS files
+      res.locals.profile = user || null;
+
+    } catch (error) {
+      console.error("Profile middleware error:", error);
+      res.locals.profile = null;
+    }
+  } else {
+    res.locals.profile = null;
+  }
+
+  next();
+});
+
+
 
 // Routes
 app.use("/auth", require("./routes/auth"));
@@ -700,7 +722,7 @@ app.get('/detail/:id', async (req, res) => {
 
 
 
-// PDF Export Route
+// PDF Export Route - UPDATED VERSION
 app.get('/export/pdf', async (req, res) => {
     try {
         const filter = {};
@@ -714,6 +736,19 @@ app.get('/export/pdf', async (req, res) => {
         if (req.query.specialization) {
             filter.specialization = { $in: [req.query.specialization] };
         }
+        
+        // Handle experience filter
+        if (req.query.experienceMin) {
+            filter.experience = { $gte: parseInt(req.query.experienceMin) };
+        }
+        
+        // Handle status filters (Active/Verified)
+        if (req.query.status) {
+            const statuses = req.query.status.split(',');
+            filter.status = { $in: statuses };
+        }
+        
+        console.log('PDF Export Filters:', filter); // For debugging
         
         const inspectors = await Inspector.find(filter);
         
@@ -752,6 +787,7 @@ app.get('/export/pdf', async (req, res) => {
         if (req.query.pincode) filters.push(`Pincode: ${req.query.pincode}`);
         if (req.query.type) filters.push(`Type: ${req.query.type}`);
         if (req.query.specialization) filters.push(`Specialization: ${req.query.specialization}`);
+        if (req.query.experienceMin) filters.push(`Experience: ${req.query.experienceMin}+ years`);
         
         if (filters.length > 0) {
             doc.text(filters.join(', '));
@@ -804,11 +840,11 @@ app.get('/export/pdf', async (req, res) => {
             }
             
             doc.text((index + 1).toString(), 55, y + 6);
-            doc.text(inspector.name, 105, y + 6, { width: 90 });
-            doc.text(inspector.type, 205, y + 6, { width: 65 });
-            doc.text(inspector.phone, 275, y + 6, { width: 75 });
-            doc.text(inspector.city, 355, y + 6, { width: 55 });
-            doc.text(inspector.state, 415, y + 6, { width: 65 });
+            doc.text(inspector.name || 'N/A', 105, y + 6, { width: 90 });
+            doc.text(inspector.type || 'N/A', 205, y + 6, { width: 65 });
+            doc.text(inspector.phone || 'N/A', 275, y + 6, { width: 75 });
+            doc.text(inspector.city || 'N/A', 355, y + 6, { width: 55 });
+            doc.text(inspector.state || 'N/A', 415, y + 6, { width: 65 });
             
             y += 20;
             
@@ -849,7 +885,6 @@ app.get('/export/pdf', async (req, res) => {
         res.status(500).send('Error generating PDF: ' + error.message);
     }
 });
-
 // Detailed PDF Export with more information
 app.get('/export/detailed-pdf', async (req, res) => {
     try {
@@ -1159,6 +1194,7 @@ app.get('/list1', async (req, res) => {
         if (req.query.district) filter.district = req.query.district;
         if (req.query.state) filter.state = req.query.state;
         if (req.query.role) filter.role = req.query.role;
+         if (req.query.pincode) filter.pincode = req.query.pincode;
         
         // Service-based filters
         if (req.query.service) {

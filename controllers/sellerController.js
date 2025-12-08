@@ -21,7 +21,7 @@ exports.pendingPage = async (req, res) => {
   res.render("seller/pending");
 };
 
-// ======================== SELLER DASHBOARD ========================
+// Render seller dashboard with full status counts
 exports.getDashboard = async (req, res) => {
   try {
     const sellerId = req.session.userId;
@@ -36,123 +36,129 @@ exports.getDashboard = async (req, res) => {
       return res.redirect("/seller/pending-approval");
     }
 
-    console.log("=== SELLER DASHBOARD DEBUG ===");
-    console.log("Seller ID:", sellerId);
-
-    // ✅ Update all project statuses before rendering dashboard
+    // update statuses before showing dashboard
     await statusAutomation.updateAllProjectStatuses();
 
-    // ✅ Bid statistics aggregation
-    const bidStats = await Bid.aggregate([
+    // Aggregate counts by selectionStatus (fallback to status)
+    const aggBySelection = await Bid.aggregate([
       { $match: { seller: new mongoose.Types.ObjectId(sellerId) } },
       {
         $group: {
-          _id: "$status",
+          _id: { $ifNull: ["$selectionStatus", "$status"] },
           count: { $sum: 1 },
-          totalAmount: { $sum: "$amount" },
-        },
-      },
+          totalAmount: { $sum: { $ifNull: ["$amount", 0] } }
+        }
+      }
     ]);
 
-    console.log("Bid stats:", bidStats);
-
-    // ✅ Initialize default stats object
-    const stats = {
-      submitted: { count: 0, amount: 0 },
-      won: { count: 0, amount: 0 },
-      "in-progress": { count: 0, amount: 0 },
-      lost: { count: 0, amount: 0 },
-      completed: { count: 0, amount: 0 },
+    // initialize keys
+    const statusCounts = {
+      submitted: 0,
+      defected: 0,
+      'waiting-queue': 0,
+      'selected-round1': 0,
+      'selected-round2': 0,
+      won: 0,
+      lost: 0
     };
 
-    bidStats.forEach((stat) => {
-      if (stats[stat._id]) {
-        stats[stat._id].count = stat.count;
-        stats[stat._id].amount = stat.totalAmount || 0;
+    // fill counts
+    aggBySelection.forEach((row) => {
+      const key = String(row._id);
+      if (statusCounts.hasOwnProperty(key)) {
+        statusCounts[key] = row.count;
+      } else {
+        // Map some legacy or alternate statuses to canonical ones if needed
+        if (key === 'selected') {
+          statusCounts['selected-round1'] += row.count; // heuristic mapping
+        } else if (key === 'waiting') {
+          statusCounts['waiting-queue'] += row.count;
+        } else if (key === 'in-progress') {
+          // nothing to map here for the requested tiles; you can add more mappings
+        }
       }
     });
 
-    // ✅ Totals and derived metrics
-    const totalBids = bidStats.reduce((sum, stat) => sum + stat.count, 0);
-    const totalStats = {
-      totalBids,
-      totalAmount: bidStats.reduce((sum, stat) => sum + (stat.totalAmount || 0), 0),
-      successRate:
-        stats.won.count > 0
-          ? Math.round((stats.won.count / (stats.submitted.count || 1)) * 100)
-          : 0,
-    };
+    const totalBids = Object.values(statusCounts).reduce((s, v) => s + v, 0);
 
-    // ✅ Get active projects for seller
-    const activeProjects = await Project.find({
-      status: { $in: ["drafted", "in-progress"] },
-      "bidSettings.bidEndDate": { $gt: new Date() },
-      "bidSettings.isActive": true,
-    })
-      .populate("customer", "name companyName")
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    // ✅ Seller’s latest bids
+    // latest bids (limit 5)
     const latestBids = await Bid.find({ seller: sellerId })
       .populate("project", "title category status bidSettings")
       .sort({ createdAt: -1 })
       .limit(5);
 
-    // ✅ Find pending contracts
-    const wonBidsWithContracts = await Bid.find({
-      seller: sellerId,
-      status: "won",
-    })
-      .populate("project", "title category")
-      .populate("customer", "name email");
+    // active projects (sample query)
+    const activeProjects = await Project.find({
+      status: { $in: ["drafted", "in-progress"] },
+      "bidSettings.bidEndDate": { $gt: new Date() },
+      "bidSettings.isActive": true,
+    }).populate("customer", "name companyName").sort({ createdAt: -1 }).limit(5);
 
+    // pending contracts for won bids
+    const wonBids = await Bid.find({ seller: sellerId, selectionStatus: 'won' }).select('_id project customer');
     const pendingContracts = [];
-    for (const bid of wonBidsWithContracts) {
+    for (const wb of wonBids) {
       const contract = await Contract.findOne({
-        bid: bid._id,
-        status: { $in: ["pending-seller", "pending-admin"] },
-      });
-      if (contract) pendingContracts.push({ bid, contract });
+        bid: wb._id,
+        status: { $in: ["pending-seller", "pending-admin"] }
+      }).populate('project', 'title').populate('customer', 'name email');
+      if (contract) pendingContracts.push({ bid: wb, contract });
     }
 
-    // ✅ Active notices
-    const latestNotices = await Notice.find({
-      targetAudience: "seller" ,
-      isActive: true,
-      startDate: { $lte: new Date() },
-      $or: [{ endDate: { $gte: new Date() } }, { endDate: null }],
+ const latestNotices = await Notice.find({
+      $and: [
+        {
+          $or: [
+            { targetId: new mongoose.Types.ObjectId(sellerId) },
+            { specificUser: new mongoose.Types.ObjectId(sellerId) },
+            { specificEmail: req.session.user?.email?.toLowerCase() },
+            { targetAudience: { $in: ["all", "seller"] } }
+          ]
+        },
+        {
+          isActive: true,
+          startDate: { $lte: new Date() }
+        },
+        {
+          $or: [
+            { endDate: { $gte: new Date() } },
+            { endDate: null }
+          ]
+        }
+      ]
     })
-      .sort({ createdAt: -1 })
-      .limit(3);
+    .sort({ createdAt: -1 })
+    .limit(10)
+    .lean();
+    
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
-    // ✅ Unread bid count for notification badge
+    // unread/active bid count for badge (example)
     const bidCount = await Bid.countDocuments({
       seller: sellerId,
       status: "submitted",
     });
 
-    // ✅ Render page
-    res.render("seller/dashboard", {
+    return res.render("seller/dashboard", {
       user: userData,
       currentPage: "dashboard",
-      stats,
-      totalStats,
+      statusCounts,      // counts by selection statuses
+      totalBids,
       activeProjects,
       latestBids,
       latestNotices,
       pendingContracts,
       bidCount,
-      // moment,
+      moment: require("moment")
     });
   } catch (error) {
     console.error("Seller dashboard error:", error);
     req.flash("error", "Error loading dashboard: " + error.message);
-    res.redirect("/auth/login");
+    return res.redirect("/auth/login");
   }
 };
+
 
 // ======================== FIND BIDS PAGE ========================
 
@@ -485,7 +491,6 @@ exports.uploadCompanyDocument = async (req, res) => {
 // Upload Contract - FIXED
 // Enhanced upload seller contract
 // Step 2: Upload Signed Seller Contract
-// Fix the uploadContract method in sellerController
 exports.uploadContract = async (req, res) => {
   try {
     const { bidId } = req.body;
@@ -496,14 +501,21 @@ exports.uploadContract = async (req, res) => {
     console.log("Seller ID:", sellerId);
     console.log("File received:", req.file);
 
+    if (!sellerId) {
+      req.flash("error", "Please log in to upload contract");
+      return res.redirect("/auth/login");
+    }
+
     if (!req.file) {
       req.flash("error", "Please select a signed contract file");
       return res.redirect("back");
     }
 
-    const bid = await Bid.findOne({ _id: bidId, seller: sellerId });
+    const bid = await Bid.findOne({ _id: bidId, seller: sellerId }).populate(
+      "project"
+    );
     if (!bid) {
-      req.flash("error", "Bid not found");
+      req.flash("error", "Bid not found or unauthorized");
       return res.redirect("/seller/my-bids");
     }
 
@@ -513,22 +525,78 @@ exports.uploadContract = async (req, res) => {
       return res.redirect("/seller/my-bids");
     }
 
-    // Check if seller can upload (customer must have uploaded first)
-    if (
-      contract.status !== "pending-seller" ||
-      !contract.customerSignedContract
-    ) {
+    const status = contract.status;
+    const rejection = contract.currentRejection || null;
+    const partyReq = rejection?.partyRequired;
+
+    const isInitialUpload = status === "pending-seller";
+    const isCorrectionFlow = status === "correcting";
+
+    if (!isInitialUpload && !isCorrectionFlow) {
+      console.log("❌ Seller tried uploading in invalid status:", status);
       req.flash(
         "error",
-        "Cannot upload contract at this time. Wait for customer to upload first."
+        "You cannot upload contract at this stage. Please contact admin."
       );
       return res.redirect("/seller/my-bids");
     }
 
-    // Update contract with signed document
+    // Initial flow: make sure customer already uploaded
+    if (isInitialUpload && !contract.customerSignedContract) {
+      req.flash(
+        "error",
+        "Cannot upload contract yet. Wait for customer to upload their signed contract."
+      );
+      return res.redirect("/seller/my-bids");
+    }
+
+    if (isCorrectionFlow) {
+      if (!rejection) {
+        req.flash("error", "No active correction request found.");
+        return res.redirect("/seller/my-bids");
+      }
+      const sellerCorrectionRequired =
+        partyReq === "seller" || partyReq === "both";
+
+      if (!sellerCorrectionRequired) {
+        req.flash(
+          "error",
+          "No corrections are currently required from you for this contract."
+        );
+        return res.redirect("/seller/my-bids");
+      }
+    }
+
+    // DELETE OLD SELLER FILE
+    if (
+      contract.sellerSignedContract &&
+      contract.sellerSignedContract.public_id
+    ) {
+      const oldPublicId = contract.sellerSignedContract.public_id;
+      console.log("🧹 Deleting old seller contract from Cloudinary:", oldPublicId);
+      try {
+        await cloudinary.uploader.destroy(oldPublicId, {
+          resource_type: "raw",
+        });
+      } catch (eRaw) {
+        try {
+          await cloudinary.uploader.destroy(oldPublicId, {
+            resource_type: "image",
+          });
+        } catch (eImg) {
+          console.warn(
+            "⚠️ Could not delete old Cloudinary seller contract:",
+            eRaw?.message || eRaw,
+            eImg?.message || eImg
+          );
+        }
+      }
+    }
+
+    // SAVE NEW SELLER SIGNED CONTRACT
     contract.sellerSignedContract = {
-      public_id: req.file.filename,
-      url: req.file.path,
+      public_id: req.file.filename || req.file.public_id,
+      url: req.file.path || req.file.secure_url,
       filename: req.file.originalname,
       bytes: req.file.size,
       uploadedAt: new Date(),
@@ -536,55 +604,147 @@ exports.uploadContract = async (req, res) => {
       uploadedBy: "seller",
     };
 
-    // Move to admin approval step
-    contract.status = "pending-admin";
-    contract.currentStep = 3;
-    contract.updatedAt = new Date();
-
-    await contract.save();
-
-    console.log("✅ Seller contract uploaded successfully");
-
-    // Notify admin
     const Notice = require("../models/Notice");
-    await Notice.create({
-      title: `Contract Ready for Approval - ${bid.project.title}`,
-      content:
-        "Both customer and seller have uploaded signed contracts. Please review and approve.",
-      targetAudience: "admin",
-      noticeType: "warning",
-      isActive: true,
-      startDate: new Date(),
-      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    let sentToAdmin = false;
 
-    req.flash(
-      "success",
-      "Contract uploaded successfully! Waiting for admin approval."
-    );
-    res.redirect("/seller/my-bids");
+    // DETERMINE NEXT STATUS
+    if (isInitialUpload) {
+      // FIRST TIME: seller upload -> pending-admin
+      contract.status = "pending-admin";
+      contract.currentStep = 3;
+      contract.updatedAt = new Date();
+      await contract.save();
+
+      // Notify admin that both contracts are ready
+      await Notice.create({
+        title: `Contract Ready for Approval - ${bid.project.title}`,
+        content:
+          "Both customer and seller have uploaded signed contracts. Please review and approve.",
+        targetAudience: "admin",
+        noticeType: "warning",
+        isActive: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      });
+
+      req.flash(
+        "success",
+        "Contract uploaded successfully! Waiting for admin approval."
+      );
+    } else if (isCorrectionFlow) {
+      if (!contract.currentRejection) {
+        contract.currentRejection = {};
+      }
+      contract.currentRejection.sellerCorrected = true;
+      contract.currentRejection.sellerCorrectedAt = new Date();
+
+      const requiredParty = partyReq || contract.currentRejection.partyRequired;
+
+      let readyForAdmin = false;
+      if (requiredParty === "seller") {
+        readyForAdmin = true;
+      } else if (requiredParty === "both") {
+        readyForAdmin = !!contract.currentRejection.customerCorrected;
+      }
+
+      if (readyForAdmin) {
+        console.log("✅ Seller correction complete; sending to admin review.");
+        await contract.resolveRejection();
+        sentToAdmin = true;
+      } else {
+        // stay in correcting, waiting for customer correction
+        contract.status = "correcting";
+        contract.currentStep = 3;
+        contract.updatedAt = new Date();
+        await contract.save();
+      }
+
+      if (sentToAdmin) {
+        await Notice.create({
+          title: `Corrected Contract Ready - ${bid.project.title}`,
+          content:
+            "Seller has uploaded the corrected signed contract. Contract is now ready for admin approval.",
+          targetAudience: "admin",
+          noticeType: "warning",
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+        req.flash(
+          "success",
+          "Corrected contract uploaded successfully! Waiting for admin approval."
+        );
+      } else {
+        // partyRequired === 'both', customer still pending
+        await Notice.create({
+          title: `Seller Corrected Contract - ${bid.project.title}`,
+          content:
+            "Seller has uploaded the corrected contract. Waiting for customer's corrected contract.",
+          targetAudience: "customer",
+          specificUser: bid.project.customer,
+          noticeType: "info",
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+        req.flash(
+          "success",
+          "Corrected contract uploaded! Now waiting for customer to upload their corrected contract."
+        );
+      }
+    }
+
+    return res.redirect("/seller/my-bids");
   } catch (error) {
     console.error("❌ Upload seller contract error:", error);
     req.flash("error", "Error uploading contract: " + error.message);
-    res.redirect("back");
+    return res.redirect("back");
   }
 };
-// Seller Notices
+
+
 exports.getNotices = async (req, res) => {
   try {
     const sellerId = req.session.userId;
+    const userEmail = req.session.user?.email;
 
     if (!sellerId) {
       req.flash("error", "Please log in to view notices");
       return res.redirect("/auth/login");
     }
 
+    // Query for notices that apply to this seller
     const notices = await Notice.find({
-      targetAudience: "seller" ,
-      isActive: true,
-      startDate: { $lte: new Date() },
-      $or: [{ endDate: { $gte: new Date() } }, { endDate: null }],
-    }).sort({ createdAt: -1 });
+      $and: [
+        {
+          $or: [
+            // Notices targeted to all users
+            { targetAudience: "all" },
+            // Notices targeted to sellers
+            { targetAudience: "seller" },
+            // Notices specifically for this seller by ID
+            { targetId: sellerId },
+            { specificUser: sellerId },
+            // Notices for this seller by email
+            { specificEmail: userEmail?.toLowerCase() }
+          ]
+        },
+        {
+          isActive: true,
+          startDate: { $lte: new Date() }
+        },
+        {
+          $or: [
+            { endDate: { $gte: new Date() } },
+            { endDate: null }
+          ]
+        }
+      ]
+    })
+    .sort({ 
+      priority: -1,
+      createdAt: -1 
+    });
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
@@ -599,6 +759,7 @@ exports.getNotices = async (req, res) => {
       currentPage: "notices",
       notices: notices || [],
       bidCount: bidCount,
+      moment: require("moment")
     });
   } catch (error) {
     console.error("Get notices error:", error);
@@ -606,6 +767,7 @@ exports.getNotices = async (req, res) => {
     res.redirect("/seller/dashboard");
   }
 };
+
 
 // Upload Contract
 
@@ -738,54 +900,93 @@ exports.getContractDetails = async (req, res) => {
     res.redirect("/seller/my-bids");
   }
 };
-// Download contract template for seller
+exports.getActiveBids = async (req, res) => {
+  try {
+    const sellerId = req.session.userId;
+
+    if (!sellerId) {
+      req.flash("error", "Please log in to view your active bids");
+      return res.redirect("/auth/login");
+    }
+
+    // 🔹 Only bids where certificate is generated (admin-approved contract)
+    let bids = await Bid.find({
+      seller: sellerId,
+      certificateGenerated: true   // <-- main filter
+    })
+      .populate({
+        path: "project",
+        populate: { path: "bids" } // optional
+      })
+      .populate("customer")
+      .populate("seller");         // ❌ no .populate("contract") here
+
+    const now = new Date();
+
+    // 🔹 Keep only bids whose project end date is in the future
+    bids = bids.filter(bid => {
+      const endDate =
+        bid.project &&
+        bid.project.timeline &&
+        bid.project.timeline.endDate
+          ? new Date(bid.project.timeline.endDate)
+          : null;
+
+      return endDate && endDate > now;
+    });
+
+    // Optional: debug to see how many active bids are found
+    console.log("Active bids for seller", sellerId, "=>", bids.length);
+
+    res.render("seller/activeBids", {
+      title: "Active Bids",
+      bids,
+      moment
+    });
+  } catch (error) {
+    console.error("❌ Error loading active bids:", error);
+    req.flash("error", "Error loading active bids: " + error.message);
+    res.redirect("/seller/my-bids");
+  }
+};
+
 
 // Download final certificate for seller
 exports.downloadFinalCertificate = async (req, res) => {
   try {
     const { bidId } = req.params;
-    const sellerId = req.session.userId;
+    const userId = req.session.userId;
 
-    console.log("📥 Download seller final certificate request:", {
-      bidId,
-      sellerId,
-    });
+    const bid = await Bid.findById(bidId)
+      .populate("customer")
+      .populate("seller");
 
-    const bid = await Bid.findOne({ _id: bidId, seller: sellerId });
-    if (!bid) {
-      req.flash("error", "Bid not found");
-      return res.redirect("/seller/my-bids");
+    if (!bid) return res.redirect("back");
+
+    if (
+      bid.customer._id.toString() !== userId &&
+      bid.seller._id.toString() !== userId
+    ) {
+      req.flash("error", "Unauthorized");
+      return res.redirect("back");
     }
 
     const contract = await Contract.findOne({ bid: bidId });
-    if (!contract || contract.status !== "completed") {
-      req.flash("error", "Certificate not available yet");
-      return res.redirect("/seller/my-bids");
+
+    if (!contract?.finalCertificate?.url) {
+      req.flash("error", "Certificate not generated yet");
+      return res.redirect("back");
     }
 
-    // Check for seller certificate first, then final contract
-    if (contract.sellerCertificate && contract.sellerCertificate.url) {
-      console.log(
-        "✅ Redirecting to seller certificate:",
-        contract.sellerCertificate.url
-      );
-      res.redirect(contract.sellerCertificate.url);
-    } else if (contract.finalContract && contract.finalContract.url) {
-      console.log(
-        "✅ Redirecting to final contract:",
-        contract.finalContract.url
-      );
-      res.redirect(contract.finalContract.url);
-    } else {
-      req.flash("error", "Certificate not generated yet");
-      res.redirect("/seller/my-bids");
-    }
-  } catch (error) {
-    console.error("❌ Download certificate error:", error);
-    req.flash("error", "Error downloading certificate");
-    res.redirect("/seller/my-bids");
+    return res.redirect(contract.finalCertificate.url);
+
+  } catch (err) {
+    console.error(err);
+    req.flash("error", "Download failed");
+    res.redirect("back");
   }
 };
+
 
 exports.downloadContractTemplate = async (req, res) => {
   try {
@@ -885,151 +1086,178 @@ exports.downloadContractTemplate = async (req, res) => {
 
 
 
-exports.downloadContract = async (req, res) => {
-  // console.log("📥 downloadContract (Seller Dashboard) called");
 
+function extractPublicIdFromUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    // Find the /upload/ segment
+    const idx = url.indexOf('/upload/');
+    if (idx === -1) return null;
+
+    // Get everything after /upload/
+    let afterUpload = url.substring(idx + '/upload/'.length);
+
+    // Remove query string
+    const qIdx = afterUpload.indexOf('?');
+    if (qIdx !== -1) afterUpload = afterUpload.substring(0, qIdx);
+
+    // Cloudinary URLs often include v{number}/ as first segment after upload
+    // Remove leading vNNNN/ if present
+    afterUpload = afterUpload.replace(/^v\d+\//, '');
+
+    // Remove file extension (e.g., .pdf, .jpg) and any transformations (which would be before the file name)
+    // If there are transformation segments they appear before public id, separated by '/'
+    // We'll strip extension from last segment
+    const parts = afterUpload.split('/');
+    // join all parts except last extension
+    const last = parts.pop();
+    const lastWithoutExt = last.replace(/\.[^.]+$/, ''); // remove extension
+    parts.push(lastWithoutExt);
+
+    // recombine to public id
+    const publicId = parts.join('/');
+    // trim and return
+    return publicId.trim() || null;
+  } catch (err) {
+    console.error('extractPublicIdFromUrl error:', err);
+    return null;
+  }
+}
+
+exports.downloadContract = async (req, res) => {
   try {
     const { bidId } = req.params;
-    const sellerId = req.session.userId;
 
-    // 1️⃣ Auth check
-    if (!sellerId) {
-      req.flash("error", "Please log in to download contract");
-      return res.redirect("/auth/login");
-    }
-
-    // 2️⃣ Ensure seller owns this bid
-    const bid = await Bid.findOne({ _id: bidId, seller: sellerId }).populate("project");
-    if (!bid) {
-      req.flash("error", "Unauthorized or invalid bid access");
-      return res.redirect("/seller/my-bids");
-    }
-
-    // 3️⃣ Fetch the contract
+    // Fetch contract record
     const contract = await Contract.findOne({ bid: bidId });
-    if (!contract?.sellerSignedContract?.url) {
-      req.flash("error", "Seller-signed contract not available yet");
-      return res.redirect("/seller/my-bids");
+    if (!contract) {
+      req.flash('error', 'Contract not found');
+      return res.redirect('/seller/my-bids');
     }
 
-    const fileData = contract.sellerSignedContract;
-    // console.log("📄 Found seller contract record:", fileData);
+    const file = contract.sellerSignedContract;
+    if (!file) {
+      req.flash('error', 'Contract file not available');
+      return res.redirect('/seller/my-bids');
+    }
 
-    // 4️⃣ Extract Cloudinary public_id (if not stored)
-    let publicId = fileData.public_id;
+    // prefer contract.sellerSignedContract.public_id when available
+    let publicId = file.public_id || file.publicId || null;
+    if (!publicId && file.url) {
+      publicId = extractPublicIdFromUrl(file.url);
+      console.log('Extracted public_id from URL:', publicId);
+    }
+
+    // If still no publicId, fall back to direct url redirect
     if (!publicId) {
-      const urlPart = fileData.url.split("/upload/")[1];
-      publicId = urlPart?.split(".pdf")[0];
+      console.warn('No public_id available; redirecting to stored URL if present.');
+      if (file.url) return res.redirect(file.url);
+      req.flash('error', 'No downloadable contract available');
+      return res.redirect('/seller/my-bids');
     }
 
-    // console.log("📂 Extracted publicId:", publicId);
+    // Determine resource_type. Try raw first (pdf/doc) then fallback to image.
+    // We'll attempt cloudinary.api.resource to see if it exists under 'raw' or 'image'.
+    let resourceType = 'raw'; // assume raw for docs
+    let resourceInfo = null;
 
-    // 5️⃣ Generate secure, signed Cloudinary URL for download
-    const signedUrl = cloudinary.utils.private_download_url(publicId, null, {
-      resource_type: "raw", // ✅ matches your upload config (PDFs, DOCs, etc.)
-      type: "upload",       // ✅ your uploads are standard type=upload, not authenticated
-      attachment: true,     // ✅ forces browser download instead of preview
-    });
+    try {
+      resourceInfo = await cloudinary.api.resource(publicId, { resource_type: 'raw' });
+      resourceType = 'raw';
+    } catch (errRaw) {
+      // try image
+      try {
+        resourceInfo = await cloudinary.api.resource(publicId, { resource_type: 'image' });
+        resourceType = 'image';
+      } catch (errImage) {
+        // Not found under raw or image
+        console.error('Cloudinary resource not found under raw or image for publicId:', publicId, errRaw && errRaw.message, errImage && errImage.message);
+        // fallback to redirecting to stored URL if present
+        if (file.url) return res.redirect(file.url);
+        req.flash('error', 'Contract asset not found in cloud storage');
+        return res.redirect('/seller/my-bids');
+      }
+    }
 
-    // console.log("🔗 Signed Cloudinary URL generated:", signedUrl);
+    // Format to pass to private_download_url (if present in DB or resourceInfo)
+    const format = file.format || (resourceInfo && resourceInfo.format) || 'pdf';
 
-    // 6️⃣ Set headers for browser download
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="seller_contract_${bidId}.pdf"`
-    );
-    res.setHeader("Content-Type", "application/pdf");
+    // Build signed private download URL
+    let signedUrl;
+    try {
+      signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+  resource_type: resourceType,
+  type: 'upload',        // <-- important
+  attachment: true
+});
+    } catch (err) {
+      console.error('Error generating private_download_url:', err);
+      // Last fallback: redirect to stored secure URL if available
+      if (file.url) return res.redirect(file.url);
+      req.flash('error', 'Unable to generate signed download URL');
+      return res.redirect('/seller/my-bids');
+    }
 
-    // console.log("✅ Redirecting to signed Cloudinary download URL...");
+    // Send the signed URL to browser (redirect), setting content disposition optionally
+    res.setHeader('Content-Disposition', `attachment; filename="contract_${bidId}.${format}"`);
     return res.redirect(signedUrl);
 
   } catch (error) {
-    console.error("❌ Download contract error:", error);
-    req.flash("error", "Error downloading contract: " + error.message);
-    return res.redirect("/seller/my-bids");
+    console.error('DOWNLOAD ERROR:', error);
+    req.flash('error', 'Download failed: ' + (error.message || error));
+    return res.redirect('/seller/my-bids');
   }
 };
-
-
-
-
-
+// 2) Download customer-signed contract (customerSignedContract) — seller authorized to download
 exports.downloadCustomerContract = async (req, res) => {
-  // console.log("📥 downloadCustomerContract (Seller Dashboard) called");
-
   try {
     const { bidId } = req.params;
     const sellerId = req.session.userId;
-
-    console.log("🔹 bidId:", bidId);
-    console.log("🔹 sellerId from session:", sellerId);
-
-    // 1️⃣ Verify seller owns this bid
-    const bid = await Bid.findOne({ _id: bidId, seller: sellerId }).populate("project");
-    // console.log("🔍 Bid lookup result:", bid ? "FOUND" : "NOT FOUND");
-
-    if (!bid) {
-      console.log("❌ Seller does NOT own this bid");
-      req.flash("error", "Unauthorized or invalid bid access");
-      return res.redirect("/seller/my-bids");
+    if (!sellerId) {
+      req.flash('error', 'Please log in to download contract');
+      return res.redirect('/auth/login');
     }
 
-    // 2️⃣ Fetch the contract
-    const contract = await Contract.findOne({ bid: bidId });
-    // console.log("📄 Contract lookup:", contract ? "FOUND" : "NOT FOUND");
+    const bid = await Bid.findOne({ _id: bidId, seller: sellerId }).populate('project');
+    if (!bid) {
+      req.flash('error', 'Unauthorized or invalid bid access');
+      return res.redirect('/seller/my-bids');
+    }
 
-    if (!contract || !contract.customerSignedContract?.url) {
-      console.log("❌ No customerSignedContract found");
-      req.flash("error", "Customer contract not available yet");
-      return res.redirect("/seller/my-bids");
+    const contract = await Contract.findOne({ bid: bidId });
+    if (!contract || !contract.customerSignedContract || !contract.customerSignedContract.url) {
+      req.flash('error', 'Customer contract not available yet');
+      return res.redirect('/seller/my-bids');
     }
 
     const fileData = contract.customerSignedContract;
-    // console.log("📄 Contract fileData:", fileData);
-
-    if (!fileData.url) {
-      console.log("❌ fileData.url missing");
-      req.flash("error", "Customer contract URL missing");
-      return res.redirect("/seller/my-bids");
-    }
-
-    // 3️⃣ Extract correct public_id (Cloudinary-safe)
-     let publicId = contract.customerSignedContract.public_id;
+    let publicId = fileData.public_id || extractPublicIdFromUrl(fileData.url);
     if (!publicId) {
-      const urlPart = contract.customerSignedContract.url.split("/upload/")[1];
-      publicId = urlPart?.split(".pdf")[0];
+      return res.redirect(fileData.url);
     }
 
+    let signedUrl;
+    try {
+      signedUrl = cloudinary.utils.private_download_url(publicId, null, {
+        resource_type: 'raw',
+        type: 'upload',
+        attachment: true
+      });
+    } catch (err) {
+      console.error('Cloudinary signed url error (customer):', err);
+      signedUrl = null;
+    }
 
+    if (!signedUrl) return res.redirect(fileData.url);
 
-const signedUrl = cloudinary.utils.private_download_url(
-  publicId,        // MUST include .pdf for raw files
-  "pdf",
-  {
-    resource_type: "raw",
-    type: "upload",
-    attachment: true,
-  }
-);
-
-
-
-    // console.log("🔗 Signed Cloudinary download URL:", signedUrl);
-
-    // 5️⃣ Send file to browser
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="customer_contract_${bidId}.pdf"`
-    );
-    res.setHeader("Content-Type", "application/pdf");
-
-    console.log("✅ Redirecting browser to Cloudinary signed URL…");
+    res.setHeader('Content-Disposition', `attachment; filename="customer_contract_${bidId}.pdf"`);
+    res.setHeader('Content-Type', 'application/pdf');
     return res.redirect(signedUrl);
 
   } catch (error) {
-    console.error("❌ Error inside downloadCustomerContract:", error);
-    req.flash("error", "Error downloading customer contract: " + error.message);
-    return res.redirect("/seller/my-bids");
+    console.error('downloadCustomerContract error:', error);
+    req.flash('error', 'Error downloading customer contract: ' + error.message);
+    return res.redirect('/seller/my-bids');
   }
 };
 
@@ -1409,7 +1637,6 @@ exports.updateRound2Bid = async (req, res) => {
 
 
 
-
 exports.serveSellerDocument = async (req, res) => {
   console.log("📥 serveSellerDocument called with params:", req.params);
 
@@ -1417,49 +1644,96 @@ exports.serveSellerDocument = async (req, res) => {
     const { sellerId, docType } = req.params;
     const sessionUserId = req.session.userId;
 
-    // Ensure session user exists
+    // 1️⃣ Session check
     if (!sessionUserId) {
       req.flash("error", "Session expired. Please log in again.");
       return res.redirect("/seller/login");
     }
 
-    // Verify seller matches logged-in user
+    // 2️⃣ Ensure seller matches logged-in user
     const seller = await Seller.findOne({ _id: sellerId, userId: sessionUserId });
     if (!seller) {
       req.flash("error", "Unauthorized access to seller document.");
       return res.redirect("/seller/profile");
     }
 
-    // Validate document type
+    // 3️⃣ Validate document type
     const validDocs = ["aadhaar", "pan"];
-    if (!validDocs.includes(docType.toLowerCase())) {
+    const requestedDocType = (docType || "").toLowerCase();
+
+    if (!validDocs.includes(requestedDocType)) {
       req.flash("error", "Invalid document type requested.");
       return res.redirect("/seller/profile");
     }
 
-    // Pick correct document field
+    // 4️⃣ Pick correct document field
     const fileData =
-      docType.toLowerCase() === "aadhaar" ? seller.Aadhaar : seller.Pancard;
+      requestedDocType === "aadhaar" ? seller.Aadhaar : seller.Pancard;
 
-    if (!fileData?.public_id || !fileData?.secure_url) {
-      req.flash("error", `${docType} document not found.`);
+    if (!fileData) {
+      req.flash("error", `${requestedDocType} document not found.`);
       return res.redirect("/seller/profile");
     }
 
-    console.log(`📄 Serving ${docType} document for seller:`, seller._id);
+    const fileUrl = fileData.secure_url || fileData.url;
+    if (!fileUrl) {
+      req.flash("error", `${requestedDocType} document not found.`);
+      return res.redirect("/seller/profile");
+    }
 
-    // Generate a secure Cloudinary signed URL for download/view
-    const signedUrl = cloudinary.utils.private_download_url(
-      fileData.public_id,
-      fileData.format || null,
-      {
-        resource_type: fileData.resource_type || "image",
-        type: "upload",
-        attachment: false, // 'false' = open in browser, not forced download
+    // 5️⃣ Extract Cloudinary public_id (if not stored)
+    let publicId = fileData.public_id;
+    if (!publicId) {
+      // same idea as in downloadContract
+      const afterUpload = fileUrl.split("/upload/")[1];
+      if (afterUpload) {
+        // remove extension (handles .pdf, .jpg, .png, etc.)
+        publicId = afterUpload.split(".")[0];
       }
+    }
+
+    if (!publicId) {
+      console.error("❌ Could not derive public_id for seller document:", {
+        sellerId: seller._id,
+        docType: requestedDocType,
+        fileUrl,
+      });
+      req.flash("error", "Could not locate document on storage.");
+      return res.redirect("/seller/profile");
+    }
+
+    // 6️⃣ Determine resource_type & format (image vs pdf/raw)
+    const isPdf =
+      fileData.format === "pdf" ||
+      fileData.mimetype === "application/pdf" ||
+      /\.pdf($|\?)/i.test(fileUrl);
+
+    const resourceType = fileData.resource_type || (isPdf ? "raw" : "image");
+    // For PDFs/raw files we pass null, for images we can pass the format if available
+    const format = isPdf ? null : fileData.format || null;
+
+    console.log(
+      `📄 Serving ${requestedDocType} document for seller: ${seller._id}`,
+      { publicId, resourceType, format }
     );
 
-    // Redirect browser to Cloudinary’s secure link
+    // 7️⃣ Generate secure Cloudinary signed URL
+    const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: resourceType, // "image" or "raw"
+      type: "upload",              // standard uploads
+      attachment: true,            // force download; set false if you prefer inline view
+    });
+
+    // Optionally set headers for PDFs (if you always store Aadhaar/PAN as PDF)
+    if (isPdf) {
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${requestedDocType}_document_${sellerId}.pdf"`
+      );
+      res.setHeader("Content-Type", "application/pdf");
+    }
+
+    // 8️⃣ Redirect browser to Cloudinary’s secure link
     return res.redirect(signedUrl);
   } catch (error) {
     console.error("❌ serveSellerDocument error:", error);
@@ -1467,6 +1741,7 @@ exports.serveSellerDocument = async (req, res) => {
     return res.redirect("/seller/profile");
   }
 };
+
 
 
 
@@ -1944,6 +2219,7 @@ exports.updateStatuses = async (req, res) => {
 //     res.redirect("/seller/dashboard");
 //   }
 // };
+
 exports.getMyBids = async (req, res) => {
   try {
     const sellerId = req.session.userId;
@@ -1954,14 +2230,17 @@ exports.getMyBids = async (req, res) => {
     }
 
     // Force status update before showing bids
-    await statusAutomation.updateAllProjectStatuses();
+    if (statusAutomation && typeof statusAutomation.updateAllProjectStatuses === 'function') {
+      await statusAutomation.updateAllProjectStatuses();
+    }
 
     // Handle expired resubmissions
     const expiredDefectedBids = await Bid.findExpiredDefectedBids();
     for (const bid of expiredDefectedBids) {
-      await bid.autoMarkAsLostIfExpired();
+      try { await bid.autoMarkAsLostIfExpired(); } catch (err) { console.warn('autoMarkAsLostIfExpired error', err); }
     }
 
+    // Fetch seller bids
     const myBids = await Bid.find({ seller: sellerId })
       .populate({
         path: "project",
@@ -1972,90 +2251,93 @@ exports.getMyBids = async (req, res) => {
 
     console.log(`📊 Found ${myBids.length} total bids for seller ${sellerId}`);
 
-    // Enhanced grouping with proper multi-round status handling
+    // Group bids by status with logic for multi-round
     const bidsByStatus = {
-      submitted: myBids.filter(bid => 
-        bid.selectionStatus === 'submitted' && 
+      submitted: myBids.filter(bid =>
+        bid.selectionStatus === 'submitted' &&
         bid.status === 'submitted' &&
         bid.isActiveInRound !== false &&
-        bid.round === 1
+        (bid.round === 1 || !bid.round)
       ),
-      
-      defected: myBids.filter(bid => 
+
+      defected: myBids.filter(bid =>
         bid.selectionStatus === 'defected' &&
         bid.agreementResponses?.status === 'defected'
       ),
-      
-      waitingQueue: myBids.filter(bid => 
-        bid.selectionStatus === 'waiting-queue' && 
+
+      waitingQueue: myBids.filter(bid =>
+        bid.selectionStatus === 'waiting-queue' &&
         bid.isInWaitingQueue === true &&
         bid.isActiveInRound !== false
       ),
-      
-      selectedRound1: myBids.filter(bid => 
-        bid.selectionStatus === 'selected-round1' && 
+
+      selectedRound1: myBids.filter(bid =>
+        bid.selectionStatus === 'selected-round1' &&
         bid.isActiveInRound !== false &&
-        bid.round === 1
+        (bid.round === 1 || !bid.round)
       ),
-      
-      selectedRound2: myBids.filter(bid => 
-        bid.selectionStatus === 'selected-round2' && 
+
+      selectedRound2: myBids.filter(bid =>
+        bid.selectionStatus === 'selected-round2' &&
         bid.isActiveInRound !== false &&
         bid.round === 2
       ),
-      
-      won: myBids.filter(bid => 
-        bid.selectionStatus === 'won' || 
+
+      won: myBids.filter(bid =>
+        bid.selectionStatus === 'won' ||
         bid.status === 'won'
       ),
-      
-      lost: myBids.filter(bid => 
+
+      lost: myBids.filter(bid =>
         (bid.selectionStatus === 'lost' || bid.status === 'lost') &&
         bid.agreementResponses?.status !== 'defected'
       )
     };
 
-    // Get contracts for won bids - FIXED QUERY
-    const wonBidIds = bidsByStatus.won.map(bid => bid._id);
-    const firstBid = bidsByStatus.won[0];
-const projectId = firstBid?.project;
-const contract11 = await Contract.findOne({ project: projectId })
-    .populate("project")
-    .populate("customer")
-    .populate("seller")
-    .populate("bid");
-
-    const contracts = await Contract.find({ 
-      bid: { $in: wonBidIds },
-      seller: sellerId // Ensure seller can only see their contracts
+    // -------------------------
+    // Fetch contracts for ALL bids and attach them to the bid objects
+    // -------------------------
+    const allBidIds = myBids.map(b => b._id);
+    const allContracts = await Contract.find({
+      bid: { $in: allBidIds }
     })
       .populate('customer', 'name email')
       .populate('seller', 'name companyName')
       .populate('project', 'title')
-      .populate('bid', 'amount proposal');
+      .populate('bid', 'amount proposal status');
 
-    console.log(`📄 Found ${contracts.length} contracts for ${wonBidIds.length} won bids`);
+    console.log(`📄 Found ${allContracts.length} contracts for ${allBidIds.length} bids`);
 
-    // Add contract info to won bids
-    bidsByStatus.won.forEach(bid => {
-      const contract = contracts.find(
-        contract => contract.bid && contract.bid._id.toString() === bid._id.toString()
-      );
-      if (contract) {
-        bid.contract = contract;
-        console.log(`📋 Bid ${bid._id} - Contract status: ${contract.status}`);
-      } else {
-        console.log(`❌ No contract found for won bid: ${bid._id}`);
-      }
+    // Build map bidId -> contract
+    const contractMap = {};
+    allContracts.forEach(c => {
+      // c.bid may be an object or id; normalize to string
+      const bidRef = c.bid && c.bid._id ? String(c.bid._id) : (c.bid ? String(c.bid) : null);
+      if (bidRef) contractMap[bidRef] = c;
     });
+
+    // Attach contract to each bid document (so EJS sees bid.contract)
+    myBids.forEach(bidDoc => {
+      const bidIdStr = String(bidDoc._id);
+      const foundContract = contractMap[bidIdStr] || null;
+      bidDoc.contract = foundContract;
+    });
+
+    // If you want to log sample for debugging
+    console.log('📋 Sample bids with contract attached:', myBids.slice(0, 6).map(b => ({
+      id: String(b._id),
+      selectionStatus: b.selectionStatus,
+      hasContract: !!b.contract,
+      contractId: b.contract ? String(b.contract._id) : null
+    })));
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
-    // Get bid count for notifications (active bids only)
+    // Unread/active bid count for notifications
     const bidCount = await Bid.countDocuments({
       seller: sellerId,
-      selectionStatus: { 
-        $in: ['submitted', 'selected-round1', 'selected-round2', 'waiting-queue'] 
+      selectionStatus: {
+        $in: ['submitted', 'selected-round1', 'selected-round2', 'waiting-queue']
       },
       status: { $ne: 'lost' }
     });
@@ -2076,17 +2358,18 @@ const contract11 = await Contract.findOne({ project: projectId })
       bids: bidsByStatus,
       bidCount: bidCount,
       moment: require("moment"),
-      csrfToken: req.csrfToken ? req.csrfToken() : '',
-      contract :contract11
-      
+      csrfToken: req.csrfToken ? req.csrfToken() : ''
     });
-console.log("✅ Rendered my-bids page successfully", contract11);
+
+    console.log("✅ Rendered my-bids page successfully");
+
   } catch (error) {
     console.error("❌ My bids error:", error);
     req.flash("error", "Error loading bids: " + error.message);
     res.redirect("/seller/dashboard");
   }
 };
+
 // Get Round 1 Bidding Form - FIXED
 exports.getRound1BiddingForm = async (req, res) => {
   try {
@@ -2624,6 +2907,8 @@ exports.submitRound2Bid = async (req, res) => {
     res.redirect("/seller/my-bids");
   }
 };
+// controllers/sellerController.js (replace your current getBidDetails)
+
 exports.getBidDetails = async (req, res) => {
   try {
     const { id } = req.params;
@@ -2633,114 +2918,80 @@ exports.getBidDetails = async (req, res) => {
     console.log("Request params:", req.params);
     console.log("Bid ID from URL:", id);
     console.log("Seller ID from session:", sellerId);
-    console.log("Session user:", req.session.user);
 
     if (!sellerId) {
-      console.log("No seller ID in session");
       req.flash("error", "Please log in to view bid details");
       return res.redirect("/auth/login");
     }
 
-    if (!id) {
-      console.log("No bid ID provided");
-      req.flash("error", "Bid ID is required");
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      req.flash("error", "Invalid bid ID");
       return res.redirect("/seller/my-bids");
     }
 
-    // Check if it's a valid MongoDB ID
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      console.log("Invalid bid ID format:", id);
-      req.flash("error", "Invalid bid ID format");
-      return res.redirect("/seller/my-bids");
-    }
+    // Find bid ensuring seller owns it; DO NOT populate clauseId here
+    const bid = await Bid.findOne({ _id: id, seller: sellerId })
+      .populate({
+        path: 'project',
+        populate: [{ path: 'customer', select: 'name email companyName' }]
+      })
+      .populate('seller', '_id name email companyName profileImage rating yearsOfExperience specialization')
+      .populate('customer', 'name email phone companyName');
 
-    // Try to find the bid with multiple approaches for debugging
-    console.log("Attempting to find bid with ID:", id);
-    
-    // Approach 1: Find by ID only (for debugging)
-    const anyBid = await Bid.findById(id);
-    console.log("Bid found (no seller filter):", anyBid ? "YES" : "NO");
-    
-    if (anyBid) {
-      console.log("Bid details:", {
-        id: anyBid._id,
-        seller: anyBid.seller,
-        project: anyBid.project,
-        status: anyBid.status
-      });
-    }
-
-    // Approach 2: Find with seller filter (what we actually want)
-    const bid = await Bid.findOne({
-      _id: id,
-      seller: sellerId
-    })
-    .populate('project')
-    .populate('seller', '_id name email')
-    .populate('customer', 'name email phone companyName')
-    .populate('agreementResponses.responses.clauseId');
-
-    console.log("Bid found with seller filter:", bid ? "YES" : "NO");
+    console.log("Bid found with seller filter:", !!bid);
 
     if (!bid) {
-      console.log("Bid not found or unauthorized access");
-      console.log("Looking for bid ID:", id);
-      console.log("With seller ID:", sellerId);
-      
-      // Additional debug: Check if sellerId exists in users
-      const User = require('../models/User');
-      const seller = await User.findById(sellerId);
-      console.log("Seller user exists:", seller ? "YES" : "NO");
-      
+      console.log("Bid not found or unauthorized:", { bidId: id, sellerId });
       req.flash("error", "Bid not found or you don't have permission to view it");
       return res.redirect("/seller/my-bids");
     }
 
-    console.log("Bid successfully found:", {
-      id: bid._id,
-      projectTitle: bid.project?.title,
-      seller: bid.seller?._id,
-      status: bid.status
-    });
+    // Get agreements for the project category (if exists)
+    const agreements = await Agreement.findOne({ category: bid.project ? bid.project.category : null });
+    console.log("Agreements found for category:", bid.project ? bid.project.category : null, !!agreements);
 
-    // Get agreements for the project category
-    const agreements = await Agreement.findOne({ category: bid.project.category });
-    console.log("Agreements found:", agreements ? "YES" : "NO");
+    // Build responseMap: clauseId (string) -> response object
+    const responseMap = {};
+    if (bid.agreementResponses && Array.isArray(bid.agreementResponses.responses)) {
+      bid.agreementResponses.responses.forEach(r => {
+        if (!r) return;
+        if (r.clauseId) responseMap[String(r.clauseId)] = r;
+      });
+    }
 
-    // Get contract for this bid
-    const contract = await Contract.findOne({ 
-      bid: id 
-    }).populate('customer seller');
+    // Get contract for this bid (if any)
+    const contract = await Contract.findOne({ bid: id })
+      .populate('customer', 'name email')
+      .populate('seller', 'name companyName')
+      .populate('project', 'title');
 
-    console.log(`Contract for bid ${id}:`, contract ? contract.status : 'No contract');
-
-    // Attach contract to bid for EJS template
-    bid.contract = contract;
+    bid.contract = contract || null;
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
-    // Get bid count for notifications
-    const bidCount = await Bid.countDocuments({
-      seller: sellerId,
-      status: "submitted",
-    });
+    const bidCount = await Bid.countDocuments({ seller: sellerId, status: "submitted" });
 
-    console.log("=== SUCCESS: Rendering bid details page ===");
-    
-    res.render("seller/bid-details", {
+    console.log("Rendering seller/bid-details for bid:", id);
+
+    return res.render("seller/bid-details", {
       user: userData,
       currentPage: "my-bids",
       project: bid.project,
-      bid: bid,
-      agreements: agreements,
-      bidCount: bidCount,
+      bid,
+      agreements,
+      responseMap,
+      contract,
+      bidCount,
       moment: require("moment"),
+      csrfToken: req.csrfToken ? req.csrfToken() : ''
     });
 
   } catch (error) {
     console.error("❌ BID DETAILS ERROR:", error);
-    console.error("Error stack:", error.stack);
     req.flash("error", "Error loading bid details: " + error.message);
-    res.redirect("/seller/my-bids");
+    return res.redirect("/seller/my-bids");
   }
 };
+
+
+

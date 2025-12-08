@@ -10,8 +10,8 @@ const moment = require("moment");
 const statusAutomation = require("../services/statusAutomation");
 const axios = require('axios');
 const mime = require('mime-types');
+const Seller = require("../models/Seller");
 
-// Dashboard - ENHANCED with automatic processing
 exports.getDashboard = async (req, res) => {
   try {
     console.log("=== DASHBOARD DEBUG ===");
@@ -19,117 +19,280 @@ exports.getDashboard = async (req, res) => {
     console.log("Req.user:", req.user);
 
     const customerId = req.session.userId;
-
     if (!customerId) {
       console.log("No customerId found in session");
       req.flash("error", "Please log in to access dashboard");
       return res.redirect("/auth/login");
     }
-
     console.log("Customer ID:", customerId);
 
-    // ✅ Force status update before showing dashboard
+    // Force status update before showing dashboard
     await statusAutomation.updateAllProjectStatuses();
 
-    // Get project statistics
-    const stats = await Project.aggregate([
+    // Aggregation that computes exactly the six status counts you want
+    const agg = await Project.aggregate([
       { $match: { customer: new mongoose.Types.ObjectId(customerId) } },
       {
         $group: {
-          _id: "$status",
-          count: { $sum: 1 },
-        },
-      },
+          _id: null,
+          submitted: {
+            $sum: { $cond: [{ $eq: ["$status", "submitted"] }, 1, 0] }
+          },
+          defected: {
+            // count when adminStatus is 'defected' OR status is 'defected'
+            $sum: {
+              $cond: [
+                {
+                  $or: [
+                    { $eq: ["$adminStatus", "defected"] },
+                    { $eq: ["$status", "defected"] }
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          completed: {
+            $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] }
+          },
+          active: {
+            $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] }
+          },
+          awarded: {
+            $sum: { $cond: [{ $eq: ["$status", "awarded"] }, 1, 0] }
+          },
+          failed: {
+            $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] }
+          },
+          total: { $sum: 1 }
+        }
+      }
     ]);
 
-    // Initialize status counts with ALL possible statuses
-    const statusCounts = {
-      drafted: 0,
-      "in-progress": 0,
-      "half-partial": 0,
-      "full-partial": 0,
-      "half-completed": 0,
-      completed: 0,
-      failed: 0,
-      cancelled: 0,
+    const computed = agg && agg[0] ? agg[0] : {
+      submitted: 0, defected: 0, completed: 0, active: 0, awarded: 0, failed: 0, total: 0
     };
 
-    // Convert aggregation result to status counts
-    stats.forEach((stat) => {
-      if (statusCounts.hasOwnProperty(stat._id)) {
-        statusCounts[stat._id] = stat.count;
-      }
-    });
+    // Build stats object exactly as your EJS expects
+    const statusCounts = {
+      submitted: computed.submitted || 0,
+      defected: computed.defected || 0,
+      completed: computed.completed || 0,
+      active: computed.active || 0,
+      awarded: computed.awarded || 0,
+      failed: computed.failed || 0,
+      total: computed.total || 0
+    };
 
-    // Get latest bids (ONLY for this customer's projects)
-    const customerProjects = await Project.find({
-      customer: customerId,
-    }).select("_id");
-    const projectIds = customerProjects.map((p) => p._id);
+    console.log("Computed statusCounts:", statusCounts);
 
+    // Get customer's project ids
+    const customerProjects = await Project.find({ customer: customerId }).select("_id").lean();
+    const projectIds = customerProjects.map(p => p._id);
+
+    // Latest bids for these projects
     const latestBids = await Bid.find({ project: { $in: projectIds } })
       .populate("project", "title featuredImage")
       .populate("seller", "name companyName profileImage")
       .sort({ createdAt: -1 })
-      .limit(10);
+      .limit(10)
+      .lean();
 
-
-
-
-  const userData = req.session.user || { name: "Customer", email: "" };
-
-    // Get latest notices for customers
+    // Notices: use the customerId (session user id) as the targetId if notices are per-customer
+    // If your notices use a different field replace `targetId` accordingly.
+    // Update the notice query in dashboard too
     const latestNotices = await Notice.find({
-      targetId :userData._id ,
-      isActive: true,
-      startDate: { $lte: new Date() },
-      $or: [{ endDate: { $gte: new Date() } }, { endDate: null }],
+      $and: [
+        {
+          $or: [
+            { targetId: new mongoose.Types.ObjectId(customerId) },
+            { specificUser: new mongoose.Types.ObjectId(customerId) },
+            { specificEmail: req.session.user?.email?.toLowerCase() },
+            { targetAudience: { $in: ["all", "customer"] } }
+          ]
+        },
+        {
+          isActive: true,
+          startDate: { $lte: new Date() }
+        },
+        {
+          $or: [
+            { endDate: { $gte: new Date() } },
+            { endDate: null }
+          ]
+        }
+      ]
     })
-      .sort({ createdAt: -1 })
-      .limit(10);
+    .sort({ createdAt: -1 })
+    .limit(10)
+    .lean();
 
-    // NEW: Get projects with pending contracts
+    // Projects with pending contracts (your existing logic)
     const projectsWithPendingContracts = await Project.find({
       customer: customerId,
       selectedBid: { $exists: true },
-      status: "in-progress",
-    }).populate("selectedBid");
+      status: "in-progress"
+    }).populate("selectedBid").lean();
 
     const pendingContracts = [];
     for (const project of projectsWithPendingContracts) {
       const contract = await Contract.findOne({
         project: project._id,
-        status: {
-          $in: ["pending-customer", "pending-seller", "pending-admin"],
-        },
-      });
+        status: { $in: ["pending-customer", "pending-seller", "pending-admin"] }
+      }).lean();
       if (contract) {
-        pendingContracts.push({
-          project: project,
-          contract: contract,
-        });
+        pendingContracts.push({ project, contract });
       }
     }
 
-    // Use session user data for the template
-  
+    // Debug logs (server-side)
+    console.log("projects count:", projectIds.length);
+    console.log("latestBids count:", latestBids.length);
+    console.log("latestNotices count:", latestNotices.length);
+    console.log("pendingContracts count:", pendingContracts.length);
 
-    res.render("customer/dashboard", {
+    // Render view (pass stats object that matches your template)
+    const userData = req.session.user || { name: "Customer", email: "", _id: customerId };
+
+    return res.render("customer/dashboard", {
       user: userData,
       currentPage: "dashboard",
-      stats: statusCounts,
+      stats: statusCounts,           // IMPORTANT: same keys your EJS reads
       latestBids: latestBids || [],
       latestNotices: latestNotices || [],
-      notices: latestNotices.slice(0,5) || [],
+      notices: (latestNotices || []).slice(0, 5),
       pendingContracts: pendingContracts || [],
-      moment: moment,
+      moment
     });
+
   } catch (error) {
     console.error("Dashboard error:", error);
     req.flash("error", "Error loading dashboard");
-    res.redirect("/auth/login");
+    return res.redirect("/auth/login");
   }
 };
+
+
+// Dashboard - ENHANCED with automatic processing
+// exports.getDashboard = async (req, res) => {
+//   try {
+//     console.log("=== DASHBOARD DEBUG ===");
+//     console.log("Session user:", req.session.user);
+//     console.log("Req.user:", req.user);
+
+//     const customerId = req.session.userId;
+
+//     if (!customerId) {
+//       console.log("No customerId found in session");
+//       req.flash("error", "Please log in to access dashboard");
+//       return res.redirect("/auth/login");
+//     }
+
+//     console.log("Customer ID:", customerId);
+
+//     // ✅ Force status update before showing dashboard
+//     await statusAutomation.updateAllProjectStatuses();
+
+//     // Get project statistics
+//     const stats = await Project.aggregate([
+//       { $match: { customer: new mongoose.Types.ObjectId(customerId) } },
+//       {
+//         $group: {
+//           _id: "$status",
+//           count: { $sum: 1 },
+//         },
+//       },
+//     ]);
+
+//     // Initialize status counts with ALL possible statuses
+//     const statusCounts = {
+//       drafted: 0,
+//       "in-progress": 0,
+//       "half-partial": 0,
+//       "full-partial": 0,
+//       "half-completed": 0,
+//       completed: 0,
+//       failed: 0,
+//       cancelled: 0,
+//     };
+
+//     // Convert aggregation result to status counts
+//     stats.forEach((stat) => {
+//       if (statusCounts.hasOwnProperty(stat._id)) {
+//         statusCounts[stat._id] = stat.count;
+//       }
+//     });
+
+//     // Get latest bids (ONLY for this customer's projects)
+//     const customerProjects = await Project.find({
+//       customer: customerId,
+//     }).select("_id");
+//     const projectIds = customerProjects.map((p) => p._id);
+
+//     const latestBids = await Bid.find({ project: { $in: projectIds } })
+//       .populate("project", "title featuredImage")
+//       .populate("seller", "name companyName profileImage")
+//       .sort({ createdAt: -1 })
+//       .limit(10);
+
+
+
+
+//   const userData = req.session.user || { name: "Customer", email: "" };
+
+//     // Get latest notices for customers
+//     const latestNotices = await Notice.find({
+//       targetId :userData._id ,
+//       isActive: true,
+//       startDate: { $lte: new Date() },
+//       $or: [{ endDate: { $gte: new Date() } }, { endDate: null }],
+//     })
+//       .sort({ createdAt: -1 })
+//       .limit(10);
+
+//     // NEW: Get projects with pending contracts
+//     const projectsWithPendingContracts = await Project.find({
+//       customer: customerId,
+//       selectedBid: { $exists: true },
+//       status: "in-progress",
+//     }).populate("selectedBid");
+
+//     const pendingContracts = [];
+//     for (const project of projectsWithPendingContracts) {
+//       const contract = await Contract.findOne({
+//         project: project._id,
+//         status: {
+//           $in: ["pending-customer", "pending-seller", "pending-admin"],
+//         },
+//       });
+//       if (contract) {
+//         pendingContracts.push({
+//           project: project,
+//           contract: contract,
+//         });
+//       }
+//     }
+
+//     // Use session user data for the template
+  
+
+//     res.render("customer/dashboard", {
+//       user: userData,
+//       currentPage: "dashboard",
+//       stats: statusCounts,
+//       latestBids: latestBids || [],
+//       latestNotices: latestNotices || [],
+//       notices: latestNotices.slice(0,5) || [],
+//       pendingContracts: pendingContracts || [],
+//       moment: moment,
+//     });
+//   } catch (error) {
+//     console.error("Dashboard error:", error);
+//     req.flash("error", "Error loading dashboard");
+//     res.redirect("/auth/login");
+//   }
+// };
 
 // Enhanced getProjectDetails - Add status update and contract info
 // exports.getProjectDetails = async (req, res) => {
@@ -425,37 +588,92 @@ exports.getWonProjects = async (req, res) => {
   }
 };
 
-// NEW: Get contract status
+
 exports.getContractStatus = async (req, res) => {
   try {
     const { projectId } = req.params;
     const customerId = req.session.userId;
 
-    const project = await Project.findById(projectId);
-    if (!project || project.customer.toString() !== customerId) {
-      req.flash("error", "Project not found or unauthorized");
-      return res.redirect("/customer/my-projects");
+    // Basic auth check
+    if (!customerId) {
+      req.flash('error', 'Please log in to view contract status');
+      return res.redirect('/auth/login');
     }
 
-    const contract = await Contract.findOne({ project: projectId })
-      .populate("seller", "name companyName")
-      .populate("bid", "amount proposal");
+    // Find project and authorize
+    const project = await Project.findById(projectId).populate('customer');
+    if (!project) {
+      req.flash('error', 'Project not found');
+      return res.redirect('/customer/my-projects');
+    }
+    if (String(project.customer._id) !== String(customerId)) {
+      req.flash('error', 'Unauthorized');
+      return res.redirect('/customer/my-projects');
+    }
 
-    const userData = req.session.user || { name: "Customer", email: "" };
+    // Get contract for this project (if any)
+    // Contracts may be linked by project or selectedBid; adapt as per your data model.
+    // Try both: by project first, then by selectedBid.
+    let contract = await Contract.findOne({ project: projectId })
+      .populate('customer seller')
+      .lean();
 
-    res.render("customer/contract-status", {
+    if (!contract && project.selectedBid) {
+      contract = await Contract.findOne({ bid: project.selectedBid })
+        .populate('customer seller')
+        .lean();
+    }
+
+    // Get all bids for the project so template can show "Download your contract" for the winning bid(s)
+    // Limit fields to what's needed to keep query lightweight
+    const bids = await Bid.find({ project: projectId })
+      .select('_id seller selectionStatus amount createdAt') // add fields if template needs them
+      .populate('seller', 'name companyName')
+      .lean();
+
+    // Compute currentStep for contract progress visualization (fallbacks included)
+    // Steps: 1 Download Template, 2 Upload Customer Signed, 3 Seller Uploads, 4 Admin Approval, 5 Completed
+    let currentStep = 0;
+    if (!contract) {
+      currentStep = 0;
+    } else {
+      const status = contract.status; // pending-customer, pending-seller, pending-admin, completed, correcting, etc.
+      if (status === 'pending-customer') currentStep = 1;
+      else if (status === 'pending-seller') currentStep = 2;
+      else if (status === 'pending-admin') currentStep = 3;
+      else if (status === 'completed') currentStep = 5;
+      else if (status === 'correcting') {
+        // If correcting, determine who is required
+        const party = contract.currentRejection && contract.currentRejection.partyRequired;
+        if (party === 'customer') currentStep = 2;
+        else if (party === 'seller') currentStep = 3;
+        else currentStep = 3;
+      } else {
+        // default fallback
+        currentStep = 1;
+      }
+    }
+
+    // Prepare view model and render
+    const userData = req.session.user || { name: 'Customer', email: '' };
+    return res.render('customer/contract-status', {
       user: userData,
-      currentPage: "projects",
-      project: project,
-      contract: contract,
-      moment: moment,
+      currentPage: 'projects',
+      project,
+      contract,
+      bids,           // <-- important: now template has `bids`
+      currentStep,    // <-- use this in template instead of contract.getCurrentStep()
+      moment: require('moment'),
+      csrfToken: req.csrfToken ? req.csrfToken() : ''
     });
-  } catch (error) {
-    console.error("Get contract status error:", error);
-    req.flash("error", "Error loading contract status");
-    res.redirect("/customer/my-projects");
+
+  } catch (err) {
+    console.error('getContractStatus error:', err);
+    req.flash('error', 'Error loading contract status: ' + (err.message || err));
+    return res.redirect('/customer/my-projects');
   }
 };
+
 
 // // Get Profile Page
 // exports.getProfile = async (req, res) => {
@@ -1083,27 +1301,60 @@ exports.getMessages = async (req, res) => {
   }
 };
 
-// Get Notices Page
 exports.getNotices = async (req, res) => {
   try {
+    const customerId = req.session.userId;
+    
+    if (!customerId) {
+      req.flash("error", "Please log in to view notices");
+      return res.redirect("/auth/login");
+    }
+
     const userData = req.session.user || { name: "Customer", email: "" };
 
+    // Query for notices that apply to this customer
     const notices = await Notice.find({
-      targetId :userData._id ,
-      isActive: true,
-      startDate: { $lte: new Date() },
-      $or: [{ endDate: { $gte: new Date() } }, { endDate: null }],
-    }).sort({ createdAt: -1 });
-
+      $and: [
+        {
+          $or: [
+            // Notices targeted to all users
+            { targetAudience: "all" },
+            // Notices targeted to customers
+            { targetAudience: "customer" },
+            // Notices specifically for this customer by ID
+            { targetId: customerId },
+            { specificUser: customerId },
+            // Notices for this customer by email
+            { specificEmail: userData.email?.toLowerCase() }
+          ]
+        },
+        {
+          isActive: true,
+          startDate: { $lte: new Date() }
+        },
+        {
+          $or: [
+            { endDate: { $gte: new Date() } },
+            { endDate: null }
+          ]
+        }
+      ]
+    })
+    .sort({ 
+      priority: -1, // Urgent/high priority first
+      createdAt: -1 
+    })
+    .lean();
 
     res.render("customer/notices", {
       user: userData,
       currentPage: "notices",
       notices: notices || [],
+      moment: require("moment")
     });
   } catch (error) {
     console.error("Get notices error:", error);
-    req.flash("error", "Error loading notices");
+    req.flash("error", "Error loading notices: " + error.message);
     res.redirect("/customer/dashboard");
   }
 };
@@ -1659,7 +1910,6 @@ exports.downloadContract = async (req, res) => {
   }
 };
 // Fix the uploadCustomerContract method
-// FIXED: Update the uploadCustomerContract method
 exports.uploadCustomerContract = async (req, res) => {
   try {
     const { bidId } = req.body;
@@ -1675,14 +1925,11 @@ exports.uploadCustomerContract = async (req, res) => {
       return res.redirect("back");
     }
 
-    // ✅ FIX: Validate and extract proper bidId
+    // 1) Normalize bidId
     let actualBidId = bidId;
 
-    // Check if bidId is actually a full bid object (stringified)
     if (typeof bidId === "string" && bidId.includes("ObjectId")) {
       console.log("⚠️ Detected stringified bid object, extracting _id...");
-
-      // Extract the ObjectId from the string
       const match = bidId.match(/ObjectId\("([a-f0-9]+)"\)/);
       if (match && match[1]) {
         actualBidId = match[1];
@@ -1692,7 +1939,6 @@ exports.uploadCustomerContract = async (req, res) => {
       }
     }
 
-    // Validate that actualBidId is a valid MongoDB ObjectId
     if (!mongoose.Types.ObjectId.isValid(actualBidId)) {
       console.error("❌ Invalid bidId:", actualBidId);
       req.flash("error", "Invalid bid identifier");
@@ -1708,7 +1954,7 @@ exports.uploadCustomerContract = async (req, res) => {
       return res.redirect("/customer/my-projects");
     }
 
-    // Check if customer owns the project
+    // Check ownership
     if (bid.project.customer.toString() !== customerId) {
       req.flash("error", "Unauthorized access");
       return res.redirect("/customer/my-projects");
@@ -1720,15 +1966,62 @@ exports.uploadCustomerContract = async (req, res) => {
       return res.redirect("/customer/my-projects");
     }
 
-    if (contract.status !== "pending-customer") {
-      req.flash("error", "Cannot upload contract at this stage");
+    const status = contract.status;
+    const rejection = contract.currentRejection || null;
+    const partyReq = rejection?.partyRequired;
+
+    const isInitialUpload = status === "pending-customer";
+    const isCorrectionFlow = status === "correcting";
+
+    if (!isInitialUpload && !isCorrectionFlow) {
+      console.log("❌ Customer tried uploading in invalid status:", status);
+    
       return res.redirect("/customer/my-projects");
     }
 
-    // Update contract with signed document
+    if (isCorrectionFlow) {
+      if (!rejection) {
+        req.flash("error", "No active correction request found.");
+        return res.redirect("/customer/my-projects");
+      }
+      const customerCorrectionRequired =
+        partyReq === "customer" || partyReq === "both";
+
+      if (!customerCorrectionRequired) {
+        req.flash(
+          "error",
+          "No corrections are currently required from you for this contract."
+        );
+        return res.redirect("/customer/my-projects");
+      }
+    }
+
+    // 2) Delete old customer file if any (Cloudinary cleanup)
+    if (
+      contract.customerSignedContract &&
+      contract.customerSignedContract.public_id
+    ) {
+      const oldPublicId = contract.customerSignedContract.public_id;
+      console.log("🧹 Deleting old customer contract from Cloudinary:", oldPublicId);
+      try {
+        await cloudinary.uploader.destroy(oldPublicId, { resource_type: "raw" });
+      } catch (eRaw) {
+        try {
+          await cloudinary.uploader.destroy(oldPublicId, { resource_type: "image" });
+        } catch (eImg) {
+          console.warn(
+            "⚠️ Could not delete old Cloudinary customer contract:",
+            eRaw?.message || eRaw,
+            eImg?.message || eImg
+          );
+        }
+      }
+    }
+
+    // 3) Save NEW customer signed contract
     contract.customerSignedContract = {
-      public_id: req.file.filename,
-      url: req.file.path,
+      public_id: req.file.filename || req.file.public_id,
+      url: req.file.path || req.file.secure_url,
       filename: req.file.originalname,
       bytes: req.file.size,
       uploadedAt: new Date(),
@@ -1736,40 +2029,110 @@ exports.uploadCustomerContract = async (req, res) => {
       uploadedBy: "customer",
     };
 
-    // Move to next step
-    contract.status = "pending-seller";
-    contract.currentStep = 2;
-    contract.updatedAt = new Date();
-
-    await contract.save();
-
-    console.log("✅ Customer contract uploaded successfully");
-
-    // Notify seller
+    let sentToAdmin = false;
     const Notice = require("../models/Notice");
-    await Notice.create({
-      title: `Customer Contract Uploaded - ${bid.project.title}`,
-      content:
-        "Customer has uploaded their signed contract. You can now download the template and upload your signed contract.",
-      targetAudience: "seller",
-      specificUser: bid.seller,
-      noticeType: "info",
-      isActive: true,
-      startDate: new Date(),
-      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
 
-    req.flash(
-      "success",
-      "Contract uploaded successfully! Seller will now upload their contract."
-    );
-    res.redirect(`/customer/project/${bid.project._id}`);
+    // 4) Determine next status
+    if (isInitialUpload) {
+      // FIRST TIME: pending-customer -> pending-seller
+      contract.status = "pending-seller";
+      contract.currentStep = 2;
+      contract.updatedAt = new Date();
+      await contract.save();
+
+      // Notify seller to upload their contract
+      await Notice.create({
+        title: `Customer Contract Uploaded - ${bid.project.title}`,
+        content:
+          "Customer has uploaded their signed contract. You can now download the template and upload your signed contract.",
+        targetAudience: "seller",
+        specificUser: bid.seller,
+        noticeType: "info",
+        isActive: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      });
+
+      req.flash(
+        "success",
+        "Contract uploaded successfully! Seller will now upload their contract."
+      );
+    } else if (isCorrectionFlow) {
+      // CORRECTION FLOW (status === 'correcting')
+      if (!contract.currentRejection) {
+        contract.currentRejection = {};
+      }
+      contract.currentRejection.customerCorrected = true;
+      contract.currentRejection.customerCorrectedAt = new Date();
+
+      const requiredParty = partyReq || contract.currentRejection.partyRequired;
+
+      // Rule: status goes directly from correcting -> pending-admin
+      // once all required parties have corrected
+      let readyForAdmin = false;
+      if (requiredParty === "customer") {
+        readyForAdmin = true;
+      } else if (requiredParty === "both") {
+        readyForAdmin = !!contract.currentRejection.sellerCorrected;
+      }
+
+      if (readyForAdmin) {
+        console.log("✅ Customer correction complete; sending to admin review.");
+        await contract.resolveRejection();
+        sentToAdmin = true;
+      } else {
+        // stay in correcting, waiting for seller correction
+        contract.status = "correcting";
+        contract.currentStep = 3;
+        contract.updatedAt = new Date();
+        await contract.save();
+      }
+
+      // Notices for correction flow
+      if (sentToAdmin) {
+        await Notice.create({
+          title: `Corrected Contract Ready - ${bid.project.title}`,
+          content:
+            "Customer has uploaded the corrected signed contract. Contract is now ready for admin approval.",
+          targetAudience: "admin",
+          noticeType: "warning",
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+        req.flash(
+          "success",
+          "Corrected contract uploaded successfully! Waiting for admin approval."
+        );
+      } else {
+        // partyRequired === 'both', seller still pending
+        await Notice.create({
+          title: `Customer Corrected Contract - ${bid.project.title}`,
+          content:
+            "Customer has uploaded the corrected contract. Waiting for seller's corrected contract.",
+          targetAudience: "seller",
+          specificUser: bid.seller,
+          noticeType: "info",
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        });
+        req.flash(
+          "success",
+          "Corrected contract uploaded! Now waiting for seller to upload their corrected contract."
+        );
+      }
+    }
+
+    return res.redirect(`/customer/project/${bid.project._id}`);
   } catch (error) {
     console.error("❌ Upload customer contract error:", error);
     req.flash("error", "Error uploading contract: " + error.message);
-    res.redirect("back");
+    return res.redirect("back");
   }
 };
+
+
 
 exports.generateContractTemplate = (bid) => {
   // Add null checks for timeline
@@ -2569,32 +2932,41 @@ exports.downloadSellerCertificate = async (req, res) => {
         res.redirect('/customer/my-projects');
     }
 };
-
-// Download Final Certificate
 exports.downloadFinalCertificate = async (req, res) => {
-    try {
-        const { bidId } = req.params;
-        const customerId = req.session.userId;
+  try {
+    const { bidId } = req.params;
+    const userId = req.session.userId;
 
-        const bid = await Bid.findById(bidId).populate('project');
-        if (!bid || bid.project.customer.toString() !== customerId) {
-            req.flash('error', 'Unauthorized access');
-            return res.redirect('/customer/my-projects');
-        }
+    const bid = await Bid.findById(bidId)
+      .populate("customer")
+      .populate("seller");
 
-        const contract = await Contract.findOne({ bid: bidId });
-        if (!contract?.finalCertificate?.url) {
-            req.flash('error', 'Final certificate not available');
-            return res.redirect('/customer/my-projects');
-        }
+    if (!bid) return res.redirect("back");
 
-        res.redirect(contract.finalCertificate.url);
-    } catch (err) {
-        console.error(err);
-        req.flash('error', 'Error downloading final certificate');
-        res.redirect('/customer/my-projects');
+    if (
+      bid.customer._id.toString() !== userId &&
+      bid.seller._id.toString() !== userId
+    ) {
+      req.flash("error", "Unauthorized");
+      return res.redirect("back");
     }
+
+    const contract = await Contract.findOne({ bid: bidId });
+
+    if (!contract?.finalCertificate?.url) {
+      req.flash("error", "Certificate not generated yet");
+      return res.redirect("back");
+    }
+
+    return res.redirect(contract.finalCertificate.url);
+
+  } catch (err) {
+    console.error(err);
+    req.flash("error", "Download failed");
+    res.redirect("back");
+  }
 };
+
 
 
 
@@ -3460,79 +3832,180 @@ exports.selectTop3 = async (req, res) => {
     res.redirect(`/customer/project/${projectId}/round1-selection`);
   }
 };
-// View Bid Details
+
+
 exports.viewBidDetails = async (req, res) => {
   try {
     const { projectId, bidId } = req.params;
     const customerId = req.session.userId;
 
-    const project = await Project.findById(projectId);
-    if (!project || project.customer.toString() !== customerId) {
-      req.flash("error", "Project not found or unauthorized");
-      return res.redirect("/customer/my-projects");
+    if (!customerId) {
+      req.flash('error', 'Please log in');
+      return res.redirect('/auth/login');
+    }
+
+    if (!projectId || !bidId) {
+      req.flash('error', 'Missing params');
+      return res.redirect('/customer/my-projects');
+    }
+
+    const project = await Project.findById(projectId).populate('customer', 'name email companyName');
+    if (!project || String(project.customer._id) !== String(customerId)) {
+      req.flash('error', 'Project not found or unauthorized');
+      return res.redirect('/customer/my-projects');
     }
 
     const bid = await Bid.findById(bidId)
       .populate('seller', 'name companyName profileImage rating yearsOfExperience specialization companyDocuments')
-      .populate('agreementResponses.responses.clauseId');
+      .populate('customer', 'name email');
 
-    // Get agreements for the project category
+    if (!bid) {
+      req.flash('error', 'Bid not found');
+      return res.redirect(`/customer/project/${projectId}/round1-selection`);
+    }
+
+    // Agreements for project category
     const agreements = await Agreement.findOne({ category: project.category });
 
-    const userData = req.session.user || { name: "Customer", email: "" };
+    // Build clauseId -> response map for template
+    const responseMap = {};
+    if (bid.agreementResponses && Array.isArray(bid.agreementResponses.responses)) {
+      bid.agreementResponses.responses.forEach(r => {
+        if (r && r.clauseId) responseMap[String(r.clauseId)] = r;
+      });
+    }
 
-    res.render("customer/bid-details", {
+    const userData = req.session.user || { name: 'Customer', email: '' };
+    const bidCount = await Bid.countDocuments({ seller: bid.seller ? bid.seller._id : null, status: 'submitted' });
+
+    res.render('customer/bid-details', {
       user: userData,
-      currentPage: "projects",
-      project: project,
-      bid: bid,
-      agreements: agreements,
-      moment: require("moment"),
+      currentPage: 'projects',
+      project,
+      bid,
+      agreements,
+      responseMap,
+      moment: require('moment'),
       csrfToken: req.csrfToken ? req.csrfToken() : ''
     });
-  } catch (error) {
-    console.error("View bid details error:", error);
-    req.flash("error", "Error loading bid details");
-    res.redirect("/customer/my-projects");
+
+  } catch (err) {
+    console.error('viewBidDetails error:', err);
+    req.flash('error', 'Error loading bid details');
+    return res.redirect('/customer/my-projects');
   }
 };
 
+
+
 // View Seller Profile
+// exports.viewSellerProfile = async (req, res) => {
+//   try {
+//     const { projectId, bidId } = req.params;
+//     const customerId = req.session.userId;
+
+//     const project = await Project.findById(projectId);
+//     const bid = await Bid.findById(bidId).populate('seller');
+    
+//     if (!project || !bid) {
+//       req.flash('error', 'Project or bid not found');
+//       return res.redirect('back');
+//     }
+
+//     // Verify customer owns the project
+//     if (project.customer.toString() !== customerId) {
+//       req.flash('error', 'Unauthorized access');
+//       return res.redirect('back');
+//     }
+
+//     const userData = req.session.user || { name: "Customer", email: "" };
+
+//     res.render('customer/seller-profile', {
+//       user: userData,
+//       currentPage: "projects",
+//       project,
+//       bid,
+//       seller: bid.seller,
+      
+//       moment: require("moment")
+//     });
+//   } catch (error) {
+//     console.error('Error viewing seller profile:', error);
+//     req.flash('error', 'Failed to load seller profile');
+//     res.redirect('back');
+//   }
+// };
+
 exports.viewSellerProfile = async (req, res) => {
-  try {
+
     const { projectId, bidId } = req.params;
     const customerId = req.session.userId;
 
+    // Fetch project and verify ownership
     const project = await Project.findById(projectId);
-    const bid = await Bid.findById(bidId).populate('seller');
-    
+    const bid = await Bid.findById(bidId).populate("seller");
+
     if (!project || !bid) {
-      req.flash('error', 'Project or bid not found');
-      return res.redirect('back');
+      req.flash("error", "Project or bid not found");
+      return res.redirect("back");
     }
 
-    // Verify customer owns the project
     if (project.customer.toString() !== customerId) {
-      req.flash('error', 'Unauthorized access');
-      return res.redirect('back');
+      req.flash("error", "Unauthorized access");
+      return res.redirect("back");
     }
+
+    // USER MODEL seller
+    const userSeller = bid.seller;
+
+    // SELLER MODEL details
+    const sellerDetails = await Seller.findOne({ userId: userSeller._id });
+
+    // Build final safe seller
+    const finalSeller = {
+      ...userSeller.toObject(),   // base user details
+
+      ...(sellerDetails
+        ? {
+            // merge seller schema data
+            ...sellerDetails.toObject(),
+
+            PersonalDetails: sellerDetails.PersonalDetails || [],
+            BusinessDetails: sellerDetails.BusinessDetails || [],
+            officeLocations: sellerDetails.officeLocations || [],
+            taxAssessments: sellerDetails.taxAssessments || [],
+            Aadhaar: sellerDetails.Aadhaar || null,
+            Pancard: sellerDetails.Pancard || null,
+          }
+        : {
+            // fallback defaults
+            PersonalDetails: [],
+            BusinessDetails: [],
+            officeLocations: [],
+            taxAssessments: [],
+            Aadhaar: null,
+            Pancard: null,
+            BusinessName: userSeller.companyName || "",
+            BusinessType: "",
+          }),
+    };
 
     const userData = req.session.user || { name: "Customer", email: "" };
 
-    res.render('customer/seller-profile', {
+    res.render("customer/seller-profile", {
       user: userData,
       currentPage: "projects",
       project,
       bid,
-      seller: bid.seller,
-      moment: require("moment")
+      seller: finalSeller,
+      moment: require("moment"),
     });
-  } catch (error) {
-    console.error('Error viewing seller profile:', error);
-    req.flash('error', 'Failed to load seller profile');
-    res.redirect('back');
-  }
+
+ 
 };
+
+
+
 
 module.exports = exports;
 

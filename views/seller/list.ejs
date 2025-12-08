@@ -3,84 +3,264 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Third Party Inspectors Directory</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Third Party Inspectors Directory - Propload</title>
+    
+    <!-- Tailwind & Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
     <style>
         :root {
-            --primary: #2c3e50;
-            --secondary: #3498db;
-            --accent: #e74c3c;
-            --light: #ecf0f1;
-            --success: #27ae60;
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --propload-light: #f8f7f0;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+            --sidebar-width: 280px;
         }
         
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f9fafb;
+            color: #1f2937;
+            font-family: 'Inter', sans-serif;
+            display: flex;
             min-height: 100vh;
         }
         
-        .main-container {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            min-height: 100vh;
+        main {
+            flex: 1;
+            padding: 2rem;
+            margin-left: var(--sidebar-width);
+            transition: margin-left .25s ease;
+            max-width: calc(100vw - var(--sidebar-width));
         }
         
-        /* Header Styles */
-        .main-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        @media (max-width: 1024px) {
+            main {
+                margin-left: 0;
+                padding: 1rem;
+                max-width: 100vw;
+            }
+        }
+        
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(47, 108, 123, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(47, 76, 86, 0.12);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--propload-secondary) 0%, #3a8699 100%);
             color: white;
-            padding: 40px 0;
-            margin-bottom: 40px;
-            position: relative;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(47, 108, 123, 0.25);
+        }
+        
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--propload-secondary) 0%, #4a90a5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .section-header {
+            color: var(--propload-secondary);
+            font-weight: 600;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: #e5e7eb;
             overflow: hidden;
         }
         
-        .main-header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23000000" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-            background-size: cover;
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--propload-secondary), #4a90a5);
         }
         
-        .stats-card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: var(--surface);
+            border-right: 1px solid rgba(15, 23, 42, 0.04);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            padding: 1.25rem;
+            transition: transform .3s ease;
+            box-shadow: 2px 0 20px rgba(47, 76, 86, 0.04);
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            padding: .625rem .75rem;
+            border-radius: .75rem;
+            color: var(--propload-secondary);
+            font-weight: 600;
+            transition: all .18s ease;
+            margin-bottom: 4px;
+        }
+        
+        .menu-item:hover {
+            background: linear-gradient(90deg, rgba(233,226,179,0.15), rgba(47,108,123,0.05));
+            box-shadow: 0 2px 8px rgba(47,108,123,0.08);
+            transform: translateX(4px);
+        }
+        
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(233,226,179,0.32), rgba(47,108,123,0.08));
+            box-shadow: inset 0 0 0 1px rgba(47,108,123,0.1), 0 2px 8px rgba(47,108,123,0.1);
+        }
+        
+        .logout-btn {
+            background: #ffffff;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(15, 23, 42, 0.04);
+            transition: all 0.2s ease;
+            border-radius: 10px;
+        }
+        
+        .logout-btn:hover {
+            background: linear-gradient(90deg, rgba(233,226,179,0.2), rgba(47,108,123,0.05));
+            box-shadow: 0 4px 12px rgba(47,108,123,0.1);
+            transform: translateY(-2px);
+        }
+        
+        /* Mobile Sidebar */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 30;
+            display: none;
+        }
+        .drawer-backdrop.show { display: block; }
+        
+        /* Inspector Card Styles */
+        .inspector-card {
+            width: 100%;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--propload-secondary);
+        }
+        
+        .profile-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 4px solid white;
+            object-fit: cover;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .rating-stars {
+            color: #fbbf24;
+            font-size: 0.9rem;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            font-weight: 500;
+            color: #1f2937;
+        }
+        
+        .specialization-badge {
+            display: inline-block;
+            background: rgba(47, 108, 123, 0.1);
+            color: var(--propload-secondary);
+            padding: 0.25rem 0.75rem;
             border-radius: 15px;
-            padding: 20px;
-            margin: 10px 0;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        /* Header Stats */
+        .stats-card {
+            background: linear-gradient(135deg, rgba(47, 108, 123, 0.1), rgba(233, 226, 179, 0.1));
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
         }
         
         .stats-number {
-            font-size: 2.5rem;
+            font-size: 2rem;
             font-weight: bold;
+            color: var(--propload-secondary);
             margin: 0;
         }
         
         .stats-label {
-            font-size: 0.9rem;
-            opacity: 0.9;
+            font-size: 0.875rem;
+            color: var(--muted);
+            margin: 0;
         }
         
         /* Filter Panel */
         .filter-panel {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            background: var(--surface);
         }
         
         .filter-section {
-            margin-bottom: 25px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid #eee;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(47, 108, 123, 0.1);
         }
         
         .filter-section:last-child {
@@ -90,370 +270,150 @@
         }
         
         .filter-title {
-            color: var(--primary);
+            color: var(--propload-secondary);
             font-weight: 600;
-            margin-bottom: 15px;
+            margin-bottom: 1rem;
             display: flex;
             align-items: center;
-            gap: 10px;
-        }
-        
-        .filter-title i {
-            color: var(--secondary);
-        }
-        
-        .btn-apply-filters {
-            background: linear-gradient(135deg, var(--secondary), var(--primary));
-            color: white;
-            padding: 12px 30px;
-            border: none;
-            border-radius: 25px;
-            font-weight: 600;
-            width: 100%;
-        }
-        
-        .btn-clear-filters {
-            background: transparent;
-            color: var(--accent);
-            border: 2px solid var(--accent);
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-weight: 600;
-            width: 100%;
-            margin-top: 10px;
-        }
-        
-        /* Inspector Cards */
-        .inspector-card {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-            overflow: hidden;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border: 1px solid #eee;
-        }
-        
-        .inspector-card:hover {
-            transform: translateY(-10px) scale(1.02);
-            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
-        }
-        
-        .card-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            padding: 25px;
-            position: relative;
-            min-height: 180px;
-        }
-        
-        .profile-badge {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            background: var(--accent);
-            color: white;
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-        
-        .profile-image {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            border: 5px solid white;
-            object-fit: cover;
-            margin-bottom: 15px;
-        }
-        
-        .rating-stars {
-            color: #f1c40f;
-            margin-bottom: 10px;
-        }
-        
-        .card-body {
-            padding: 30px;
-        }
-        
-        .info-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 15px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-        
-        .info-row:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
-        }
-        
-        .info-icon {
-            color: var(--secondary);
-            font-size: 1.2rem;
-            width: 30px;
-            text-align: center;
-        }
-        
-        .info-label {
-            font-weight: 600;
-            color: var(--primary);
-            margin-bottom: 5px;
-        }
-        
-        .info-value {
-            color: #666;
-        }
-        
-        .specialization-badge {
-            display: inline-block;
-            background: #e3f2fd;
-            color: var(--secondary);
-            padding: 5px 15px;
-            border-radius: 15px;
-            margin: 3px;
-            font-size: 0.85rem;
-        }
-        
-        .action-buttons {
-            padding: 20px;
-            border-top: 1px solid #eee;
-            background: #f8f9fa;
-            display: flex;
-            gap: 10px;
-        }
-        
-        .btn-view {
-            background: linear-gradient(135deg, var(--secondary), #2980b9);
-            color: white;
-            padding: 10px 25px;
-            border-radius: 25px;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 500;
-            transition: all 0.3s;
-            flex: 1;
-            text-align: center;
-        }
-        
-        .btn-view:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
-            color: white;
-        }
-        
-        .btn-contact {
-            background: white;
-            color: var(--secondary);
-            border: 2px solid var(--secondary);
-            padding: 10px 25px;
-            border-radius: 25px;
-            text-decoration: none;
-            display: inline-block;
-            font-weight: 500;
-            transition: all 0.3s;
-            flex: 1;
-            text-align: center;
-        }
-        
-        .btn-contact:hover {
-            background: var(--secondary);
-            color: white;
-            transform: translateY(-2px);
+            gap: 0.5rem;
         }
         
         /* Search Bar */
         .search-container {
             position: relative;
-            margin-bottom: 30px;
+            margin-bottom: 1.5rem;
         }
         
         .search-input {
-            padding: 15px 20px 15px 50px;
-            border-radius: 25px;
-            border: 2px solid #eee;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
             width: 100%;
-            font-size: 1.1rem;
-            transition: all 0.3s;
+            transition: all 0.2s;
         }
         
         .search-input:focus {
-            border-color: var(--secondary);
-            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+            outline: none;
+            border-color: var(--propload-secondary);
+            box-shadow: 0 0 0 3px rgba(47, 108, 123, 0.1);
         }
         
         .search-icon {
             position: absolute;
-            left: 20px;
+            left: 1rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #666;
+            color: var(--muted);
         }
         
-        /* Empty State */
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
+        /* Quick Actions */
+        .quick-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
         }
         
-        .empty-state i {
-            font-size: 5rem;
-            color: #ddd;
-            margin-bottom: 20px;
+        .action-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
         }
         
-        /* Loading State */
-        .loading-state {
-            text-align: center;
-            padding: 40px;
+        .action-btn-primary {
+            background: linear-gradient(135deg, var(--propload-secondary), #3a8699);
+            color: white;
         }
         
-        .spinner {
-            width: 50px;
-            height: 50px;
-            border: 5px solid #f3f3f3;
-            border-top: 5px solid var(--secondary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
+        .action-btn-secondary {
+            background: white;
+            color: var(--propload-secondary);
+            border: 1px solid var(--propload-secondary);
         }
         
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        /* Responsive Grid */
-        .grid-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-            gap: 30px;
-            padding: 20px 0;
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(47, 108, 123, 0.15);
         }
         
         /* Status Badges */
         .status-badge {
-            padding: 5px 15px;
-            border-radius: 15px;
-            font-size: 0.8rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
             font-weight: 600;
         }
         
         .status-active {
-            background: #d5f4e6;
-            color: #27ae60;
+            background: rgba(16, 185, 129, 0.1);
+            color: #047857;
         }
         
         .status-verified {
-            background: #d5e8ff;
-            color: #3498db;
-        }
-        
-        .status-inactive {
-            background: #f5f5f5;
-            color: #7f8c8d;
-        }
-        
-        /* Map Preview */
-        .map-preview {
-            height: 150px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #666;
-            margin-bottom: 15px;
+            background: rgba(59, 130, 246, 0.1);
+            color: #1d4ed8;
         }
         
         /* Pagination */
         .pagination-container {
             display: flex;
             justify-content: center;
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 2px solid #eee;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(47, 108, 123, 0.1);
         }
         
         .pagination-btn {
             background: white;
-            border: 2px solid #eee;
-            color: var(--primary);
-            padding: 10px 20px;
-            margin: 0 5px;
-            border-radius: 10px;
+            border: 1px solid #d1d5db;
+            color: var(--propload-secondary);
+            padding: 0.5rem 1rem;
+            margin: 0 0.25rem;
+            border-radius: 0.375rem;
             text-decoration: none;
             transition: all 0.3s;
         }
         
         .pagination-btn:hover {
-            border-color: var(--secondary);
-            color: var(--secondary);
+            border-color: var(--propload-secondary);
+            background: rgba(47, 108, 123, 0.05);
         }
         
         .pagination-btn.active {
-            background: var(--secondary);
+            background: var(--propload-secondary);
             color: white;
-            border-color: var(--secondary);
+            border-color: var(--propload-secondary);
         }
         
-        /* Quick Actions */
-        .quick-actions {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 30px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
-        .action-btn {
-            flex: 1;
-            min-width: 200px;
-            padding: 15px;
-            border-radius: 10px;
-            border: none;
-            font-weight: 500;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
+        .animated-card {
+            animation: fadeInUp 0.6s ease-out;
         }
         
-        .action-btn-primary {
-            background: linear-gradient(135deg, var(--success), #2ecc71);
-            color: white;
-        }
-        
-        .action-btn-secondary {
-            background: #f8f9fa;
-            color: var(--primary);
-            border: 2px solid #eee;
-        }
-        
-        .action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        }
-        
-        /* Mobile Responsive */
+        /* Responsive */
         @media (max-width: 768px) {
-            .grid-container {
+            .info-grid {
                 grid-template-columns: 1fr;
-            }
-            
-            .main-header {
-                padding: 30px 0;
-            }
-            
-            .stats-card {
-                text-align: center;
             }
             
             .quick-actions {
@@ -463,130 +423,258 @@
             .action-btn {
                 min-width: 100%;
             }
-        }
-        
-        /* Animation for cards */
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .inspector-card {
-            animation: fadeInUp 0.6s ease-out;
-        }
-        
-        /* Print Styles */
-        @media print {
-            .main-header, .filter-panel, .action-buttons {
-                display: none;
-            }
             
-            .inspector-card {
-                box-shadow: none;
-                border: 1px solid #ddd;
-                break-inside: avoid;
+            .grid-container {
+                grid-template-columns: 1fr !important;
             }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+        
+        /* Mobile Sidebar Toggle */
+        #openSidebarBtn {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+            display: none;
+            background: white;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(47, 108, 123, 0.2);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        @media (max-width: 1024px) {
+            #openSidebarBtn {
+                display: flex;
+            }
+        }
+        
+        /* Form Controls */
+        .form-checkbox {
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid #d1d5db;
+            border-radius: 0.25rem;
+            background: white;
+        }
+        
+        .form-checkbox:checked {
+            background-color: var(--propload-secondary);
+            border-color: var(--propload-secondary);
+        }
+        
+        .form-checkbox:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: var(--propload-secondary);
         }
     </style>
 </head>
-<body>
-    <div class="main-container">
-        <!-- Header -->
-        <div class="main-header">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="display-4"><i class="fas fa-hard-hat"></i> Third Party Inspectors Directory</h1>
-                        <p class="lead">Find certified construction inspection teams across India</p>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="row">
-                            <div class="col-6">
-                                <div class="stats-card">
-                                    <p class="stats-number"><%= Array.isArray(inspectors) ? inspectors.length : 0 %></p>
-                                    <p class="stats-label">Total Inspectors</p>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="stats-card">
-                                    <p class="stats-number">
-                                        <%= Array.isArray(inspectors) ? inspectors.filter(i => i.type === 'Company').length : 0 %>
-                                    </p>
-                                    <p class="stats-label">Companies</p>
-                                </div>
-                            </div>
+<body class="antialiased">
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="sidebar transform -translate-x-full lg:translate-x-0"
+        aria-hidden="true">
+        <div class="flex flex-col h-full">
+            <!-- Logo + Profile -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="cursor-pointer" onclick="window.location.href='/seller/profile'">
+                    <img src="/images/landing/logo.png" alt="Propload"
+                        class="h-12 w-auto object-contain" onerror="this.style.display='none'">
+                    <div class="flex items-center gap-2 mt-2">
+                        <div class="ml-3 w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer">
+                            <i class="fas fa-user" style="color: var(--propload-secondary);"></i>
                         </div>
+                        <div class="text-s muted">Seller</div>
                     </div>
                 </div>
+                <button id="sidebarCloseBtn" class="lg:hidden p-2 rounded-md text-slate-500"
+                    aria-label="Close menu" title="Close menu">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 overflow-y-auto">
+                <ul class="space-y-1">
+                    <li>
+                        <a href="/seller/dashboard"
+                            class="menu-item">
+                            <i class="fas fa-chart-line"></i><span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/find-bids"
+                            class="menu-item">
+                            <i class="fas fa-search"></i><span>Find Bids</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/my-bids"
+                            class="menu-item">
+                            <i class="fas fa-list"></i><span>My Bids</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/active-bids"
+                            class="menu-item">
+                            <i class="fas fa-trophy"></i><span>Active Projects</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/notices"
+                            class="menu-item">
+                            <i class="fas fa-bell"></i><span>Notices</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/seller/support"
+                            class="menu-item">
+                            <i class="fas fa-headset"></i><span>Support</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/list"
+                            class="menu-item active">
+                            <i class="fas fa-exclamation-triangle"></i><span>Find Inspection Team</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/list1"
+                            class="menu-item">
+                            <i class="fas fa-flag-checkered"></i><span>Find Local Builder</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Footer / Logout -->
+            <div class="mt-6">
+                <form action="/auth/logout" method="post" class="inline-block w-full">
+                    <button type="submit" class="w-full text-left px-3 py-2 rounded-md font-semibold logout-btn">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Backdrop for Mobile -->
+    <div id="drawerBackdrop"
+        class="drawer-backdrop"></div>
+
+    <!-- Mobile Sidebar Toggle -->
+    <button id="openSidebarBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Header Section -->
+        <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+            <div>
+                <h1 class="text-3xl font-bold gradient-text flex items-center gap-2">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Third Party Inspectors Directory
+                </h1>
+                <p class="text-sm text-slate-500 mt-2 flex items-center gap-2">
+                    <i class="fas fa-search"></i>
+                    Find certified construction inspection teams across India
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-sm">
+                <span class="badge bg-green-100 text-green-800 flex items-center">
+                    <i class="fas fa-users mr-1"></i>
+                    <%= Array.isArray(inspectors) ? inspectors.length : 0 %> Total Inspectors
+                </span>
+                <span class="badge bg-[var(--propload-primary)] text-[var(--propload-secondary)] flex items-center">
+                    <i class="fas fa-building mr-1"></i>
+                    <%= Array.isArray(inspectors) ? inspectors.filter(i => i.type === 'Company').length : 0 %> Companies
+                </span>
             </div>
         </div>
 
-        <div class="container">
-            <!-- Quick Actions -->
-            <div class="quick-actions">
-                
-                <button class="action-btn action-btn-secondary" onclick="exportToPDF()">
-                    <i class="fas fa-file-pdf"></i> Export to PDF
-                </button>
-                
-                <button class="action-btn action-btn-secondary" onclick="showAllInspectors()">
-                    <i class="fas fa-eye"></i> Show All
-                </button>
-            </div>
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <button class="action-btn action-btn-primary" onclick="exportToPDF()">
+                <i class="fas fa-file-pdf"></i> Export to PDF
+            </button>
+            <button class="action-btn action-btn-secondary" onclick="showAllInspectors()">
+                <i class="fas fa-eye"></i> Show All
+            </button>
+            <button class="action-btn action-btn-secondary" onclick="printDirectory()">
+                <i class="fas fa-print"></i> Print Directory
+            </button>
+        </div>
 
-            <div class="row">
-                <!-- Filter Panel -->
-                <div class="col-lg-3">
-                    <div class="filter-panel">
-                        <h3 class="filter-title"><i class="fas fa-filter"></i> Filters</h3>
-                        
-                        <!-- Search -->
-                        <div class="filter-section">
-                            <div class="search-container">
-                                <i class="fas fa-search search-icon"></i>
-                                <input type="text" class="search-input" placeholder="Search inspectors..." 
-                                       id="searchInput" onkeyup="searchInspectors()">
-                            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Filter Panel -->
+            <div class="lg:col-span-1">
+                <div class="card filter-panel sticky top-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-filter" style="color: var(--propload-secondary)"></i>
+                        Advanced Filters
+                    </h3>
+                    
+                    <!-- Search -->
+                    <div class="filter-section">
+                        <div class="search-container">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" class="search-input" placeholder="Search inspectors..." 
+                                   id="searchInput" onkeyup="searchInspectors()">
                         </div>
-                        
-                        <!-- Type Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-user-tag"></i> Type</h6>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="type" id="typeAll" 
-                                       value="" onchange="applyFilters()" <%= !filters || !filters.type ? 'checked' : '' %>>
-                                <label class="form-check-label" for="typeAll">
-                                    All Types
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="type" id="typeCompany" 
-                                       value="Company" onchange="applyFilters()" <%= filters && filters.type === 'Company' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="typeCompany">
-                                    Company
-                                </label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="type" id="typeIndividual" 
-                                       value="Individual Engineer" onchange="applyFilters()" <%= filters && filters.type === 'Individual Engineer' ? 'checked' : '' %>>
-                                <label class="form-check-label" for="typeIndividual">
-                                    Individual Engineer
-                                </label>
-                            </div>
+                    </div>
+                    
+                    <!-- Type Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-user-tag"></i> Inspector Type
+                        </h6>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="radio" name="type" value="" class="mr-2 form-checkbox" 
+                                       onchange="applyFilters()" <%= !filters || !filters.type ? 'checked' : '' %>>
+                                <span class="text-sm">All Types</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="type" value="Company" class="mr-2 form-checkbox"
+                                       onchange="applyFilters()" <%= filters && filters.type === 'Company' ? 'checked' : '' %>>
+                                <span class="text-sm">Company</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="type" value="Individual Engineer" class="mr-2 form-checkbox"
+                                       onchange="applyFilters()" <%= filters && filters.type === 'Individual Engineer' ? 'checked' : '' %>>
+                                <span class="text-sm">Individual Engineer</span>
+                            </label>
                         </div>
-                        
-                        <!-- Location Filters -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-map-marker-alt"></i> Location</h6>
-                            <div class="mb-3">
-                                <label class="form-label small">State</label>
-                                <select class="form-select" name="state" onchange="applyFilters()">
+                    </div>
+                    
+                    <!-- Location Filters -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-map-marker-alt"></i> Location
+                        </h6>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">State</label>
+                                <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm" 
+                                        name="state" onchange="applyFilters()">
                                     <option value="">All States</option>
                                     <% const states = Array.isArray(inspectors) ? [...new Set(inspectors.map(i => i.state))] : []; %>
                                     <% states.forEach(state => { %>
@@ -596,9 +684,10 @@
                                     <% }); %>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small">City</label>
-                                <select class="form-select" name="city" onchange="applyFilters()">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">City</label>
+                                <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                        name="city" onchange="applyFilters()">
                                     <option value="">All Cities</option>
                                     <% const cities = Array.isArray(inspectors) ? [...new Set(inspectors.map(i => i.city))] : []; %>
                                     <% cities.forEach(city => { %>
@@ -608,9 +697,10 @@
                                     <% }); %>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small">District</label>
-                                <select class="form-select" name="district" onchange="applyFilters()">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">District</label>
+                                <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                        name="district" onchange="applyFilters()">
                                     <option value="">All Districts</option>
                                     <% const districts = Array.isArray(inspectors) ? [...new Set(inspectors.map(i => i.district))] : []; %>
                                     <% districts.forEach(district => { %>
@@ -620,308 +710,441 @@
                                     <% }); %>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small">Pincode</label>
-                                <input type="text" class="form-control" name="pincode" 
-                                       placeholder="Enter pincode" value="<%= filters && filters.pincode ? filters.pincode : '' %>"
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Pincode</label>
+                                <input type="text" class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                       name="pincode" placeholder="Enter pincode" 
+                                       value="<%= filters && filters.pincode ? filters.pincode : '' %>"
                                        onchange="applyFilters()">
                             </div>
                         </div>
-                        
-                        <!-- Specialization Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-tools"></i> Specialization</h6>
-                            <select class="form-select" name="specialization" onchange="applyFilters()">
-                                <option value="">All Specializations</option>
-                                <% 
-                                const allSpecializations = [];
-                                if (Array.isArray(inspectors)) {
-                                  inspectors.forEach(i => {
-                                    if (i.specialization && Array.isArray(i.specialization)) {
-                                        allSpecializations.push(...i.specialization);
-                                    }
-                                  });
-                                }
-                                const uniqueSpecializations = [...new Set(allSpecializations)];
-                                uniqueSpecializations.forEach(spec => { %>
-                                    <option value="<%= spec %>" <%= filters && filters.specialization === spec ? 'selected' : '' %>>
-                                        <%= spec %>
-                                    </option>
-                                <% }); %>
-                            </select>
-                        </div>
-                        
-                        <!-- Experience Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-chart-line"></i> Experience</h6>
-                            <div class="range-slider">
-                                <input type="range" class="form-range" min="0" max="50" step="5" 
-                                       value="<%= filters && filters.experienceMin ? filters.experienceMin : 0 %>" id="experienceRange"
-                                       oninput="updateExperienceValue(this.value)">
-                                <div class="d-flex justify-content-between">
-                                    <small>0 years</small>
-                                    <small id="experienceValue"><%= filters && filters.experienceMin ? filters.experienceMin : 0 %>+ years</small>
-                                    <small>50+ years</small>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Status Filter -->
-                        <div class="filter-section">
-                            <h6 class="filter-title"><i class="fas fa-check-circle"></i> Status</h6>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="statusActive" 
-                                       value="Active" onchange="applyFilters()">
-                                <label class="form-check-label" for="statusActive">Active</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" id="statusVerified" 
-                                       value="Verified" onchange="applyFilters()">
-                                <label class="form-check-label" for="statusVerified">Verified</label>
-                            </div>
-                        </div>
-                        
-                        <!-- Action Buttons -->
-                        <button class="btn btn-apply-filters" onclick="applyFilters()">
-                            <i class="fas fa-check me-2"></i>Apply Filters
-                        </button>
-                        <button class="btn btn-clear-filters" onclick="clearFilters()">
-                            <i class="fas fa-times me-2"></i>Clear All
-                        </button>
                     </div>
                     
-                    <!-- Quick Stats -->
-                    <% 
-                      // Defensive: ensure inspectors is an array
-                      const inspectorsSafe = Array.isArray(inspectors) ? inspectors : [];
-                      const total = inspectorsSafe.length || 0;
-                      const companiesCount = inspectorsSafe.filter(i => i.type === 'Company').length;
-                      const individualsCount = inspectorsSafe.filter(i => i.type === 'Individual Engineer').length;
-                      const activeCount = inspectorsSafe.filter(i => i.status === 'Active').length;
-
-                      const compPercentNum = total ? Math.round((companiesCount / total) * 100) : 0;
-                      const indPercentNum  = total ? Math.round((individualsCount / total) * 100) : 0;
-                      const activePercentNum = total ? Math.round((activeCount / total) * 100) : 0;
-                    %>
-
-                    <div class="filter-panel">
-                      <h6 class="filter-title"><i class="fas fa-chart-bar"></i> Quick Stats</h6>
-
-                      <div class="mb-3">
-                        <small class="text-muted">Companies: <%= companiesCount %></small>
-                        <div class="progress" style="height: 8px;">
-                          <div class="progress-bar bg-success" data-percent="<%= compPercentNum %>"></div>
-                        </div>
-                      </div>
-
-                      <div class="mb-3">
-                        <small class="text-muted">Individuals: <%= individualsCount %></small>
-                        <div class="progress" style="height: 8px;">
-                          <div class="progress-bar bg-primary" data-percent="<%= indPercentNum %>"></div>
-                        </div>
-                      </div>
-
-                      <div class="mb-3">
-                        <small class="text-muted">Active: <%= activeCount %></small>
-                        <div class="progress" style="height: 8px;">
-                          <div class="progress-bar bg-info" data-percent="<%= activePercentNum %>"></div>
-                        </div>
-                      </div>
+                    <!-- Specialization Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-tools"></i> Specialization
+                        </h6>
+                        <select class="w-full border border-gray-200 rounded-md py-2 px-3 text-sm"
+                                name="specialization" onchange="applyFilters()">
+                            <option value="">All Specializations</option>
+                            <% 
+                            const allSpecializations = [];
+                            if (Array.isArray(inspectors)) {
+                              inspectors.forEach(i => {
+                                if (i.specialization && Array.isArray(i.specialization)) {
+                                    allSpecializations.push(...i.specialization);
+                                }
+                              });
+                            }
+                            const uniqueSpecializations = [...new Set(allSpecializations)];
+                            uniqueSpecializations.forEach(spec => { %>
+                                <option value="<%= spec %>" <%= filters && filters.specialization === spec ? 'selected' : '' %>>
+                                    <%= spec %>
+                                </option>
+                            <% }); %>
+                        </select>
                     </div>
-                </div>
-
-                <!-- Inspector Cards -->
-                <div class="col-lg-9">
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <h3 class="mb-0">
-                                    <i class="fas fa-users me-2"></i>
-                                    Available Inspectors
-                                    <span class="badge bg-primary ms-2"><%= Array.isArray(inspectors) ? inspectors.length : 0 %></span>
-                                </h3>
-                                <div class="btn-group" role="group">
-                                    <button type="button" class="btn btn-outline-primary" onclick="changeView('grid')">
-                                        <i class="fas fa-th-large"></i> Grid
-                                    </button>
-                                    <button type="button" class="btn btn-outline-primary" onclick="changeView('list')">
-                                        <i class="fas fa-list"></i> List
-                                    </button>
-                                </div>
+                    
+                    <!-- Experience Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-chart-line"></i> Experience
+                        </h6>
+                        <div class="space-y-2">
+                            <input type="range" class="w-full" min="0" max="50" step="5" 
+                                   value="<%= filters && filters.experienceMin ? filters.experienceMin : 0 %>" 
+                                   id="experienceRange" oninput="updateExperienceValue(this.value)">
+                            <div class="flex justify-between text-xs text-slate-500">
+                                <span>0 years</span>
+                                <span id="experienceValue"><%= filters && filters.experienceMin ? filters.experienceMin : 0 %>+ years</span>
+                                <span>50+ years</span>
                             </div>
                         </div>
                     </div>
+                    
+                    <!-- Status Filter -->
+                    <div class="filter-section">
+                        <h6 class="filter-title">
+                            <i class="fas fa-check-circle"></i> Status
+                        </h6>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" id="statusActive" class="mr-2 form-checkbox"
+                                       value="Active" onchange="applyFilters()" <%= filters && filters.status && filters.status.includes('Active') ? 'checked' : '' %>>
+                                <span class="text-sm">Active</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" id="statusVerified" class="mr-2 form-checkbox"
+                                       value="Verified" onchange="applyFilters()" <%= filters && filters.status && filters.status.includes('Verified') ? 'checked' : '' %>>
+                                <span class="text-sm">Verified</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="space-y-2">
+                        <button class="btn-primary w-full py-2.5 rounded-md flex items-center justify-center gap-2"
+                                onclick="applyFilters()">
+                            <i class="fas fa-check"></i> Apply Filters
+                        </button>
+                        <button class="w-full py-2.5 rounded-md border border-gray-300 text-slate-700 flex items-center justify-center gap-2 hover:bg-gray-50"
+                                onclick="clearFilters()">
+                            <i class="fas fa-times"></i> Clear All
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Quick Stats -->
+                <% 
+                  const inspectorsSafe = Array.isArray(inspectors) ? inspectors : [];
+                  const total = inspectorsSafe.length || 0;
+                  const companiesCount = inspectorsSafe.filter(i => i.type === 'Company').length;
+                  const individualsCount = inspectorsSafe.filter(i => i.type === 'Individual Engineer').length;
+                  const activeCount = inspectorsSafe.filter(i => i.status === 'Active').length;
 
-                    <div class="grid-container" id="inspectorsContainer">
+                  const compPercentNum = total ? Math.round((companiesCount / total) * 100) : 0;
+                  const indPercentNum  = total ? Math.round((individualsCount / total) * 100) : 0;
+                  const activePercentNum = total ? Math.round((activeCount / total) * 100) : 0;
+                %>
+
+                <div class="card p-5 mt-6">
+                    <h6 class="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-chart-bar" style="color: var(--propload-secondary)"></i>
+                        Quick Stats
+                    </h6>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600">Companies</span>
+                                <span class="font-medium"><%= companiesCount %> (<%= compPercentNum %>%)</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: <%= compPercentNum %>%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600">Individuals</span>
+                                <span class="font-medium"><%= individualsCount %> (<%= indPercentNum %>%)</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: <%= indPercentNum %>%"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between text-sm mb-1">
+                                <span class="text-slate-600">Active</span>
+                                <span class="font-medium"><%= activeCount %> (<%= activePercentNum %>%)</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: <%= activePercentNum %>%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inspector Cards -->
+            <div class="lg:col-span-3">
+                <div class="card p-5 mb-6">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h3 class="text-xl font-semibold text-slate-800 flex items-center gap-2">
+                                <i class="fas fa-users" style="color: var(--propload-secondary)"></i>
+                                Available Inspectors
+                            </h3>
+                            <p class="text-sm text-slate-500 mt-1">
+                                Showing <%= Array.isArray(inspectors) ? inspectors.length : 0 %> results
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button class="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-slate-700 hover:bg-gray-50"
+                                    onclick="changeView('grid')">
+                                <i class="fas fa-th-large"></i> Grid
+                            </button>
+                            <button class="px-3 py-1.5 rounded-md border border-gray-300 text-sm text-slate-700 hover:bg-gray-50"
+                                    onclick="changeView('list')">
+                                <i class="fas fa-list"></i> List
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inspector Cards Grid -->
+                    <div id="inspectorsContainer" class="grid-container grid-cols-1 md:grid-cols-2 gap-6">
                         <% if (!Array.isArray(inspectors) || inspectors.length === 0) { %>
-                            <div class="col-12">
+                            <div class="col-span-full">
                                 <div class="empty-state">
-                                    <i class="fas fa-user-slash"></i>
-                                    <h3>No Inspectors Found</h3>
-                                    <p class="text-muted">Try adjusting your filters or register a new inspector.</p>
-                                    
+                                    <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                                        <i class="fas fa-user-slash text-gray-400 text-2xl"></i>
+                                    </div>
+                                    <h3 class="text-lg font-semibold text-gray-700 mb-2">No Inspectors Found</h3>
+                                    <p class="text-gray-500 mb-4">Try adjusting your filters or check back later for new inspectors.</p>
+                                    <button class="btn-primary px-4 py-2 rounded-md" onclick="clearFilters()">
+                                        <i class="fas fa-redo mr-2"></i> Clear Filters
+                                    </button>
                                 </div>
                             </div>
                         <% } else { %>
                             <% inspectors.forEach(inspector => { %>
-                                <div class="inspector-card" data-id="<%= inspector._id %>">
-                                    <div class="card-header">
-                                        <% if (inspector.status === 'Verified') { %>
-                                            <span class="profile-badge">
-                                                <i class="fas fa-check-circle me-1"></i>Verified
-                                            </span>
-                                        <% } %>
-                                        
-                                        <div class="text-center">
-                                            <img src="<%= inspector.profileImage || '/images/default-avatar.png' %>" 
-                                                 alt="Profile" class="profile-image">
-                                            <h4 class="mb-1"><%= inspector.title %> <%= inspector.name %></h4>
-                                            <div class="rating-stars">
-                                                <% for(let i = 0; i < 5; i++) { %>
-                                                    <i class="fas fa-star<%= i < inspector.rating ? '' : '-half-alt' %>"></i>
-                                                <% } %>
-                                                <small>(<%= inspector.totalReviews %>)</small>
-                                            </div>
-                                            <span class="badge bg-light text-dark mt-2">
-                                                <%= inspector.type %>
-                                            </span>
-                                            <% if (inspector.companyName && inspector.type === 'Company') { %>
-                                                <p class="mb-0 mt-2">
-                                                    <i class="fas fa-building me-1"></i>
-                                                    <%= inspector.companyName %>
-                                                </p>
-                                            <% } %>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="card-body">
-                                        <!-- Experience & Specialization -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-briefcase"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Experience</div>
-                                                <div class="info-value">
-                                                    <%= inspector.experience %> years • 
-                                                    <span class="text-success fw-bold"><%= inspector.experienceLevel %></span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Specialization -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-tools"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Specialization</div>
-                                                <div class="info-value">
-                                                    <% if (inspector.specialization && inspector.specialization.length > 0) { %>
-                                                        <% inspector.specialization.slice(0, 3).forEach(spec => { %>
-                                                            <span class="specialization-badge"><%= spec %></span>
-                                                        <% }) %>
-                                                        <% if (inspector.specialization.length > 3) { %>
-                                                            <span class="specialization-badge">+<%= inspector.specialization.length - 3 %></span>
+                                <div class="card inspector-card animated-card p-6" data-id="<%= inspector._id %>">
+                                    <div class="flex flex-col md:flex-row gap-6">
+                                        <!-- Left Column: Profile -->
+                                        <div class="md:w-1/3">
+                                            <div class="text-center md:text-left">
+                                                <img src="<%= inspector.profileImage || '/images/default-avatar.png' %>" 
+                                                     alt="Profile" class="profile-image mx-auto md:mx-0 mb-4">
+                                                <div class="flex flex-col items-center md:items-start">
+                                                    <h4 class="font-semibold text-slate-800 text-lg mb-1">
+                                                        <%= inspector.title %> <%= inspector.name %>
+                                                    </h4>
+                                                    <% if (inspector.status === 'Verified') { %>
+                                                        <span class="status-badge status-verified mb-2">
+                                                            <i class="fas fa-check-circle mr-1"></i>Verified
+                                                        </span>
+                                                    <% } %>
+                                                    <div class="rating-stars mb-2">
+                                                        <% for(let i = 0; i < 5; i++) { %>
+                                                            <i class="fas fa-star<%= i < inspector.rating ? '' : '-half-alt' %>"></i>
                                                         <% } %>
-                                                    <% } else { %>
-                                                        <span class="text-muted">Not specified</span>
+                                                        <span class="text-sm text-slate-500 ml-1">(<%= inspector.totalReviews %>)</span>
+                                                    </div>
+                                                    <span class="badge bg-gray-100 text-gray-800 mb-3">
+                                                        <%= inspector.type %>
+                                                    </span>
+                                                    <% if (inspector.companyName && inspector.type === 'Company') { %>
+                                                        <p class="text-sm text-slate-600 mb-2">
+                                                            <i class="fas fa-building mr-1"></i>
+                                                            <%= inspector.companyName %>
+                                                        </p>
                                                     <% } %>
                                                 </div>
                                             </div>
                                         </div>
                                         
-                                        <!-- Location -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-map-marker-alt"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Location</div>
-                                                <div class="info-value">
-                                                    <%= inspector.city %>, <%= inspector.district %>, <%= inspector.state %>
-                                                    <br>
-                                                    <small class="text-muted">Pincode: <%= inspector.pincode %></small>
+                                        <!-- Right Column: Details -->
+                                        <div class="md:w-2/3">
+                                            <!-- Experience & Specialization -->
+                                            <div class="mb-4">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <i class="fas fa-briefcase text-slate-500"></i>
+                                                    <span class="text-sm font-medium text-slate-700">Experience:</span>
+                                                    <span class="text-sm font-semibold text-[var(--propload-secondary)]">
+                                                        <%= inspector.experience %> years
+                                                    </span>
+                                                </div>
+                                                
+                                                <div class="flex items-start gap-2 mb-3">
+                                                    <i class="fas fa-tools text-slate-500 mt-1"></i>
+                                                    <div>
+                                                        <span class="text-sm font-medium text-slate-700 block mb-1">Specialization:</span>
+                                                        <div class="flex flex-wrap gap-1">
+                                                            <% if (inspector.specialization && inspector.specialization.length > 0) { %>
+                                                                <% inspector.specialization.slice(0, 3).forEach(spec => { %>
+                                                                    <span class="specialization-badge"><%= spec %></span>
+                                                                <% }) %>
+                                                                <% if (inspector.specialization.length > 3) { %>
+                                                                    <span class="specialization-badge">+<%= inspector.specialization.length - 3 %></span>
+                                                                <% } %>
+                                                            <% } else { %>
+                                                                <span class="text-sm text-slate-500">Not specified</span>
+                                                            <% } %>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        
-                                        <!-- Contact -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-phone"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Contact</div>
-                                                <div class="info-value">
-                                                    <i class="fas fa-phone-alt me-1"></i> <%= inspector.phone %>
+                                            
+                                            <!-- Contact & Location -->
+                                            <div class="info-grid mb-4">
+                                                <div class="info-item">
+                                                    <span class="info-label">
+                                                        <i class="fas fa-map-marker-alt mr-1"></i>Location
+                                                    </span>
+                                                    <span class="info-value">
+                                                        <%= inspector.city %>, <%= inspector.state %>
+                                                    </span>
+                                                    <span class="text-xs text-slate-500">
+                                                        Pincode: <%= inspector.pincode %>
+                                                    </span>
+                                                </div>
+                                                
+                                                <div class="info-item">
+                                                    <span class="info-label">
+                                                        <i class="fas fa-phone mr-1"></i>Contact
+                                                    </span>
+                                                    <span class="info-value">
+                                                        <%= inspector.phone %>
+                                                    </span>
                                                     <% if (inspector.whatsappNumber) { %>
-                                                        <br>
-                                                        <i class="fab fa-whatsapp me-1 text-success"></i> <%= inspector.whatsappNumber %>
-                                                    <% } %>
-                                                    <br>
-                                                    <i class="fas fa-envelope me-1"></i> <%= inspector.email %>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <!-- Additional Info -->
-                                        <div class="info-row">
-                                            <div class="info-icon">
-                                                <i class="fas fa-info-circle"></i>
-                                            </div>
-                                            <div class="flex-grow-1">
-                                                <div class="info-label">Additional Info</div>
-                                                <div class="info-value">
-                                                    <% if (inspector.qualification) { %>
-                                                        <i class="fas fa-graduation-cap me-1"></i> <%= inspector.qualification %>
-                                                        <br>
-                                                    <% } %>
-                                                    <% if (inspector.projectsCompleted) { %>
-                                                        <i class="fas fa-project-diagram me-1"></i> 
-                                                        <%= inspector.projectsCompleted %> projects completed
-                                                        <br>
-                                                    <% } %>
-                                                    <% if (inspector.licenseNo) { %>
-                                                        <i class="fas fa-id-card me-1"></i> License: <%= inspector.licenseNo %>
+                                                        <span class="text-xs text-green-600">
+                                                            <i class="fab fa-whatsapp mr-1"></i> <%= inspector.whatsappNumber %>
+                                                        </span>
                                                     <% } %>
                                                 </div>
                                             </div>
+                                            
+                                            <!-- Additional Info -->
+                                            <div class="space-y-2 mb-4">
+                                                <% if (inspector.qualification) { %>
+                                                    <div class="flex items-center gap-2">
+                                                        <i class="fas fa-graduation-cap text-slate-500"></i>
+                                                        <span class="text-sm text-slate-700"><%= inspector.qualification %></span>
+                                                    </div>
+                                                <% } %>
+                                                
+                                                <% if (inspector.projectsCompleted) { %>
+                                                    <div class="flex items-center gap-2">
+                                                        <i class="fas fa-project-diagram text-slate-500"></i>
+                                                        <span class="text-sm text-slate-700">
+                                                            <%= inspector.projectsCompleted %> projects completed
+                                                        </span>
+                                                    </div>
+                                                <% } %>
+                                                
+                                                <% if (inspector.licenseNo) { %>
+                                                    <div class="flex items-center gap-2">
+                                                        <i class="fas fa-id-card text-slate-500"></i>
+                                                        <span class="text-sm text-slate-700">License: <%= inspector.licenseNo %></span>
+                                                    </div>
+                                                <% } %>
+                                            </div>
+                                            
+                                            <!-- Action Buttons -->
+                                            <div class="action-buttons">
+                                                <a href="/detail/<%= inspector._id %>" 
+                                                   class="btn-primary px-4 py-2 rounded-md text-sm flex items-center justify-center gap-2 flex-1">
+                                                    <i class="fas fa-eye"></i> View Details
+                                                </a>
+                                                <a href="tel:<%= inspector.phone %>" 
+                                                   class="bg-white border border-[var(--propload-secondary)] text-[var(--propload-secondary)] px-4 py-2 rounded-md text-sm flex items-center justify-center gap-2 flex-1 hover:bg-[var(--propload-secondary)] hover:text-white transition">
+                                                    <i class="fas fa-phone"></i> Contact
+                                                </a>
+                                            </div>
                                         </div>
-                                    </div>
-                                    
-                                    <div class="action-buttons">
-                                        <a href="/detail/<%= inspector._id %>" class="btn-view">
-                                            <i class="fas fa-eye me-1"></i> View Details
-                                        </a>
-                                        <a href="tel:<%= inspector.phone %>" class="btn-contact">
-                                            <i class="fas fa-phone me-1"></i> Contact
-                                        </a>
                                     </div>
                                 </div>
                             <% }); %>
                         <% } %>
                     </div>
                     
-                    <!-- Pagination (Example) -->
+                    <!-- Pagination -->
                     <% if (Array.isArray(inspectors) && inspectors.length > 0) { %>
                         <div class="pagination-container">
                             <a href="?page=1" class="pagination-btn active">1</a>
                             <a href="?page=2" class="pagination-btn">2</a>
                             <a href="?page=3" class="pagination-btn">3</a>
-                            <span class="mx-2">...</span>
-                            <a href="?page=10" class="pagination-btn">10</a>
+                            <a href="?page=4" class="pagination-btn">4</a>
                             <a href="?page=2" class="pagination-btn">
-                                Next <i class="fas fa-arrow-right ms-1"></i>
+                                Next <i class="fas fa-arrow-right ml-1"></i>
                             </a>
                         </div>
                     <% } %>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
+        // Sidebar functionality
+        document.addEventListener("DOMContentLoaded", () => {
+            const sidebar = document.getElementById("sidebar");
+            const openBtn = document.getElementById("openSidebarBtn");
+            const closeBtn = document.getElementById("sidebarCloseBtn");
+            const backdrop = document.getElementById("drawerBackdrop");
+
+            const openSidebar = () => {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.add("show");
+                document.body.classList.add("overflow-hidden");
+                openBtn.classList.add("hidden");
+            };
+
+            const closeSidebar = () => {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.remove("show");
+                document.body.classList.remove("overflow-hidden");
+                openBtn.classList.remove("hidden");
+            };
+
+            // Listeners
+            openBtn?.addEventListener("click", openSidebar);
+            closeBtn?.addEventListener("click", closeSidebar);
+            backdrop?.addEventListener("click", closeSidebar);
+
+            // Responsive reset
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    sidebar.classList.remove("-translate-x-full");
+                    backdrop.classList.remove("show");
+                    document.body.classList.remove("overflow-hidden");
+                    openBtn.classList.remove("hidden");
+                } else {
+                    sidebar.classList.add("-translate-x-full");
+                }
+            });
+
+            // Initialize filters
+            initializeFilters();
+            
+            // Initialize PIN code auto-fill
+            setupPincodeAutoFill();
+        });
+
+        // PIN code auto-fill function
+        function setupPincodeAutoFill() {
+            const pincodeInput = document.querySelector('input[name="pincode"]');
+            if (!pincodeInput) return;
+            
+            pincodeInput.addEventListener("input", async function () {
+                const pin = this.value.trim();
+                
+                // Proceed only if PIN code is 6 digits
+                if (pin.length === 6 && /^\d{6}$/.test(pin)) {
+                    try {
+                        const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+                        const data = await response.json();
+                        
+                        if (data[0].Status === "Success") {
+                            const postOffice = data[0].PostOffice[0];
+                            const stateSelect = document.querySelector('[name="state"]');
+                            const citySelect = document.querySelector('[name="city"]');
+                            const districtSelect = document.querySelector('[name="district"]');
+                            
+                            if (stateSelect) stateSelect.value = postOffice.State;
+                            if (citySelect) citySelect.value = postOffice.District;
+                            if (districtSelect) districtSelect.value = postOffice.District;
+                        } else {
+                            const stateSelect = document.querySelector('[name="state"]');
+                            const citySelect = document.querySelector('[name="city"]');
+                            const districtSelect = document.querySelector('[name="district"]');
+                            
+                            if (stateSelect) stateSelect.value = "";
+                            if (citySelect) citySelect.value = "";
+                            if (districtSelect) districtSelect.value = "";
+                            
+                            // Show error toast
+                            showToast("Invalid PIN code. Please check and try again.", "error");
+                        }
+                    } catch (err) {
+                        console.error("Error fetching location:", err);
+                        showToast("Unable to fetch location. Please try again later.", "error");
+                    }
+                } else {
+                    // Reset fields if PIN is not valid
+                    const stateSelect = document.querySelector('[name="state"]');
+                    const citySelect = document.querySelector('[name="city"]');
+                    const districtSelect = document.querySelector('[name="district"]');
+                    
+                    if (stateSelect) stateSelect.value = "";
+                    if (citySelect) citySelect.value = "";
+                    if (districtSelect) districtSelect.value = "";
+                }
+            });
+        }
+
         // Filter Functions
         function applyFilters() {
             const filters = {};
@@ -976,20 +1199,28 @@
             // Reset all filter inputs
             const typeAll = document.querySelector('input[name="type"][value=""]');
             if (typeAll) typeAll.checked = true;
+            
             const stateEl = document.querySelector('[name="state"]');
             if (stateEl) stateEl.value = '';
+            
             const cityEl = document.querySelector('[name="city"]');
             if (cityEl) cityEl.value = '';
+            
             const districtEl = document.querySelector('[name="district"]');
             if (districtEl) districtEl.value = '';
+            
             const pincodeEl = document.querySelector('[name="pincode"]');
             if (pincodeEl) pincodeEl.value = '';
+            
             const specEl = document.querySelector('[name="specialization"]');
             if (specEl) specEl.value = '';
+            
             const expEl = document.getElementById('experienceRange');
             if (expEl) expEl.value = 0;
+            
             const expVal = document.getElementById('experienceValue');
             if (expVal) expVal.textContent = '0+ years';
+            
             const statusActive = document.getElementById('statusActive');
             const statusVerified = document.getElementById('statusVerified');
             if (statusActive) statusActive.checked = false;
@@ -1031,9 +1262,8 @@
             }
         }
         
-        // Export to PDF function
+        // PDF Export Function
         function exportToPDF() {
-            // Get current filters
             const filters = {};
             
             // Get type filter
@@ -1095,7 +1325,6 @@
             window.location.href = '/list';
         }
         
-        // Initialize filters from URL parameters
         function initializeFilters() {
             const urlParams = new URLSearchParams(window.location.search);
             
@@ -1123,60 +1352,49 @@
             }
         }
         
-        // Load more inspectors (simulated)
-        let loading = false;
-        let page = 1;
-        
-        function loadMoreInspectors() {
-            if (loading) return;
+        // Toast notification function
+        function showToast(message, type = "info") {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg text-white z-50 transition-all duration-300 transform translate-x-full`;
             
-            loading = true;
-            const loadingElement = document.createElement('div');
-            loadingElement.className = 'loading-state';
-            loadingElement.innerHTML = `
-                <div class="spinner"></div>
-                <p>Loading more inspectors...</p>
+            if (type === "success") {
+                toast.style.backgroundColor = "#10b981";
+            } else if (type === "error") {
+                toast.style.backgroundColor = "#ef4444";
+            } else {
+                toast.style.backgroundColor = "var(--propload-secondary)";
+            }
+            
+            toast.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-${type === "success" ? "check-circle" : type === "error" ? "exclamation-circle" : "info-circle"}"></i>
+                    <span>${message}</span>
+                </div>
             `;
             
-            document.getElementById('inspectorsContainer').appendChild(loadingElement);
+            document.body.appendChild(toast);
             
-            // Simulate API call
+            // Animate in
             setTimeout(() => {
-                loadingElement.remove();
-                loading = false;
-                page++;
-                
-                // In a real app, you would fetch more data from the server
-                console.log('Loaded page', page);
-            }, 1500);
+                toast.style.transform = "translateX(0)";
+            }, 10);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.style.transform = "translateX(100%)";
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
         }
         
-        // Initialize when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeFilters();
-            
-            // Apply widths to progress bars that use data-percent (safe approach)
-            document.querySelectorAll('.progress-bar[data-percent]').forEach(el => {
-              const p = el.getAttribute('data-percent') || '0';
-              el.style.width = p + '%';
-            });
-
-            // Infinite scroll
-            window.addEventListener('scroll', function() {
-                if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 100) {
-                    loadMoreInspectors();
+        // Add click handlers for cards
+        document.querySelectorAll('.inspector-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (!e.target.closest('a') && !e.target.closest('button')) {
+                    const id = this.getAttribute('data-id');
+                    if (id) window.location.href = `/detail/${id}`;
                 }
-            });
-            
-            // Add click handlers for cards
-            document.querySelectorAll('.inspector-card').forEach(card => {
-                card.addEventListener('click', function(e) {
-                    // Don't trigger if clicking on action buttons
-                    if (!e.target.closest('.action-buttons')) {
-                        const id = this.getAttribute('data-id');
-                        if (id) window.location.href = `/detail/${id}`;
-                    }
-                });
             });
         });
     </script>

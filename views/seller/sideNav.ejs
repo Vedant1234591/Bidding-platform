@@ -114,15 +114,15 @@
         </li>
 
         <li>
-          <a href="/seller/find-bids"
-            class="menu-item <%= (typeof active !== 'undefined' && active==='find-bids') ? 'active' : '' %>">
-            <i class="fas fa-search"></i><span>Find Bids</span>
-          </a>
-        </li>
-        <li>
           <a href="/seller/my-bids"
             class="menu-item <%= (typeof active !== 'undefined' && active==='my-bids') ? 'active' : '' %>">
             <i class="fas fa-list"></i><span>My Bids</span>
+          </a>
+        </li>
+        <li>
+          <a href="/seller/active-bids"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='my-bids') ? 'active' : '' %>">
+          <i class="fas fa-trophy"></i><span>Active project</span>
           </a>
         </li>
         <li>
@@ -140,13 +140,13 @@
             <li>
           <a href="/list"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
-            <i class="fas fa-chart-line"></i><span>find inspection team</span>
+            <i class="fas fa-exclamation-triangle"></i><span>find inspection team</span>
           </a>
         </li>
           <li>
           <a href="/list1"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
-            <i class="fas fa-chart-line"></i><span>find local builder</span>
+            <i class="fas fa-flag-checkered"></i><span>find local builder</span>
           </a>
         </li>
       </ul>

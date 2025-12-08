@@ -8,33 +8,41 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <style>
+        /* Fix sidebar overlap */
+        body {
+            padding-left: 280px; /* Width of your sidebar */
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding-left: 0;
+            }
+        }
+        
+        /* Ensure sidebar is fixed and doesn't overlap */
+        .sidebar-container {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 280px;
+            z-index: 40;
+            overflow-y: auto;
+        }
+    </style>
 </head>
 
 <body class="bg-gray-50">
-    <%- include('../partials/header', { user: user, currentPage: 'my-bids' , bidCount: bidCount || 0 }) %>
 
+    <!-- Sidebar Container -->
+    <div class="sidebar-container">
+        <%- include('./sideNav') %>
+    </div>
+
+    <!-- Main Content -->
     <div class="max-w-6xl mx-auto px-4 py-8">
         <%- include('../partials/flash-messages') %>
-
-        <!-- Real-time Status Header -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                    <i class="fas fa-sync-alt text-blue-600 mr-2"></i>
-                    <span class="text-sm text-blue-700">Real-time bid status updates active • Multi-round bidding system</span>
-                </div>
-                <div class="flex space-x-2">
-                    <button onclick="location.reload()"
-                        class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 transition duration-300 flex items-center">
-                        <i class="fas fa-sync-alt mr-1"></i>
-                        Refresh Now
-                    </button>
-                    <span class="text-xs text-blue-600" id="last-updated">
-                        Updated just now
-                    </span>
-                </div>
-            </div>
-        </div>
 
         <!-- Bid Status and Actions -->
         <div class="bg-white shadow rounded-lg p-6 mb-6">
@@ -324,13 +332,13 @@
                                     
                                     <div class="flex flex-wrap gap-3 mb-4">
                                         <% if (bid.contract.sellerTemplate && bid.contract.sellerTemplate.url) { %>
-                                            <a href="<%= bid.contract.sellerTemplate.url %>" target="_blank" 
+                                            <a href="/seller/download-contract-template/<%= bid._id %>" target="_blank" 
                                                class="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 inline-flex items-center">
                                                 <i class="fas fa-download mr-2"></i>Download Template
                                             </a>
                                         <% } %>
                                         <% if (bid.contract.customerSignedContract && bid.contract.customerSignedContract.url) { %>
-                                            <a href="<%= bid.contract.customerSignedContract.url %>" target="_blank" 
+                                            <a href="/seller/download-customer-contract/<%= bid._id %>" target="_blank" 
                                                class="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700 inline-flex items-center">
                                                 <i class="fas fa-eye mr-2"></i>View Customer Contract
                                             </a>
@@ -389,13 +397,13 @@
                                     </p>
                                     <div class="flex gap-2 flex-wrap">
                                         <% if (bid.contract.customerSignedContract && bid.contract.customerSignedContract.url) { %>
-                                            <a href="<%= bid.contract.customerSignedContract.url %>" target="_blank" 
+                                            <a href="/seller/download-customer-contract/<%= bid._id %>" target="_blank" 
                                                class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 flex items-center">
                                                 <i class="fas fa-download mr-1"></i>Customer Contract
                                             </a>
                                         <% } %>
                                         <% if (bid.contract.sellerSignedContract && bid.contract.sellerSignedContract.url) { %>
-                                            <a href="<%= bid.contract.sellerSignedContract.url %>" target="_blank"
+                                            <a href="/seller/download-seller-contract/<%= bid._id %>" target="_blank"
                                                class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700 flex items-center">
                                                 <i class="fas fa-download mr-1"></i>Your Contract
                                             </a>
@@ -410,20 +418,15 @@
                                         The contract has been fully executed and approved by admin. You can download your completion certificate.
                                     </p>
                                     <div class="flex gap-2 flex-wrap">
-                                        <% if (bid.contract.finalCertificate && bid.contract.finalCertificate.url) { %>
-                                            <a href="<%= bid.contract.finalCertificate.url %>" target="_blank"
-                                               class="bg-purple-600 text-white px-3 py-1 rounded text-xs hover:bg-purple-700 flex items-center">
-                                                <i class="fas fa-award mr-1"></i>Certificate
-                                            </a>
-                                        <% } %>
+                                       
                                         <% if (bid.contract.customerSignedContract && bid.contract.customerSignedContract.url) { %>
-                                            <a href="<%= bid.contract.customerSignedContract.url %>" target="_blank" 
+                                            <a href="/seller/download-customer-contract/<%= bid._id %>" target="_blank" 
                                                class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700 flex items-center">
                                                 <i class="fas fa-file-contract mr-1"></i>Customer Contract
                                             </a>
                                         <% } %>
                                         <% if (bid.contract.sellerSignedContract && bid.contract.sellerSignedContract.url) { %>
-                                            <a href="<%= bid.contract.sellerSignedContract.url %>" target="_blank"
+                                            <a href="/seller/download-seller-contract/<%= bid._id %>" target="_blank"
                                                class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700 flex items-center">
                                                 <i class="fas fa-file-signature mr-1"></i>Your Contract
                                             </a>
@@ -478,94 +481,63 @@
                 </div>
 
                 <!-- Agreement Responses -->
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-                        <i class="fas fa-file-contract text-indigo-500 mr-2"></i>
-                        Agreement Responses
-                    </h2>
-                    <div class="space-y-4">
-                        <% if (agreements && agreements.clauses) { %>
-                            <% agreements.clauses.forEach(clause => { %>
-                                <% 
-                                let response;
-                                if (bid.agreementResponses && bid.agreementResponses.responses) {
-                                    response = bid.agreementResponses.responses.find(r => 
-                                        r.clauseId && r.clauseId.toString() === clause._id.toString()
-                                    );
-                                }
-                                %>
-                                <div class="border border-gray-200 rounded-lg p-4 <%= clause.required ? 'bg-blue-50 border-blue-200' : '' %>">
-                                    <div class="flex justify-between items-start">
-                                        <div class="flex-1">
-                                            <h3 class="font-semibold text-gray-900 flex items-center">
-                                                <%= clause.clauseNumber %>. <%= clause.title %>
-                                                <% if (clause.required) { %>
-                                                    <span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Required</span>
-                                                <% } %>
-                                            </h3>
-                                            <p class="text-gray-600 mt-1 text-sm">
-                                                <%= clause.description %>
-                                            </p>
-                                        </div>
-                                        <span class="px-3 py-1 rounded-full text-sm font-medium <%= response && response.agreed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %> flex items-center">
-                                            <% if (response && response.agreed) { %>
-                                                <i class="fas fa-check mr-1"></i>
-                                            <% } else { %>
-                                                <i class="fas fa-times mr-1"></i>
-                                            <% } %>
-                                            <%= response && response.agreed ? 'AGREED' : 'DISAGREED' %>
-                                        </span>
-                                    </div>
-                                    <% if (response && !response.agreed && response.remarks) { %>
-                                        <div class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-3">
-                                            <p class="text-sm text-yellow-700">
-                                                <strong>Remarks:</strong>
-                                                <%= response.remarks %>
-                                            </p>
-                                        </div>
-                                    <% } %>
-                                </div>
-                            <% }); %>
-                        <% } else { %>
-                            <div class="text-center py-8 text-gray-500">
-                                <i class="fas fa-file-contract text-4xl mb-2"></i>
-                                <p>No agreement responses available.</p>
-                            </div>
-                        <% } %>
-                    </div>
-                </div>
+              <!-- place where you render Agreement Responses -->
+<div class="bg-white shadow rounded-lg p-6">
+  <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+    <i class="fas fa-file-contract text-indigo-500 mr-2"></i>
+    Agreement Responses
+  </h2>
 
-                <!-- Round 2 Bid History -->
-                <% if (bid.round2Bid) { %>
-                    <div class="bg-white shadow rounded-lg p-6">
-                        <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-                            <i class="fas fa-history text-purple-500 mr-2"></i>
-                            Round 2 Bid History
-                        </h2>
-                        <div class="space-y-4">
-                            <div class="flex justify-between items-center p-4 bg-purple-50 rounded-lg">
-                                <div>
-                                    <p class="font-semibold text-purple-800">Current Round 2 Bid</p>
-                                    <p class="text-sm text-purple-600">
-                                        $<%= bid.round2Bid && bid.round2Bid.amount ? bid.round2Bid.amount.toLocaleString() : '0' %>
-                                    </p>
-                                </div>
-                                <div class="text-right">
-                                    <p class="text-sm text-gray-500">Submitted</p>
-                                    <p class="text-xs text-gray-400">
-                                        <%= bid.round2Bid && bid.round2Bid.submittedAt ? moment(bid.round2Bid.submittedAt).format('MMM D, YYYY h:mm A') : 'Not submitted' %>
-                                    </p>
-                                </div>
-                            </div>
-                            <% if (bid.round2Bid && bid.round2Bid.revisionCount > 0) { %>
-                                <p class="text-sm text-gray-600 text-center">
-                                    <i class="fas fa-sync-alt mr-1"></i>
-                                    Updated <%= bid.round2Bid.revisionCount %> time<%= bid.round2Bid.revisionCount !== 1 ? 's' : '' %> in Round 2
-                                </p>
-                            <% } %>
-                        </div>
-                    </div>
+  <% 
+    const clauses = (agreements && Array.isArray(agreements.clauses)) ? agreements.clauses : [];
+    const responseMapLocal = typeof responseMap !== 'undefined' ? responseMap : {};
+  %>
+
+  <div class="space-y-4">
+    <% if (clauses.length > 0) { %>
+      <% clauses.forEach(function(clause) { 
+           const resp = responseMapLocal[String(clause._id)] || null;
+      %>
+        <div class="border border-gray-200 rounded-lg p-4 <%= clause.required ? 'bg-blue-50 border-blue-200' : '' %>">
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <h3 class="font-semibold text-gray-900 flex items-center">
+                <%= clause.clauseNumber %>. <%= clause.title %>
+                <% if (clause.required) { %>
+                  <span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Required</span>
                 <% } %>
+              </h3>
+              <p class="text-gray-600 mt-1 text-sm"><%= clause.description %></p>
+            </div>
+
+            <span class="px-3 py-1 rounded-full text-sm font-medium <%= resp && resp.agreed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %> flex items-center">
+              <% if (resp && resp.agreed) { %>
+                <i class="fas fa-check mr-1"></i>
+                AGREED
+              <% } else { %>
+                <i class="fas fa-times mr-1"></i>
+                DISAGREED
+              <% } %>
+            </span>
+          </div>
+
+          <% if (resp && !resp.agreed && resp.remarks) { %>
+            <div class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-3">
+              <p class="text-sm text-yellow-700"><strong>Remarks:</strong> <%= resp.remarks %></p>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+    <% } else { %>
+      <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-file-contract text-4xl mb-2"></i>
+        <p>No agreement responses available.</p>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+             
             </div>
 
             <!-- Right Column - Project & Process Information -->
@@ -719,36 +691,7 @@
                     </div>
                 </div>
 
-                <!-- Current Status Timeline -->
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Current Status</h3>
-                    <div class="space-y-3 text-sm">
-                        <% const statusSteps = [ 
-                            { status: 'submitted', label: 'Round 1 Submitted', icon: 'paper-plane', color: 'blue' }, 
-                            { status: 'selected-round1', label: 'Top 3 Selected', icon: 'trophy', color: 'orange' }, 
-                            { status: 'defected', label: 'Defected - Resubmit', icon: 'exclamation-triangle', color: 'red' }, 
-                            { status: 'waiting', label: 'Waiting Queue', icon: 'clock', color: 'blue' }, 
-                            { status: 'selected-round2', label: 'Round 2 Selected', icon: 'flag-checkered', color: 'purple' }, 
-                            { status: 'won', label: 'Project Won', icon: 'crown', color: 'green' }, 
-                            { status: 'lost', label: 'Not Selected', icon: 'times-circle', color: 'red' } 
-                        ]; %>
-
-                        <% statusSteps.forEach(step => { %>
-                            <div class="flex items-center <%= step.status === bid.status ? 'font-bold' : 'opacity-50' %>">
-                                <div class="w-6 h-6 rounded-full 
-                                    <%= step.status === bid.status ? 
-                                        `bg-${step.color}-500 text-white` : 
-                                        'bg-gray-200 text-gray-400' %> 
-                                    flex items-center justify-center mr-3 text-xs">
-                                    <i class="fas fa-<%= step.icon %>"></i>
-                                </div>
-                                <span class="<%= step.status === bid.status ? `text-${step.color}-600` : 'text-gray-500' %>">
-                                    <%= step.label %>
-                                </span>
-                            </div>
-                        <% }); %>
-                    </div>
-                </div>
+               
             </div>
         </div>
     </div>
@@ -889,6 +832,6 @@
         });
     </script>
 
-    <%- include('../partials/footer') %>
+   
 </body>
 </html>

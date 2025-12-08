@@ -8,11 +8,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50">
-    <%- include('../partials/header', { 
-        user: user, 
-        currentPage: 'my-bids',
-        bidCount: bidCount || 0
-    }) %>
+
 
     <div class="max-w-4xl mx-auto px-4 py-8">
         <%- include('../partials/flash-messages') %>
@@ -501,6 +497,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-    <%- include('../partials/footer') %>
 </body>
 </html>

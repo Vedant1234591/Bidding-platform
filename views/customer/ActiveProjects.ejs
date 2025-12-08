@@ -6,9 +6,14 @@
   <title>Active Projects - Propload</title>
 
   <!-- Tailwind & FontAwesome -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    rel="stylesheet"
+  />
 
   <style>
     :root {
@@ -16,208 +21,474 @@
       --propload-secondary: #2f6c7b;
       --surface: #ffffff;
       --muted: #6b7280;
-      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+      --card-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
     }
 
     body {
-      background-color: #f8fafc;
-      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #fefce8 0, #f8fafc 35%, #e5f3f7 100%);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #111827;
+    }
+
+    .page-wrapper {
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-left: 1.25rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .page-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .page-title h1 {
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .page-title span {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .page-actions a {
+      border-radius: 9999px;
+      border: 1px solid rgba(47, 108, 123, 0.2);
+      padding: 0.45rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--propload-secondary);
+      background: rgba(233, 226, 179, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .page-actions a:hover {
+      background: var(--propload-secondary);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(47, 108, 123, 0.25);
+      transform: translateY(-1px);
     }
 
     .project-card {
       background: var(--surface);
       border-radius: 1rem;
       box-shadow: var(--card-shadow);
-      transition: all 0.3s ease;
-      border: 1px solid #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .project-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(233, 226, 179, 0.22), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
     }
 
     .project-card:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 18px 35px rgba(15, 23, 42, 0.18);
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+
+    .project-card:hover::before {
+      opacity: 1;
     }
 
     .status-badge {
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      padding: 0.3rem 0.75rem;
+      padding: 0.25rem 0.75rem;
       border-radius: 9999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
     }
 
     .btn-primary {
       background: var(--propload-secondary);
       color: white;
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      transition: background 0.3s ease;
+      padding: 0.55rem 1.05rem;
+      border-radius: 0.6rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+      transition: all 0.2s ease;
     }
 
     .btn-primary:hover {
       background: #244f5b;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25);
     }
 
     .btn-outline {
+      border-radius: 0.6rem;
       border: 1px solid var(--propload-secondary);
+      padding: 0.5rem 1.05rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
       color: var(--propload-secondary);
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
+      background: white;
+      transition: all 0.2s ease;
     }
 
-    .info-icon {
-      color: rgb(215, 64, 41);
-      cursor: pointer;
+    .btn-outline:hover {
+      background: var(--propload-secondary);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(47, 108, 123, 0.28);
+    }
+
+    .project-code-pill {
+      border-radius: 9999px;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 0.4rem 0.9rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #1d4ed8;
+      background: rgba(219, 234, 254, 0.7);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .project-code-pill i {
+      font-size: 0.8rem;
+    }
+
+    /* Countdown card */
+    .countdown-card {
+      background: #f9fafb;
+      border-radius: 0.9rem;
+      border: 1px dashed rgba(47, 108, 123, 0.25);
+      padding: 0.85rem 1rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.15rem;
+    }
+
+    .countdown-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+    }
+
+    .countdown-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--propload-secondary);
+    }
+
+    .countdown-sub {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    .time-over {
+      color: #dc2626;
+    }
+
+    .empty-state {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 1rem;
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      padding: 3rem 1.5rem;
     }
   </style>
 </head>
 
 <body>
+  <!-- SIDENAV -->
   <%- include('./sideNav') %>
 
   <div class="ml-0 md:ml-64 transition-all duration-300">
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="page-wrapper">
 
-      <!-- Header -->
-      <div class="flex justify-between items-center ml-5 mb-8">
-        <div class="flex items-center space-x-2">
-          <a href="/customer/dashboard" class="text-[var(--propload-secondary)] hover:text-gray-800">
+      <!-- HEADER -->
+      <div class="page-header">
+        <div class="page-title">
+          <a href="/customer/dashboard" class="text-[var(--propload-secondary)] hover:text-gray-900">
             <i class="fas fa-arrow-left text-xl"></i>
           </a>
-          <h1 class="text-3xl font-bold text-gray-500">Active Projects</h1>
+          <div>
+            <h1>Active Projects</h1>
+            <span>Projects with active or completed contracts</span>
+          </div>
         </div>
-        <div class="flex gap-3">
-          <a href="/customer/update-statuses"
-            class="btn-outline hover:bg-[var(--propload-secondary)] hover:text-white transition duration-300 flex items-center gap-2">
-            <i class="fas fa-sync-alt"></i> Update Statuses
-          </a>
-        </div>
+
+       
       </div>
 
       <%- include('../partials/flash-messages') %>
 
-      
       <% if (projects.length > 0) { %>
         <div class="space-y-6">
           <% projects.forEach(project => { %>
-            <div class="project-card ml-5 p-8">
+            <div class="project-card ml-5 p-6 md:p-8">
 
-              <!-- Title and Status -->
-              <div class="flex justify-between items-start mb-4 flex-wrap gap-2">
+              <!-- TOP: TITLE + CODE + STATUS -->
+              <div class="flex justify-between items-start gap-4 flex-wrap mb-5">
                 <div>
-                  <h2 class="uppercase text-2xl font-semibold text-gray-900">
+                  <h2 class="uppercase text-xl md:text-2xl font-semibold text-gray-900 tracking-wide">
                     <%= project.title || 'Untitled Project' %>
                   </h2>
-                  <p class="text-sm text-gray-500">
-                    <i class="fas fa-map-marker-alt mr-1 text-[var(--propload-secondary)]"></i>
-                    <%= project.location && project.location.city
-                        ? `${project.location.city}, ${project.location.state || ''}`
-                        : 'Location not set' %>
+                  <p class="text-xs md:text-sm text-gray-500 mt-1 flex items-center gap-1.5">
+                    <i class="fas fa-map-marker-alt text-[var(--propload-secondary)]"></i>
+                    <span>
+                      <%= project.location && project.location.city
+                          ? `${project.location.city}, ${project.location.state || ''}`
+                          : 'Location not set' %>
+                    </span>
                   </p>
                 </div>
-                
 
-                <a href="/customer/contract-status/<%= project._id %>" 
-   class="border border-blue-200 font-semibold rounded p-2 text-center inline-block 
-          transition-all duration-300 hover:text-white hover:bg-blue-500 ">
-  <h2 class="text-sm uppercase text-gray-600 hover:text-white">
-    PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id.toString() %>
-  </h2>
-</a>
-
-
-                <div class="flex items-center gap-2">
-                  <span class="status-badge bg-green-100 text-green-700">
-                    ACTIVE
-                  </span>
-
-                  <% if ( project.contract.status === 'completed') { %>
-                    <span class="status-badge bg-blue-100 text-blue-700">
-                      CONTRACT COMPLETED
+                <div class="flex flex-col items-end gap-2">
+                  <a
+                    href="/customer/contract-status/<%= project._id %>"
+                    class="project-code-pill"
+                  >
+                    <i class="fas fa-hashtag"></i>
+                    <span>
+                      PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id.toString() %>
                     </span>
-                  <% } %>
+                  </a>
+
+                  <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <span class="status-badge bg-green-100 text-green-700 border border-green-200">
+                      Active
+                    </span>
+
+                    <% if (project.contract && project.contract.status === 'completed') { %>
+                      <span class="status-badge bg-blue-100 text-blue-700 border border-blue-200">
+                        Contract Completed
+                      </span>
+                    <% } %>
+                  </div>
                 </div>
               </div>
 
-              <!-- Image -->
+              <!-- IMAGE -->
               <% if (project.featuredImage && project.featuredImage.url) { %>
-                <img src="<%= project.featuredImage.url %>" alt="Project image"
-                  class="w-full h-56 object-cover rounded-lg mb-4"
-                  onerror="this.style.display='none'">
+                <div class="mb-5 overflow-hidden rounded-xl border border-gray-200/70">
+                  <img
+                    src="<%= project.featuredImage.url %>"
+                    alt="Project image"
+                    class="w-full h-56 md:h-64 object-cover transform hover:scale-[1.01] transition duration-500"
+                    onerror="this.style.display='none'"
+                  />
+                </div>
               <% } %>
 
-              <!-- Description -->
-              <p class="text-gray-700 mb-4 leading-relaxed">
+              <!-- DESCRIPTION -->
+              <p class="text-gray-700 mb-5 leading-relaxed text-sm md:text-[0.95rem]">
                 <%= project.description || 'No description provided.' %>
               </p>
 
-              <!-- Meta Info -->
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm text-gray-600 mb-4">
-                <div><i class="fas fa-tag mr-2 text-[var(--propload-secondary)]"></i>
-                  <%= project.category ? project.category.replace('-', ' ') : 'General' %>
+              <!-- META + COUNTDOWN GRID -->
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm text-gray-600 mb-5 items-stretch">
+                <!-- Category -->
+                <div class="flex items-center gap-2">
+                  <i class="fas fa-tag text-[var(--propload-secondary)]"></i>
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide">Category</p>
+                    <p class="font-medium">
+                      <%= project.category ? project.category.replace('-', ' ') : 'General' %>
+                    </p>
+                  </div>
                 </div>
-                <div><i class="fas fa-calendar mr-2 text-green-600"></i>
-                  Starts: <%= project.timeline?.startDate ? moment(project.timeline.startDate).format('MMM D, YYYY') : 'Not set' %>
+
+                <!-- Start Date -->
+                <div class="flex items-center gap-2">
+                  <i class="fas fa-calendar text-green-600"></i>
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide">Start Date</p>
+                    <p class="font-medium">
+                      <%= project.timeline?.startDate
+                            ? moment(project.timeline.startDate).format('MMM D, YYYY')
+                            : 'Not set' %>
+                    </p>
+                  </div>
                 </div>
-                <div><i class="fas fa-dollar-sign mr-2 text-yellow-600"></i>
-                  Estimated Cost: $<%= project.bidSettings?.startingBid || 0 %>
+
+                <!-- COUNTDOWN -->
+                <div class="md:col-span-2">
+                  <div id="timer-container-<%= project._id %>" class="countdown-card">
+                    <p class="countdown-label">Project Countdown</p>
+                    <p class="countdown-value" id="timer-value-<%= project._id %>">
+                      Loading…
+                    </p>
+                    <p class="countdown-sub">
+                      Duration:
+                      <% if (project.timeline && project.timeline.duration) { %>
+                        <%= project.timeline.duration %> days
+                      <% } else if (project.timeline && project.timeline.startDate && project.timeline.endDate) { %>
+                        <%= Math.ceil((project.timeline.endDate - project.timeline.startDate) / (1000 * 60 * 60 * 24)) %> days
+                      <% } else { %>
+                        Not set
+                      <% } %>
+                    </p>
+                  </div>
+
+                  <!-- Hidden raw dates for JS -->
+                  <span id="start-<%= project._id %>" class="hidden">
+                    <%= project.timeline && project.timeline.startDate ? project.timeline.startDate : '' %>
+                  </span>
+                  <span id="end-<%= project._id %>" class="hidden">
+                    <%= project.timeline && project.timeline.endDate ? project.timeline.endDate : '' %>
+                  </span>
                 </div>
-                <div><i class="fas fa-gavel mr-2 text-purple-600"></i>
-                  <%= project.bids?.length || 0 %> Bids
+
+                <!-- Estimated Cost -->
+                <div class="flex items-center gap-2">
+                  <i class="fas fa-dollar-sign text-yellow-600"></i>
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide">Estimated Cost</p>
+                    <p class="font-medium">
+                      $<%= project.bidSettings?.startingBid || 0 %>
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Bids -->
+                <div class="flex items-center gap-2">
+                  <i class="fas fa-gavel text-purple-600"></i>
+                  <div>
+                    <p class="text-xs text-gray-400 uppercase tracking-wide">Total Bids</p>
+                    <p class="font-medium">
+                      <%= project.bids?.length || 0 %> Bids
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <!-- Buttons -->
-              <div class="flex flex-wrap gap-3">
-                <a href="/customer/project/<%= project._id %>"
-                  class="btn-primary flex items-center gap-2">
-                  <i class="fas fa-eye"></i> View Details
+              <!-- ACTION BUTTONS -->
+              <div class="flex flex-wrap gap-3 mb-4">
+                <a
+                  href="/customer/project/<%= project._id %>"
+                  class="btn-primary"
+                >
+                  <i class="fas fa-eye"></i>
+                  View Details
                 </a>
 
                 <% if (project.contract && project.contract.status === 'completed') { %>
-                  <a href="/customer/contract-status/<%= project._id %>"
-                    class="btn-outline flex items-center gap-2 bg-blue-600 text-white border-blue-600 hover:bg-blue-700">
-                    <i class="fas fa-file-contract"></i> View Contract
+                  <a
+                    href="/customer/contract-status/<%= project._id %>"
+                    class="btn-outline"
+                  >
+                    <i class="fas fa-file-contract"></i>
+                    View Contract
                   </a>
                 <% } %>
               </div>
 
-              <!-- Contract Info -->
+              <!-- CONTRACT INFO -->
               <% if (project.contract) { %>
-                <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
-                  <i class="fas fa-file-contract text-blue-700 mr-2"></i>
-                  Contract Status:
-                  <span class="font-medium text-blue-800">
+                <div class="mt-1 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm flex items-center gap-2">
+                  <i class="fas fa-file-contract text-blue-700"></i>
+                  <span>Contract Status:</span>
+                  <span class="font-semibold text-blue-800">
                     <%= project.contract.status.replace('-', ' ') %>
                   </span>
                 </div>
               <% } %>
-
             </div>
           <% }) %>
         </div>
 
       <% } else { %>
-        <div class="text-center py-16 bg-white rounded-lg shadow ml-3">
+        <div class="ml-3 empty-state text-center">
           <i class="fas fa-inbox text-gray-300 text-6xl mb-4"></i>
-          <h3 class="text-lg font-medium text-gray-900 mb-2">No Active Projects</h3>
-          <p class="text-gray-500 mb-6">Currently, there are no projects with completed contracts.</p>
+          <h3 class="text-lg font-semibold text-gray-900 mb-1">No Active Projects</h3>
+          <p class="text-gray-500 mb-6 text-sm">
+            Currently, there are no projects with active or completed contracts.
+          </p>
           <a href="/customer/my-projects" class="btn-primary">
-            <i class="fas fa-arrow-left mr-2"></i> Back to My Projects
+            <i class="fas fa-arrow-left mr-1"></i>
+            Back to My Projects
           </a>
         </div>
       <% } %>
-
     </div>
   </div>
 
+  <!-- COUNTDOWN SCRIPT -->
   <script>
-    // Optional auto-refresh if needed
-    setInterval(() => {
-      const activeProjects = document.querySelectorAll('.project-card');
-      if (activeProjects.length > 0) {
-        console.log('Refreshing active projects list...');
-        location.reload();
+    function startCountdown(projectId) {
+      const startEl = document.getElementById('start-' + projectId);
+      const endEl = document.getElementById('end-' + projectId);
+      const valueEl = document.getElementById('timer-value-' + projectId);
+      const container = document.getElementById('timer-container-' + projectId);
+
+      if (!startEl || !endEl || !valueEl || !container) return;
+
+      const endRaw = endEl.innerText.trim();
+      if (!endRaw) {
+        valueEl.textContent = 'Not set';
+        container.classList.add('time-over');
+        return;
       }
-    }, 60000);
+
+      const endDate = new Date(endRaw);
+
+      function update() {
+        const now = new Date().getTime();
+        const remaining = endDate - now;
+
+        if (remaining <= 0) {
+          valueEl.textContent = 'Time Over';
+          valueEl.classList.add('time-over');
+          clearInterval(interval);
+          return;
+        }
+
+        const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+        valueEl.textContent = `${days}d : ${hours}h : ${minutes}m : ${seconds}s`;
+      }
+
+      update();
+      const interval = setInterval(update, 1000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      <% projects.forEach(project => { %>
+        startCountdown('<%= project._id %>');
+      <% }) %>
+    });
   </script>
 </body>
 </html>

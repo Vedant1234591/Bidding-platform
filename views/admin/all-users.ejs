@@ -2,255 +2,423 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All Users - Admin - Propload</title>
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
   <style>
+     .bg-propload-secondary { background-color: #2f6c7b; }
+
+      .text-propload-secondary {
+      color: #2f6c7b;
+    }
     :root {
       --propload-secondary: #2f6c7b;
-      --card-shadow: 0 8px 20px rgba(47,76,86,0.06);
+      --propload-primary: #e9e2b3;
     }
 
-    body { background: #f9fafb; }
+    body {
+      background: #f9fafb;
+    }
 
     .content-area {
       margin-left: 280px;
       transition: margin-left .25s ease;
     }
 
-    @media(max-width:1024px){
-      .content-area { margin-left:0; }
+    @media (max-width: 1024px) {
+      .content-area {
+        margin-left: 0;
+      }
     }
 
     .card {
       background: white;
       border-radius: 10px;
-      border: 1px solid rgba(0,0,0,0.04);
-      box-shadow: var(--card-shadow);
-      transition: .2s ease;
-    }
-    .card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px rgba(47,76,86,0.08);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
     }
   </style>
 </head>
 
-<body class="text-slate-900">
+<body>
 
-  <!-- Sidebar -->
-  <%- include('./sideNav') %>
+  <!-- Admin Sidebar -->
+  <%- include('../admin/sideNav', { active: 'users' }) %>
 
   <main class="content-area min-h-screen px-6 py-8">
     <div class="max-w-7xl mx-auto">
 
-      <!-- Header -->
-     <div class="mb-8 p-5 bg-white border border-gray-100 rounded-xl shadow-sm">
-  <h1 class="text-2xl font-bold text-slate-800">
-    All Users
-  </h1>
-
-  <p class="text-slate-500 mt-1 text-sm">
-    Manage users & permissions
-  </p>
-
-  <div class="mt-3 w-16 h-1 rounded-full bg-[var(--propload-secondary)]"></div>
-</div>
-
-
       <!-- Flash Messages -->
       <%- include('../partials/flash-messages1') %>
 
-      <!-- Users Table Card -->
-      <div class="card p-0 overflow-hidden">
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-500 flex items-center gap-2">
+            <i class="fas fa-users-cog text-propload-secondary"></i>
+            <span>All Users</span>
+          </h1>
+          <p class="text-slate-500 mt-1">Manage system users, roles and verification.</p>
+        </div>
+      </div>
 
-        <div class="px-6 py-4 border-b border-gray-100">
-          <h2 class="text-lg font-semibold text-slate-800">Users List</h2>
+            <!-- FILTER BAR -->
+      <div class="card p-6 mb-8">
+        <form action="/admin/all-users" method="GET" class="grid md:grid-cols-4 gap-4 text-sm">
+
+          <!-- Search -->
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">Search</label>
+            <input
+              type="text"
+              name="search"
+              value="<%= search || '' %>"
+              placeholder="Name / Email / Company"
+              class="w-full px-3 py-2  border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-bg-propload-secondary"
+            >
+          </div>
+
+          <!-- Role -->
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">Role</label>
+            <select
+              name="role"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--propload-secondary)]"
+            >
+              <option value="">All</option>
+              <option value="customer" <%= role === 'customer' ? 'selected' : '' %>>Customer</option>
+              <option value="seller" <%= role === 'seller' ? 'selected' : '' %>>Seller</option>
+              <option value="admin" <%= role === 'admin' ? 'selected' : '' %>>Admin</option>
+            </select>
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">Status</label>
+            <select
+              name="status"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--propload-secondary)]"
+            >
+              <option value="">All</option>
+              <option value="active" <%= status === 'active' ? 'selected' : '' %>>Active</option>
+              <option value="inactive" <%= status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+            </select>
+          </div>
+
+          <!-- Verification (for sellers + normal users) -->
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">Verification</label>
+            <select
+              name="verification"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--propload-secondary)]"
+            >
+              <option value="">All</option>
+              <option value="verified" <%= verification === 'verified' ? 'selected' : '' %>>Verified</option>
+              <option value="unverified" <%= verification === 'unverified' ? 'selected' : '' %>>Unverified</option>
+            </select>
+          </div>
+
+          <!-- Buttons row -->
+          <div class="md:col-span-2 flex items-end gap-3 mt-2">
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-md text-white text-sm font-medium hover:opacity-90 transition bg-propload-secondary"
+            >
+              <i class="fas fa-filter mr-2"></i>Apply Filters
+            </button>
+
+            <a
+              href="/admin/all-users"
+              class="px-5 py-2 rounded-md bg-gray-200 text-gray-700 text-sm font-medium"
+            >
+              Reset
+            </a>
+          </div>
+
+        </form>
+      </div>
+
+
+      <!-- STATS BAR -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-blue-100 text-blue-600 rounded-lg">
+            <i class="fas fa-users text-xl"></i>
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-slate-500">Total Users</p>
+            <p class="text-2xl font-bold">
+              <%= (users?.length || 0) + (sellers?.length || 0) %>
+            </p>
+          </div>
         </div>
 
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-green-100 text-green-600 rounded-lg">
+            <i class="fas fa-briefcase text-xl"></i>
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-slate-500">Sellers</p>
+            <p class="text-2xl font-bold"><%= sellers?.length || 0 %></p>
+          </div>
+        </div>
+
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-purple-100 text-purple-600 rounded-lg">
+            <i class="fas fa-user-shield text-xl"></i>
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-slate-500">Admins</p>
+            <p class="text-2xl font-bold">
+              <%= users.filter(u => u.role === 'admin').length + sellers.filter(s => s.userId.role === 'admin').length %>
+            </p>
+          </div>
+        </div>
+
+        <div class="card p-4 flex items-center">
+          <div class="p-3 bg-red-100 text-red-600 rounded-lg">
+            <i class="fas fa-user-slash text-xl"></i>
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-slate-500">Inactive Accounts</p>
+            <p class="text-2xl font-bold">
+              <%= users.filter(u => !u.isActive).length + sellers.filter(s => !s.userId.isActive).length %>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS TABLE -->
+      <div class="card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">User</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Role</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Joined</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Last Login</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Verification</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Login</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verification</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
 
             <tbody class="bg-white divide-y divide-gray-200">
 
-              <!-- SELLERS -->
+              <!-- SELLERS BLOCK -->
               <% sellers.forEach(user => { %>
-              <tr class="hover:bg-gray-50 transition">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center">
-                    <div class="h-10 w-10 bg-[var(--propload-secondary)] bg-opacity-10 text-[var(--propload-secondary)] rounded-full flex items-center justify-center font-semibold">
-                      <%= user.userId.name.charAt(0).toUpperCase() %>
+                <tr class="hover:bg-gray-50">
+                  <!-- User info -->
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="flex items-center">
+                      <div class="flex-shrink-0 h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                        <span class="text-indigo-800 font-medium">
+                          <%= user.userId.name.charAt(0).toUpperCase() %>
+                        </span>
+                      </div>
+                      <div class="ml-4">
+                        <div class="text-sm font-medium text-gray-900">
+                          <a href="/admin/users/<%= user.userId._id %>"
+                             style="color: var(--propload-secondary);"
+                             class="hover:underline">
+                            <%= user.userId.name %>
+                          </a>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                          <%= user.userId.email %>
+                        </div>
+                        <% if (user.userId.companyName) { %>
+                          <div class="text-xs text-gray-400">
+                            <%= user.userId.companyName %>
+                          </div>
+                        <% } %>
+                      </div>
                     </div>
+                  </td>
 
-                    <div class="ml-4">
-                      <a href="/admin/users/<%= user.userId._id %>" class="text-[var(--propload-secondary)] font-medium hover:underline">
-                        <%= user.userId.name %>
-                      </a>
-                      <p class="text-sm text-slate-500"><%= user.userId.email %></p>
-                      <% if (user.userId.companyName) { %>
-                        <p class="text-sm text-slate-400"><%= user.userId.companyName %></p>
-                      <% } %>
-                    </div>
-                  </div>
-                </td>
+                  <!-- Role -->
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span
+                      class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                        <%= user.userId.role === 'customer' ? 'bg-blue-100 text-blue-800' : '' %>
+                        <%= user.userId.role === 'seller' ? 'bg-green-100 text-green-800' : '' %>
+                        <%= user.userId.role === 'admin' ? 'bg-purple-100 text-purple-800' : '' %>">
+                      <%= user.userId.role.toUpperCase() %>
+                    </span>
+                  </td>
 
-                <!-- ROLE -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full
-                  <%= user.userId.role==='customer'?'bg-blue-100 text-blue-700':'' %>
-                  <%= user.userId.role==='seller'?'bg-green-100 text-green-700':'' %>
-                  <%= user.userId.role==='admin'?'bg-purple-100 text-purple-700':'' %>">
-                    <%= user.userId.role.toUpperCase() %>
-                  </span>
-                </td>
+                  <!-- Active/Inactive -->
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span
+                      class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                        <%= user.userId.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                      <%= user.userId.isActive ? 'ACTIVE' : 'INACTIVE' %>
+                    </span>
+                  </td>
 
-                <!-- ACTIVE STATUS -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full 
-                    <%= user.userId.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' %>">
-                    <%= user.userId.isActive ? 'ACTIVE' : 'INACTIVE' %>
-                  </span>
-                </td>
+                  <!-- Joined -->
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <%= new Date(user.userId.createdAt).toLocaleDateString() %>
+                  </td>
 
-                <!-- JOINED -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= new Date(user.userId.createdAt).toLocaleDateString() %>
-                </td>
+                  <!-- Last login -->
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <%= user.userId.lastLogin ? new Date(user.userId.lastLogin).toLocaleDateString() : 'Never' %>
+                  </td>
 
-                <!-- LAST LOGIN -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= user.userId.lastLogin ? new Date(user.userId.lastLogin).toLocaleDateString() : 'Never' %>
-                </td>
+                  <!-- Admin verification -->
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <form action="/admin/users/<%= user._id %>/verify-seller" method="POST" class="inline">
+                      <button
+                        type="submit"
+                        class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--propload-secondary)] focus:ring-offset-1
+                          <%= user.adminVerified ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>"
+                        title="<%= user.adminVerified ? 'Admin verified — click to revoke' : 'Not verified — click to verify' %>">
+                        <%= user.adminVerified ? 'VERIFIED' : 'UNVERIFIED' %>
+                      </button>
+                    </form>
+                  </td>
 
-                <!-- VERIFICATION -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <form method="POST" action="/admin/users/<%= user._id %>/verify-seller">
-                    <button class="px-3 py-1 text-xs font-semibold rounded-full
-                      <%= user.adminVerified ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' %>">
-                      <%= user.adminVerified ? 'VERIFIED' : 'UNVERIFIED' %>
-                    </button>
-                  </form>
-                </td>
+                  <!-- Actions -->
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-3">
+                    <a href="/admin/users/<%= user.userId._id %>"
+                       style="color: var(--propload-secondary);"
+                       class="inline-flex items-center text-xs font-medium hover:underline">
+                      <i class="fas fa-eye mr-1 text-xs"></i>
+                      View
+                    </a>
 
-                <!-- ACTIONS -->
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <a href="/admin/users/<%= user.userId._id %>" class="text-[var(--propload-secondary)] hover:underline mr-4">
-                    <i class="fas fa-eye"></i> View
-                  </a>
-
-                  <form method="POST" action="/admin/users/<%= user.userId._id %>/toggle-status" class="inline">
-                    <button class="text-red-600 hover:text-red-800">
-                      <i class="fas <%= user.userId.isActive ? 'fa-user-slash' : 'fa-user-check' %>"></i>
-                      <%= user.userId.isActive ? 'Deactivate' : 'Activate' %>
-                    </button>
-                  </form>
-                </td>
-              </tr>
+                    <form action="/admin/users/<%= user.userId._id %>/toggle-status"
+                          method="POST"
+                          class="inline">
+                      <button type="submit"
+                              class="inline-flex items-center text-xs
+                                <%= user.userId.isActive ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900' %>">
+                        <i class="fas <%= user.userId.isActive ? 'fa-user-slash' : 'fa-user-check' %> mr-1"></i>
+                        <%= user.userId.isActive ? 'Deactivate' : 'Activate' %>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
               <% }) %>
 
-              <!-- NORMAL USERS -->
-              <% users.forEach(user => { if(user.role !== "seller"){ %>
-              <tr class="hover:bg-gray-50 transition">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center">
-                    <div class="h-10 w-10 bg-[var(--propload-secondary)] bg-opacity-10 text-[var(--propload-secondary)] rounded-full flex items-center justify-center font-semibold">
-                      <%= user.name.charAt(0).toUpperCase() %>
-                    </div>
+              <!-- NON-SELLER USERS BLOCK -->
+              <% users.forEach(user => { %>
+                <% if (user.role !== 'seller') { %>
+                  <tr class="hover:bg-gray-50">
+                    <!-- User info -->
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                          <span class="text-indigo-800 font-medium">
+                            <%= user.name.charAt(0).toUpperCase() %>
+                          </span>
+                        </div>
+                        <div class="ml-4">
+                          <div class="text-sm font-medium text-gray-900">
+                            <a href="/admin/users/<%= user._id %>"
+                               style="color: var(--propload-secondary);"
+                               class="hover:underline">
+                              <%= user.name %>
+                            </a>
+                          </div>
+                          <div class="text-sm text-gray-500">
+                            <%= user.email %>
+                          </div>
+                          <% if (user.companyName) { %>
+                            <div class="text-xs text-gray-400">
+                              <%= user.companyName %>
+                            </div>
+                          <% } %>
+                        </div>
+                      </div>
+                    </td>
 
-                    <div class="ml-4">
-                      <a href="/admin/users/<%= user._id %>" class="text-[var(--propload-secondary)] font-medium hover:underline">
-                        <%= user.name %>
+                    <!-- Role -->
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                          <%= user.role === 'customer' ? 'bg-blue-100 text-blue-800' : '' %>
+                          <%= user.role === 'seller' ? 'bg-green-100 text-green-800' : '' %>
+                          <%= user.role === 'admin' ? 'bg-purple-100 text-purple-800' : '' %>">
+                        <%= user.role.toUpperCase() %>
+                      </span>
+                    </td>
+
+                    <!-- Active/Inactive -->
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                          <%= user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                        <%= user.isActive ? 'ACTIVE' : 'INACTIVE' %>
+                      </span>
+                    </td>
+
+                    <!-- Joined -->
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <%= new Date(user.createdAt).toLocaleDateString() %>
+                    </td>
+
+                    <!-- Last login -->
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <%= user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never' %>
+                    </td>
+
+                    <!-- Verification -->
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                          <%= user.isVerified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+                        <%= user.isVerified ? 'VERIFIED' : 'PENDING' %>
+                      </span>
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-3">
+                      <a href="/admin/users/<%= user._id %>"
+                         style="color: var(--propload-secondary);"
+                         class="inline-flex items-center text-xs font-medium hover:underline">
+                        <i class="fas fa-eye mr-1 text-xs"></i>
+                        View
                       </a>
-                      <p class="text-sm text-slate-500"><%= user.email %></p>
-                      <% if (user.companyName) { %>
-                        <p class="text-sm text-slate-400"><%= user.companyName %></p>
-                      <% } %>
-                    </div>
-                  </div>
-                </td>
 
-                <!-- ROLE -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full
-                  <%= user.role==='customer'?'bg-blue-100 text-blue-700':'' %>
-                  <%= user.role==='seller'?'bg-green-100 text-green-700':'' %>
-                  <%= user.role==='admin'?'bg-purple-100 text-purple-700':'' %>">
-                    <%= user.role.toUpperCase() %>
-                  </span>
-                </td>
-
-                <!-- ACTIVE STATUS -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full 
-                    <%= user.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' %>">
-                    <%= user.isActive ? 'ACTIVE' : 'INACTIVE' %>
-                  </span>
-                </td>
-
-                <!-- JOINED -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= new Date(user.createdAt).toLocaleDateString() %>
-                </td>
-
-                <!-- LAST LOGIN -->
-                <td class="px-6 py-4 text-sm text-slate-500">
-                  <%= user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never' %>
-                </td>
-
-                <!-- VERIFICATION STATUS -->
-                <td class="px-6 py-4">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full
-                    <%= user.isVerified ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' %>">
-                    <%= user.isVerified ? 'VERIFIED' : 'PENDING' %>
-                  </span>
-                </td>
-
-                <!-- ACTIONS -->
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <a href="/admin/users/<%= user._id %>" class="text-[var(--propload-secondary)] hover:underline mr-4">
-                    <i class="fas fa-eye"></i> View
-                  </a>
-
-                  <form method="POST" action="/admin/users/<%= user._id %>/toggle-status" class="inline">
-                    <button class="text-red-600 hover:text-red-800">
-                      <i class="fas <%= user.isActive ? 'fa-user-slash' : 'fa-user-check' %>"></i>
-                      <%= user.isActive ? 'Deactivate' : 'Activate' %>
-                    </button>
-                  </form>
-                </td>
-              </tr>
-              <% } }) %>
+                      <form action="/admin/users/<%= user._id %>/toggle-status"
+                            method="POST"
+                            class="inline">
+                        <button type="submit"
+                                class="inline-flex items-center text-xs
+                                  <%= user.isActive ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900' %>">
+                          <i class="fas <%= user.isActive ? 'fa-user-slash' : 'fa-user-check' %> mr-1"></i>
+                          <%= user.isActive ? 'Deactivate' : 'Activate' %>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                <% } %>
+              <% }) %>
 
             </tbody>
           </table>
         </div>
       </div>
 
-      <% if (users.length === 0) { %>
-      <div class="card p-8 text-center mt-6">
-        <i class="fas fa-users text-gray-300 text-4xl mb-3"></i>
-        <h3 class="text-lg font-semibold text-slate-700">No Users Found</h3>
-        <p class="text-slate-500">There are currently no users in the system.</p>
-      </div>
+      <!-- Empty state -->
+      <% if ((users.length === 0) && (sellers.length === 0)) { %>
+        <div class="card mt-8 p-8 text-center">
+          <i class="fas fa-users text-gray-400 text-4xl mb-4"></i>
+          <h3 class="text-lg font-medium text-gray-900 mb-2">No Users Found</h3>
+          <p class="text-gray-500 text-sm">There are no users in the system yet.</p>
+        </div>
       <% } %>
 
     </div>
   </main>
 
 </body>
+
 </html>

@@ -599,70 +599,32 @@
     </h2>
     <p class="text-muted">Hear from our valued customers and professionals</p>
   </div>
-  
-  <div class="row g-4 justify-content-center">
-    <% if (feedbacks && feedbacks.length > 0) { %>
-      <% feedbacks.forEach(feedback => { %>
-      <div class="col-lg-4 col-md-6">
-        <div class="card h-100 border-0 shadow-sm rounded-3 p-4">
-          <!-- Rating Stars -->
-          <div class="text-warning mb-3" style="font-size: 1.2rem;">
-            <% for(let i = 1; i <= 5; i++) { %>
-              <i class="fas fa-star<%= i <= feedback.rating ? '' : '-half-alt' %>"></i>
-            <% } %>
-            <small class="text-muted ms-2">(<%= feedback.rating %>/5)</small>
-          </div>
-
-          <!-- Feedback Message -->
-          <div class="mb-4" style="min-height: 120px;">
-            <p class="text-muted fst-italic">
-              "<%= feedback.message.length > 150 ? feedback.message.substring(0, 150) + '...' : feedback.message %>"
-            </p>
-          </div>
-
-          <!-- User Info -->
-          <div class="d-flex align-items-center mt-auto">
-            <div class="flex-shrink-0">
-              <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary-custom text-white"
-                   style="width: 50px; height: 50px; font-size: 1.2rem; font-weight: bold;">
-                <%= feedback.name.charAt(0).toUpperCase() %>
-              </div>
-            </div>
-            <div class="flex-grow-1 ms-3">
-              <h6 class="mb-1 fw-semibold" style="color: #2f6c7b;">
-                <%= feedback.name %>
-              </h6>
-              <div class="d-flex flex-wrap gap-2">
-                <small class="text-muted text-capitalize"><%= feedback.userType %></small>
-                <small class="text-muted">•</small>
-                <small class="text-muted text-capitalize"><%= feedback.category %></small>
+   <div class="text-center mb-5">
+        <h2 class="text-primary-custom">Client Testimonials</h2>
+      </div>
+      <div class="row g-4">
+        <% testimonials.forEach(testimonial => { %>
+        <div class="col-lg-4">
+          <div class="card p-3 h-100">
+            <p>"<%= testimonial.review %>"</p>
+            <div class="d-flex align-items-center mt-3">
+              <img
+                src="<%= testimonial.img %>"
+                alt="<%= testimonial.name %>"
+                class="rounded-circle me-3"
+                width="60"
+                height="60"
+              />
+              <div>
+                <h6 class="mb-0"><%= testimonial.name %></h6>
+                <small class="text-muted"><%= testimonial.profession %></small>
               </div>
             </div>
           </div>
+        </div>
+        <% }) %>
+      </div>
 
-          <!-- Feedback Meta -->
-          <div class="mt-3 pt-3 border-top">
-            <small class="text-muted">
-              <i class="fas fa-calendar me-1"></i>
-              <%= feedback.formattedDate %>
-            </small>
-          </div>
-        </div>
-      </div>
-      <% }) %>
-    <% } else { %>
-      <div class="col-12 text-center py-5">
-        <div class="text-muted">
-          <i class="fas fa-comments fa-3x mb-3" style="color: #e9e2b3;"></i>
-          <h5 class="mb-2">No Feedback Yet</h5>
-          <p class="mb-4">Be the first to share your experience with Propload!</p>
-          <a href="/feedback" class="btn btn-primary-custom">
-            <i class="fas fa-pencil-alt me-2"></i>Share Your Feedback
-          </a>
-        </div>
-      </div>
-    <% } %>
-  </div>
 
   <!-- View All Feedback Button -->
   <% if (feedbacks && feedbacks.length > 0) { %>
@@ -670,9 +632,7 @@
     <a href="/feedback" class="btn btn-outline-primary-custom px-5 py-3 me-3">
       <i class="fas fa-pencil-alt me-2"></i>Share Your Feedback
     </a>
-    <a href="/all-feedbacks" class="btn btn-primary-custom px-5 py-3">
-      <i class="fas fa-chart-bar me-2"></i>View All Feedback
-    </a>
+   
   </div>
   <% } %>
 </section>

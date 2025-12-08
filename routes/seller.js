@@ -53,7 +53,7 @@ router.get('/bid/:bidId/waiting-queue', sellerController.getWaitingQueue);
 // ==================== CONTRACT MANAGEMENT ====================
 router.get('/contract-details/:bidId', sellerController.getContractDetails);
 router.post('/upload-contract', upload.single('contract'), sellerController.uploadContract);
-
+router.get('/active-bids',sellerController.getActiveBids);
 // Contract Downloads
 router.get('/download-contract-template/:bidId', sellerController.downloadContractTemplate);
 router.get('/download-customer-contract/:bidId', sellerController.downloadCustomerContract);

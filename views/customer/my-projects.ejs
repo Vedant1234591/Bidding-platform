@@ -67,6 +67,56 @@
       color: rgb(215, 64, 41);
       cursor: pointer;
     }
+
+    /* Filter bar */
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-left: 1.25rem; /* keep same left alignment as content */
+      margin-bottom: 1rem;
+    }
+
+    .filter-btn {
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: white;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .filter-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .filter-btn.active {
+      background: var(--propload-secondary);
+      color: white;
+      border-color: rgba(0,0,0,0.06);
+      box-shadow: 0 6px 18px rgba(47,76,86,0.06);
+    }
+
+    .filter-count {
+      font-weight: 700;
+      margin-left: 0.4rem;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    /* Hidden when no results */
+    .no-results {
+      margin-left: 1.25rem;
+      margin-top: 2rem;
+      text-align: center;
+      padding: 2rem;
+      background: white;
+      border-radius: 0.5rem;
+      box-shadow: var(--card-shadow);
+    }
   </style>
 </head>
 
@@ -77,7 +127,7 @@
     <div class="max-w-7xl mx-auto px-4 py-8">
 
       <!-- Header -->
-      <div class="flex justify-between items-center ml-5 mb-8">
+      <div class="flex justify-between items-center ml-5 mb-4">
         <div class="flex items-center space-x-2">
           <a href="/customer/dashboard" class="text-[var(--propload-secondary)] hover:text-gray-800">
             <i class="fas fa-arrow-left text-xl"></i>
@@ -85,22 +135,66 @@
           <h1 class="text-3xl font-bold text-gray-500">My Projects</h1>
         </div>
         <div class="flex gap-3">
-          <a href="/customer/update-statuses"
-            class="btn-outline hover:bg-[var(--propload-secondary)] hover:text-white transition duration-300 flex items-center gap-2">
-            <i class="fas fa-sync-alt"></i> Update Statuses
-          </a>
+          
           <a href="/customer/add-project" class="btn-primary flex items-center gap-2">
             <i class="fas fa-plus"></i> Add Project
           </a>
         </div>
       </div>
 
+      <!-- Filter bar (All + six statuses) -->
+      <div class="filter-bar ml-5">
+        <button class="filter-btn active" data-filter="all">All
+          <span class="filter-count" id="count-all"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="submitted">Submitted
+          <span class="filter-count" id="count-submitted"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="defected">Defected
+          <span class="filter-count" id="count-defected"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="completed">Completed
+          <span class="filter-count" id="count-completed"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="active">Active
+          <span class="filter-count" id="count-active"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="awarded">Awarded
+          <span class="filter-count" id="count-awarded"></span>
+        </button>
+
+        <button class="filter-btn" data-filter="failed">Failed
+          <span class="filter-count" id="count-failed"></span>
+        </button>
+      </div>
+
       <%- include('../partials/flash-messages') %>
 
       <% if (projects && projects.length > 0) { %>
-        <div class="space-y-6">
-          <% projects.forEach(project => { %>
-            <div class="project-card ml-5 p-8">
+
+        <div id="projectsList" class="space-y-6">
+          <% projects.forEach(project => { 
+               // determine boolean flags for the six statuses.
+               const isSubmitted = (project.status === 'submitted') || project.submitted || false;
+               const isDefected = (project.adminStatus === 'defected') || false;
+               const isCompleted = (project.status === 'completed') || false;
+               const isActive = (project.status === 'active') || false;
+               const isAwarded = (project.status === 'awarded') || project.awarded || false;
+               const isFailed = (project.status === 'failed') || (project.adminStatus === 'failed') || false;
+          %>
+
+            <div class="project-card ml-5 p-8"
+                 data-submitted="<%= isSubmitted ? 1 : 0 %>"
+                 data-defected="<%= isDefected ? 1 : 0 %>"
+                 data-completed="<%= isCompleted ? 1 : 0 %>"
+                 data-active="<%= isActive ? 1 : 0 %>"
+                 data-awarded="<%= isAwarded ? 1 : 0 %>"
+                 data-failed="<%= isFailed ? 1 : 0 %>">
 
               <!-- Title and Status -->
               <div class="flex justify-between items-start mb-4 flex-wrap gap-2">
@@ -181,44 +275,32 @@
 
               <!-- Round Info -->
               <% if (project.adminStatus === "pending") { %>
-
-  <!-- 🔵 Show verification status -->
-  <div class="mb-4">
-    <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
-      <i class="fas fa-sync-alt animate-spin mr-1"></i>
-      Verification Under Process
-    </span>
-  </div>
-
-<% } else { %>
-
-  <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
-    <div class="mb-4">
-      <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
-        <i class="fas fa-flag mr-1"></i>
-
-        <% if (project.biddingRounds.currentRound === 1) { %>
-          Round 1 ending in (<%= moment(project.biddingRounds.round1.endDate).fromNow() %>)
-
-        <% } else if (project.biddingRounds.currentRound === 1.5 && project.status !== 'failed') { %>
-          Round 1 Completed - Select Top 3
-
-        <% } else if (project.biddingRounds.currentRound === 2) { %>
-          Round 2 - Active (<%= moment(project.biddingRounds.round2.endDate).fromNow() %>)
-
-        <% } else if (project.biddingRounds.currentRound === 2.5) { %>
-          Round 2 Completed - Select Winner
-
-        <% } else if(project.status !== 'failed'){ %>
-          Contract Phase
-        <% } %>
-
-      </span>
-    </div>
-  <% } %>
-
-<% } %>
-
+                <div class="mb-4">
+                  <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                    <i class="fas fa-sync-alt animate-spin mr-1"></i>
+                    Verification Under Process
+                  </span>
+                </div>
+              <% } else { %>
+                <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
+                  <div class="mb-4">
+                    <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
+                      <i class="fas fa-flag mr-1"></i>
+                      <% if (project.biddingRounds.currentRound === 1) { %>
+                        Round 1 ending in (<%= moment(project.biddingRounds.round1.endDate).fromNow() %>)
+                      <% } else if (project.biddingRounds.currentRound === 1.5 && project.status !== 'failed') { %>
+                        Round 1 Completed - Select Top 3
+                      <% } else if (project.biddingRounds.currentRound === 2) { %>
+                        Round 2 - Active (<%= moment(project.biddingRounds.round2.endDate).fromNow() %>)
+                      <% } else if (project.biddingRounds.currentRound === 2.5) { %>
+                        Round 2 Completed - Select Winner
+                      <% } else if(project.status !== 'failed'){ %>
+                        Contract Phase
+                      <% } %>
+                    </span>
+                  </div>
+                <% } %>
+              <% } %>
 
               <!-- Buttons -->
               <div class="flex flex-wrap gap-3">
@@ -270,6 +352,13 @@
           <% }) %>
         </div>
 
+        <!-- No results placeholder -->
+        <div id="noResults" class="no-results hidden ml-5" role="status">
+          <i class="fas fa-search text-gray-300 text-4xl mb-4"></i>
+          <h3 class="text-lg font-medium text-gray-900 mb-2">No projects match this filter</h3>
+          <p class="text-gray-500">Try selecting a different status or choose "All".</p>
+        </div>
+
       <% } else { %>
         <div class="ml-3 text-center py-16 bg-white rounded-lg shadow">
           <i class="fas fa-inbox text-gray-300 text-6xl mb-4"></i>
@@ -306,14 +395,107 @@
       document.getElementById('remarksModal').classList.add('hidden');
     }
 
-    // Auto-refresh for real-time updates
-    setInterval(() => {
-      const activeProjects = document.querySelectorAll('[class*="bg-green-100"], [class*="bg-purple-100"], [class*="bg-orange-100"]');
-      if (activeProjects.length > 0) {
-        console.log('Auto-refreshing for active projects...');
-        location.reload();
+    // --- FILTER LOGIC ---
+    (function () {
+      const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+      const projectsList = document.getElementById('projectsList');
+      const projectCards = projectsList ? Array.from(projectsList.children) : [];
+      const noResults = document.getElementById('noResults');
+
+      // helper to compute counts for each status
+      function computeCounts() {
+        const counts = {
+          all: projectCards.length,
+          submitted: 0,
+          defected: 0,
+          completed: 0,
+          active: 0,
+          awarded: 0,
+          failed: 0
+        };
+
+        projectCards.forEach(card => {
+          const ds = card.dataset;
+          if (parseInt(ds.submitted) === 1) counts.submitted++;
+          if (parseInt(ds.defected) === 1) counts.defected++;
+          if (parseInt(ds.completed) === 1) counts.completed++;
+          if (parseInt(ds.active) === 1) counts.active++;
+          if (parseInt(ds.awarded) === 1) counts.awarded++;
+          if (parseInt(ds.failed) === 1) counts.failed++;
+        });
+
+        // update UI counts
+        document.getElementById('count-all').textContent = `(${counts.all})`;
+        document.getElementById('count-submitted').textContent = `(${counts.submitted})`;
+        document.getElementById('count-defected').textContent = `(${counts.defected})`;
+        document.getElementById('count-completed').textContent = `(${counts.completed})`;
+        document.getElementById('count-active').textContent = `(${counts.active})`;
+        document.getElementById('count-awarded').textContent = `(${counts.awarded})`;
+        document.getElementById('count-failed').textContent = `(${counts.failed})`;
       }
-    }, 30000);
+
+      function applyFilter(filterKey) {
+        if (!projectCards.length) return;
+        let visibleCount = 0;
+
+        projectCards.forEach(card => {
+          const ds = card.dataset;
+          let show = true;
+          if (filterKey === 'all') {
+            show = true;
+          } else {
+            // show only if corresponding data- attribute is 1
+            show = parseInt(ds[filterKey]) === 1;
+          }
+
+          if (show) {
+            card.style.display = '';
+            visibleCount++;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+
+        // show/hide no results message
+        if (visibleCount === 0) {
+          noResults.classList.remove('hidden');
+        } else {
+          noResults.classList.add('hidden');
+        }
+      }
+
+      // initialize counts
+      computeCounts();
+
+      // attach handlers
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const key = btn.dataset.filter;
+          // toggle active class
+          filterButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          // apply filter
+          applyFilter(key);
+        });
+      });
+
+      // autorefresh logic for active projects - keep previous behavior but only when viewing all or active
+      setInterval(() => {
+        const activeBtn = document.querySelector('.filter-btn.active')?.dataset?.filter;
+        // only auto-refresh when All or Active is selected
+        if (!activeBtn || activeBtn === 'all' || activeBtn === 'active') {
+          const activeProjects = document.querySelectorAll('[data-active="1"]');
+          if (activeProjects.length > 0) {
+            console.log('Auto-refreshing for active projects...');
+            // only reload if there are active projects visible
+            const anyVisibleActive = Array.from(activeProjects).some(p => p.style.display !== 'none');
+            if (anyVisibleActive) location.reload();
+          }
+        }
+      }, 30000);
+
+    })();
+    // --- END FILTER LOGIC ---
   </script>
 </body>
 </html>

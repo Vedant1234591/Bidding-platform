@@ -21,7 +21,6 @@ const downloadUrl = cloudinary.utils.private_download_url(
 );
 
 console.log("✅ Signed Download URL:", downloadUrl);
-
 // res.redirect(downloadUrl);
 
 module.exports = cloudinary;

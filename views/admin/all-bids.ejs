@@ -2,156 +2,227 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>All Bids - Admin - Propload</title>
 
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
   <style>
-    :root {
-      --propload-secondary: #2f6c7b;
-      --card-shadow: 0 8px 20px rgba(47,76,86,0.06);
+    /* Propload Brand Colors */
+    .text-propload-secondary {
+      color: #2f6c7b;
     }
 
-    body { background:#f9fafb; }
+    .bg-propload-secondary {
+      background-color: #2f6c7b;
+    }
+
+    body {
+      background: #f9fafb;
+    }
 
     .content-area {
-      margin-left:280px;
-      transition:margin-left .25s ease;
+      margin-left: 280px;
+      transition: margin-left .25s ease;
     }
 
-    @media(max-width:1024px){
-      .content-area { margin-left:0; }
+    @media(max-width:1024px) {
+      .content-area {
+        margin-left: 0;
+      }
     }
 
     .card {
-      background:white;
-      border-radius:10px;
-      border:1px solid rgba(0,0,0,0.04);
-      box-shadow:var(--card-shadow);
-      transition:.2s;
+      background: white;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
     }
-    .card:hover {
-      transform:translateY(-2px);
-      box-shadow:0 10px 25px rgba(47,76,86,0.08);
+
+    .link-propload {
+      color: #2f6c7b;
+    }
+
+    .link-propload:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 
-<body class="text-slate-900">
+<body>
 
   <!-- Sidebar -->
-  <%- include('./sideNav') %>
+  <%- include('../admin/sideNav', { active: 'bids' }) %>
 
   <main class="content-area min-h-screen px-6 py-8">
     <div class="max-w-7xl mx-auto">
 
-      <!-- Flash Messages -->
+      <!-- Flash -->
       <%- include('../partials/flash-messages1') %>
 
-      <!-- Header Card -->
-      <div class="mb-8 p-5 bg-white border border-gray-100 rounded-xl shadow-sm">
-        <h1 class="text-2xl font-bold text-slate-800">All Bids</h1>
-        <p class="text-slate-500 mt-1 text-sm">Monitor all bids across the system</p>
-        <div class="mt-3 w-16 h-1 rounded-full bg-[var(--propload-secondary)]"></div>
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-500 flex items-center gap-2">
+            <i class="fas fa-gavel text-propload-secondary"></i>
+            All Bids
+          </h1>
+          <p class="text-slate-500 mt-1">Monitor and filter all system bids.</p>
+        </div>
       </div>
 
-      <!-- Bids Table -->
+      <!-- FILTERS -->
+      <div class="card p-6 mb-8">
+        <form action="/admin/all-bids" method="GET" class="grid md:grid-cols-4 gap-4">
+
+          <!-- Search -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Search</label>
+            <input type="text" name="search" value="<%= search || '' %>"
+              placeholder="Seller / Project / Company"
+              class="w-full mt-1 px-3 py-2 border rounded-md focus:ring focus:ring-blue-200">
+          </div>
+
+          <!-- Status -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Status</label>
+            <select name="status" class="w-full mt-1 px-3 py-2 border rounded-md">
+              <option value="">All</option>
+              <option value="submitted" <%= status==='submitted' ? 'selected':'' %>>Submitted</option>
+              <option value="won" <%= status==='won' ? 'selected':'' %>>Won</option>
+              <option value="lost" <%= status==='lost' ? 'selected':'' %>>Lost</option>
+              <option value="completed" <%= status==='completed' ? 'selected':'' %>>Completed</option>
+            </select>
+          </div>
+
+          <!-- Start Date -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Submitted After</label>
+            <input type="date" name="startDate" value="<%= startDate || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <!-- End Date -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Submitted Before</label>
+            <input type="date" name="endDate" value="<%= endDate || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <!-- Amount Range -->
+          <div>
+            <label class="text-sm font-medium text-slate-600">Min Amount</label>
+            <input type="number" name="minAmount" value="<%= minAmount || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <div>
+            <label class="text-sm font-medium text-slate-600">Max Amount</label>
+            <input type="number" name="maxAmount" value="<%= maxAmount || '' %>"
+              class="w-full mt-1 px-3 py-2 border rounded-md">
+          </div>
+
+          <!-- Buttons -->
+          <div class="md:col-span-2 flex items-end gap-3 mt-4">
+            <button type="submit"
+              class="px-5 py-2 bg-propload-secondary text-white rounded-md hover:opacity-90 transition">
+              <i class="fas fa-filter mr-2"></i> Apply Filters
+            </button>
+
+            <a href="/admin/all-bids"
+              class="px-5 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
+              Reset
+            </a>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- BIDS TABLE -->
       <div class="card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
-
-            <!-- Table Header -->
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Project</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Seller</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Amount</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Submitted</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Project</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Seller</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Amount</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Submitted</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
 
-            <!-- Table Body -->
             <tbody class="bg-white divide-y divide-gray-200">
-
               <% bids.forEach(bid => { %>
-              <tr class="hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50">
 
-                <!-- Project -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <% if (bid.project) { %>
-                    <a href="/admin/projects/<%= bid.project._id %>"
-                       class="text-[var(--propload-secondary)] font-medium hover:underline">
-                       <%= bid.project.title %>
-                    </a>
-                    <p class="text-xs text-slate-500"><%= bid.project.category %></p>
-                  <% } else { %>
-                    <span class="text-slate-400">Project Deleted</span>
-                  <% } %>
-                </td>
+                  <!-- Project -->
+                  <td class="px-6 py-4">
+                    <% if (bid.project) { %>
+                      <a href="/admin/projects/<%= bid.project._id %>" class="font-medium link-propload">
+                        <%= bid.project.title %>
+                      </a>
+                      <div class="text-sm text-gray-500"><%= bid.project.category %></div>
+                    <% } else { %>
+                      <span class="text-gray-400">Project Deleted</span>
+                    <% } %>
+                  </td>
 
-                <!-- Seller -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <p class="text-sm font-medium text-slate-700"><%= bid.seller.name %></p>
-                  <p class="text-xs text-slate-500"><%= bid.seller.companyName || 'No Company' %></p>
-                </td>
+                  <!-- Seller -->
+                  <td class="px-6 py-4">
+                    <div class="text-sm text-gray-900"><%= bid.seller.name %></div>
+                    <div class="text-sm text-gray-500"><%= bid.seller.companyName || 'No Company' %></div>
+                  </td>
 
-                <!-- Amount -->
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">
-                  $<%= bid.amount.toLocaleString() %>
-                </td>
+                  <!-- Amount -->
+                  <td class="px-6 py-4 font-semibold">
+                    ₹<%= bid.amount.toLocaleString() %>
+                  </td>
 
-                <!-- Status -->
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span class="px-3 py-1 text-xs font-semibold rounded-full 
-                    <%= bid.status==='submitted'?'bg-yellow-100 text-yellow-700':'' %>
-                    <%= bid.status==='won'?'bg-green-100 text-green-700':'' %>
-                    <%= bid.status==='lost'?'bg-red-100 text-red-700':'' %>
-                    <%= bid.status==='completed'?'bg-blue-100 text-blue-700':'' %>">
-                    <%= bid.status %>
-                  </span>
+                  <!-- Status -->
+                  <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded-full text-xs font-semibold
+                      <%= bid.status==='submitted' ? 'bg-yellow-100 text-yellow-800':'' %>
+                      <%= bid.status==='won' ? 'bg-green-100 text-green-800':'' %>
+                      <%= bid.status==='lost' ? 'bg-red-100 text-red-800':'' %>
+                      <%= bid.status==='completed' ? 'bg-blue-100 text-blue-800':'' %>">
+                      <%= bid.status %>
+                    </span>
+                  </td>
 
-                  <% if (bid.autoWon) { %>
-                  <span class="ml-1 text-xs text-green-600" title="Auto-won by system">
-                    <i class="fas fa-robot"></i>
-                  </span>
-                  <% } %>
-                </td>
+                  <!-- Submitted -->
+                  <td class="px-6 py-4 text-sm text-gray-500">
+                    <%= moment(bid.createdAt).format('MMM D, YYYY') %>
+                  </td>
 
-                <!-- Submitted -->
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                  <%= moment(bid.createdAt).format('MMM D, YYYY') %>
-                </td>
-
-                <!-- Actions -->
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <% if (bid.project) { %>
-                  <a href="/admin/projects/<%= bid.project._id %>"
-                     class="text-[var(--propload-secondary)] hover:underline">
-                    <i class="fas fa-eye"></i> View Project
-                  </a>
-                  <% } %>
-                </td>
-
-              </tr>
+                  <!-- Actions -->
+                  <td class="px-6 py-4 text-sm font-medium">
+                    <% if (bid.project) { %>
+                      <a href="/admin/projects/<%= bid.project._id %>"
+                        class="link-propload text-xs inline-flex items-center">
+                        <i class="fas fa-eye mr-1"></i> View Project
+                      </a>
+                    <% } else { %>
+                      <span class="text-xs text-gray-400">No Project</span>
+                    <% } %>
+                  </td>
+                </tr>
               <% }) %>
-
             </tbody>
-
           </table>
         </div>
       </div>
 
+      <!-- Empty -->
       <% if (bids.length === 0) { %>
-      <div class="card p-8 mt-8 text-center">
-        <i class="fas fa-gavel text-gray-300 text-4xl mb-3"></i>
-        <h3 class="text-lg font-semibold text-slate-700">No Bids Found</h3>
-        <p class="text-slate-500">There are no bids in the system yet.</p>
-      </div>
+        <div class="card mt-8 p-8 text-center">
+          <i class="fas fa-gavel text-gray-400 text-4xl mb-4"></i>
+          <h3 class="text-lg font-medium text-gray-900 mb-2">No Bids Found</h3>
+          <p class="text-gray-500">Try adjusting your filters.</p>
+        </div>
       <% } %>
 
     </div>
