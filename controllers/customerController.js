@@ -27,8 +27,7 @@ exports.getDashboard = async (req, res) => {
     }
     console.log("Customer ID:", customerId);
 
-    // Force status update before showing dashboard
-    await statusAutomation.updateAllProjectStatuses();
+
 
     // Aggregation that computes exactly the six status counts you want
     const agg = await Project.aggregate([

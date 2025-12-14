@@ -6,6 +6,8 @@ const path = require("path");
 const PDFDocument = require('pdfkit');
 const Contact = require("./models/Contact");
 const Feedback = require("./models/Feedback");
+const Project = require("./models/Project");
+
 const connectDB = require("./config/database");
 
 const Notice = require('./models/Notice');
@@ -14,23 +16,31 @@ const Notice = require('./models/Notice');
 const blogController = require('./controllers/blogController');const flash = require("express-flash");
 const app = express();
 
-const cron = require("./cron");
 // In app.js - make sure you have this line
 const { upload } = require("./middleware/upload");
 // Connect to database
-connectDB();
 
-// Start cron jobs
-cron;
+
+const mongoose = require('mongoose')
+
 const statusAutomation = require("./services/statusAutomation");
 
-// Start status automation (add this line anywhere after imports)
-statusAutomation.start();
-
-// NEW: Import Project model for auto-processing
-const Project = require("./models/Project");
 
 
+
+(async () => {
+  try {
+    
+await connectDB();
+ 
+
+    // 🔥 NOW SAFE
+    await statusAutomation.start();
+
+  } catch (err) {
+    console.error('❌ Startup failed:', err);
+  }
+})();
 
 // View engine setup
 app.set("view engine", "ejs");
@@ -74,22 +84,22 @@ app.use((req, res, next) => {
 });
 
 // NEW: Global auto-processing middleware
-app.use(async (req, res, next) => {
-  try {
-    // Run auto-processing on every request to ensure real-time status updates
-    if (
-      req.method === "GET" &&
-      !req.path.includes("/api/") &&
-      !req.path.includes("/auth/")
-    ) {
-      await Project.autoProcessProjects();
-    }
-  } catch (error) {
-    console.error("Auto-processing error:", error.message);
-    // Don't block the request if auto-processing fails
-  }
-  next();
-});
+// app.use(async (req, res, next) => {
+//   try {
+//     // Run auto-processing on every request to ensure real-time status updates
+//     if (
+//       req.method === "GET" &&
+//       !req.path.includes("/api/") &&
+//       !req.path.includes("/auth/")
+//     ) {
+//       await Project.autoProcessProjects();
+//     }
+//   } catch (error) {
+//     console.error("Auto-processing error:", error.message);
+//     // Don't block the request if auto-processing fails
+//   }
+//   next();
+// });
 
 // ===== FEEDBACK ROUTES =====
 
