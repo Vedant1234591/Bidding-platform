@@ -74,6 +74,9 @@ class StatusAutomationService {
     }
 
 
+
+
+    
     // ==================== BIDDING ROUNDS MANAGEMENT ====================
     async manageBiddingRounds(results, now) {
         try {
