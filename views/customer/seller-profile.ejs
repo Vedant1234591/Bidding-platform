@@ -3,316 +3,663 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Seller Profile - Propload</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-
+    <title><%= seller.name %> - Seller Profile - Propload</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    
     <style>
         :root {
             --propload-primary: #e9e2b3;
             --propload-secondary: #2f6c7b;
             --propload-light: #f4f8f9;
         }
+        
+        body {
+            background: linear-gradient(180deg,#f7fafc 0%, #f2f6f8 100%);
+            color: #0f172a;
+            line-height: 1.45;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            -webkit-font-smoothing:antialiased; 
+            -moz-osx-font-smoothing:grayscale;
+        }
 
         .card {
-            @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6;
-            transition: 0.25s ease;
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid rgba(2,6,23,0.04);
+            box-shadow: 0 10px 30px rgba(47,76,86,0.06);
         }
 
-        .section-title {
-            @apply text-xl font-semibold mb-4;
-            color: var(--propload-secondary);
-        }
-
-        .btn-secondary {
-            background-color: var(--propload-secondary);
-            color: white;
-        }
-        .btn-secondary:hover {
-            opacity: 0.9;
-        }
-
-        .btn-light {
-            background-color: var(--propload-primary);
-            border: 1px solid var(--propload-secondary);
-            color: var(--propload-secondary);
-        }
-        .btn-light:hover {
-            opacity: 0.9;
-        }
-
-        .highlight-box {
-            background-color: var(--propload-light);
-            border-left: 4px solid var(--propload-secondary);
-        }
-
-        .profile-border {
-            border: 4px solid var(--propload-secondary);
+        .text-propload-secondary { 
+            color: var(--propload-secondary); 
         }
 
         .badge-green {
             background-color: #d1fae5;
             color: #065f46;
         }
+
         .badge-yellow {
             background-color: #fef3c7;
             color: #92400e;
         }
+
+        .badge-blue {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .document-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .document-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .document-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .document-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .document-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .document-icon.aadhaar {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+
+        .document-icon.pan {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .document-icon.tax {
+            background-color: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+        }
+
+        .document-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .document-status.uploaded {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .document-status.not-uploaded {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .customer-download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 10px;
+            background-color: var(--propload-secondary);
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            border: none;
+            cursor: pointer;
+        }
+
+        .customer-download-btn:hover {
+            background-color: #265a6a;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .view-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 10px;
+            background-color: white;
+            color: var(--propload-secondary);
+            border: 1px solid var(--propload-secondary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .view-btn:hover {
+            background-color: var(--propload-light);
+        }
+
+        .avatar-frame {
+            width: 64px; 
+            height: 64px; 
+            border-radius: 9999px; 
+            overflow: hidden; 
+            border: 3px solid rgba(47,108,123,0.08);
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            flex-shrink: 0;
+        }
     </style>
 </head>
-
-<body class="bg-gray-50">
-
-    <!-- SIDEBAR -->
+<body>
+    <!-- Customer Sidebar -->
     <%- include('./sideNav') %>
 
-    <div class="ml-0 md:ml-64 px-6 py-8">
-
-        <!-- HEADER -->
-        <div class="flex justify-between items-center mb-8">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900">Seller Profile</h1>
-                <p class="text-gray-600 mt-1">Full seller details based on User + Seller schema</p>
-            </div>
-
-            <a href="javascript:history.back()" 
-               class="btn-secondary px-4 py-2 rounded-lg flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i> Back
-            </a>
-        </div>
-
-        <!-- PROFILE CARD -->
-        <div class="card text-center">
-
-            <% if (seller.profileImage?.url || seller.profileImage?.secure_url) { %>
-                <img src="<%= seller.profileImage.secure_url || seller.profileImage.url %>"
-                     class="w-32 h-32 rounded-full mx-auto profile-border shadow object-cover">
-            <% } else { %>
-                <div class="w-32 h-32 rounded-full bg-gray-300 mx-auto flex items-center justify-center profile-border">
-                    <i class="fas fa-user text-gray-600 text-5xl"></i>
+    <div class="ml-0 lg:ml-64 px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- Flash messages -->
+            <%- include('../partials/flash-messages') %>
+            
+            <!-- Header -->
+            <div class="mb-6 flex justify-between items-center">
+                <div>
+                    <a href="javascript:history.back()" 
+                       class="inline-flex items-center text-sm font-medium text-propload-secondary hover:opacity-80 mb-2">
+                        <i class="fas fa-arrow-left mr-2 text-xs"></i> Back to Project
+                    </a>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Seller Profile</h1>
+                    <p class="text-sm text-slate-600">Viewing seller details for: <%= project.title %></p>
                 </div>
-            <% } %>
-
-            <h2 class="mt-4 text-2xl font-bold text-gray-900">
-                <%= seller.BusinessName || seller.companyName || seller.name %>
-            </h2>
-
-            <p class="text-gray-600 text-sm mt-1">
-                <%= seller.BusinessType || "Seller" %>
-            </p>
-
-            <p class="text-[var(--propload-secondary)] text-xs mt-1">
-                User ID: <%= seller._id %>
-            </p>
-
-            <% if (seller.adminVerified || seller.isVerified) { %>
-                <span class="mt-3 inline-block badge-green px-3 py-1 rounded-full text-xs">
-                    Verified Seller
-                </span>
-            <% } else { %>
-                <span class="mt-3 inline-block badge-yellow px-3 py-1 rounded-full text-xs">
-                    Pending Verification
-                </span>
-            <% } %>
-
-        </div>
-
-
-        <!-- BASIC USER DETAILS -->
-        <div class="card mt-8">
-            <h3 class="section-title">Basic Information</h3>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-700">
-                <p><strong>Name:</strong> <%= seller.name %></p>
-                <p><strong>Email:</strong> <%= seller.email %></p>
-                <p><strong>Phone:</strong> <%= seller.phone %></p>
-                <p><strong>Role:</strong> <%= seller.role %></p>
-                <p><strong>Registered On:</strong> <%= moment(seller.createdAt).format("DD MMM YYYY") %></p>
-                <p><strong>Account Status:</strong> <%= seller.isActive ? "Active" : "Inactive" %></p>
+                
+               
             </div>
-        </div>
 
-
-        <!-- PERSONAL DETAILS -->
-        <div class="card mt-8">
-            <h3 class="section-title">Personal Details</h3>
-
-            <% if (seller.PersonalDetails && seller.PersonalDetails.length > 0) { %>
-                <ul class="list-disc ml-6 text-gray-700 space-y-1">
-                    <% seller.PersonalDetails.forEach(p => { %>
-                        <li><%= p %></li>
-                    <% }) %>
-                </ul>
-            <% } else { %>
-                <p class="text-gray-500">No personal details provided.</p>
-            <% } %>
-        </div>
-
-
-        <!-- BUSINESS DETAILS -->
-        <div class="card mt-8">
-            <h3 class="section-title">Business Details</h3>
-
-            <% if (seller.BusinessDetails && seller.BusinessDetails.length > 0) { %>
-                <ul class="list-disc ml-6 text-gray-700 space-y-1">
-                    <% seller.BusinessDetails.forEach(b => { %>
-                        <li><%= b %></li>
-                    <% }) %>
-                </ul>
-            <% } else { %>
-                <p class="text-gray-500">No business details provided.</p>
-            <% } %>
-        </div>
-
-
-        <!-- COMPANY DOCUMENTS (USER SCHEMA) -->
-        <div class="card mt-8">
-            <h3 class="section-title">Company Documents (User)</h3>
-
-            <% if (seller.companyDocuments && seller.companyDocuments.length > 0) { %>
-                <div class="grid gap-3">
-                    <% seller.companyDocuments.forEach(doc => { %>
-                        <div class="flex justify-between items-center highlight-box p-3 rounded">
-                            <div>
-                                <p class="font-medium text-gray-900"><%= doc.documentType %></p>
-                                <p class="text-xs text-gray-500"><%= doc.filename || doc.public_id %></p>
+            <!-- Profile Header Card -->
+            <div class="card p-5 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <% if (seller.profileImage && (seller.profileImage.url || seller.profileImage.secure_url)) { %>
+                            <div class="avatar-frame">
+                                <img src="<%= seller.profileImage.secure_url || seller.profileImage.url %>" 
+                                     alt="<%= seller.name %>" 
+                                     class="w-full h-full object-cover" />
                             </div>
-                            <a href="<%= doc.url %>" target="_blank"
-                               class="btn-secondary px-3 py-1 rounded text-sm">View</a>
+                        <% } else { %>
+                            <div class="avatar-frame bg-propload-primary text-propload-secondary font-semibold text-xl">
+                                <%= seller.name && seller.name[0] ? seller.name[0].toUpperCase() : 'S' %>
+                            </div>
+                        <% } %>
+
+                        <div>
+                            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+                                <%= seller.BusinessName || seller.companyName || seller.name %>
+                            </h1>
+                            <p class="text-sm text-slate-600">
+                                <%= seller.BusinessType || "Professional Seller" %>
+                                <% if (seller.adminVerified) { %>
+                                    <span class="ml-2 badge-green px-2 py-1 rounded-full text-xs">
+                                        <i class="fas fa-check-circle mr-1"></i>Verified
+                                    </span>
+                                <% } %>
+                            </p>
                         </div>
-                    <% }) %>
-                </div>
-            <% } else { %>
-                <p class="text-gray-500">No company documents uploaded.</p>
-            <% } %>
-        </div>
-
-
-        <!-- KYC DOCUMENTS -->
-        <div class="card mt-8">
-            <h3 class="section-title">KYC Documents</h3>
-
-            <div class="grid md:grid-cols-2 gap-6">
-
-                <!-- Aadhaar -->
-                <div class="highlight-box p-4 rounded-lg flex justify-between items-center">
-                    <div>
-                        <p class="font-semibold text-gray-900">Aadhaar</p>
-                        <p class="text-sm text-gray-600">
-                            <% if (seller.Aadhaar) { %>
-                                <%= seller.Aadhaar.format || "Format N/A" %> • 
-                                <%= seller.Aadhaar.bytes ? (seller.Aadhaar.bytes/1024).toFixed(1) : "0" %> KB
-                            <% } else { %>
-                                Not Uploaded
-                            <% } %>
-                        </p>
                     </div>
-                    <% if (seller.Aadhaar?.secure_url) { %>
-                        <a href="<%= seller.Aadhaar.secure_url %>"
-                           target="_blank"
-                           class="btn-secondary px-3 py-1 rounded">View</a>
-                    <% } %>
-                </div>
 
-                <!-- PAN -->
-                <div class="highlight-box p-4 rounded-lg flex justify-between items-center">
-                    <div>
-                        <p class="font-semibold text-gray-900">PAN Card</p>
-                        <p class="text-sm text-gray-600">
-                            <% if (seller.Pancard) { %>
-                                <%= seller.Pancard.format || "Format N/A" %> • 
-                                <%= seller.Pancard.bytes ? (seller.Pancard.bytes/1024).toFixed(1) : "0" %> KB
-                            <% } else { %>
-                                Not Uploaded
-                            <% } %>
-                        </p>
+                    <div class="flex items-center gap-3">
+                        <span class="badge-blue px-3 py-1 rounded-full text-xs font-semibold">
+                            <%= seller.role.toUpperCase() %>
+                        </span>
+                        
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold 
+                            <%= seller.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                            <%= seller.isActive ? 'ACTIVE' : 'INACTIVE' %>
+                        </span>
                     </div>
-                    <% if (seller.Pancard?.secure_url) { %>
-                        <a href="<%= seller.Pancard.secure_url %>"
-                           class="btn-secondary px-3 py-1 rounded" target="_blank">View</a>
-                    <% } %>
                 </div>
-
             </div>
-        </div>
 
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - Basic Information -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Basic Information -->
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+                            <i class="fas fa-user-circle mr-2 text-propload-secondary"></i>
+                            Basic Information
+                        </h2>
 
-        <!-- OFFICE LOCATIONS -->
-        <div class="card mt-8">
-            <h3 class="section-title">Office Locations</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                            <div>
+                                <h3 class="font-medium text-slate-700 mb-2">Profile Details</h3>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Name</span>
+                                        <span class="font-medium text-slate-900"><%= seller.name %></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Email</span>
+                                        <span class="font-medium text-slate-900 break-all"><%= seller.email %></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Phone</span>
+                                        <span class="font-medium text-slate-900"><%= seller.phone || 'Not provided' %></span>
+                                    </div>
+                                </div>
+                            </div>
 
-            <% if (!seller.officeLocations || seller.officeLocations.length === 0) { %>
-                <p class="text-gray-500">No office locations added.</p>
-            <% } %>
+                            <div>
+                                <h3 class="font-medium text-slate-700 mb-2">Account Details</h3>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Member Since</span>
+                                        <span class="font-medium text-slate-900">
+                                            <%= moment(seller.createdAt).format('MMM D, YYYY') %>
+                                        </span>
+                                    </div>
+                                    <% if (seller.companyName) { %>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Company</span>
+                                        <span class="font-medium text-slate-900"><%= seller.companyName %></span>
+                                    </div>
+                                    <% } %>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500">Status</span>
+                                        <span class="font-medium <%= seller.isActive ? 'text-emerald-600' : 'text-red-600' %>">
+                                            <%= seller.isActive ? 'Active' : 'Inactive' %>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-            <% seller.officeLocations.forEach((loc, i) => { %>
-                <div class="highlight-box p-4 rounded-lg mb-4">
-                    <p class="font-semibold text-gray-900">
-                        <%= loc.officeName || ('Office ' + (i+1)) %>
-                    </p>
-
-                    <% if (loc.primary) { %>
-                        <span class="text-xs badge-green px-2 py-1 inline-block mt-1">Primary</span>
+                    <!-- Personal Details -->
+                    <% if (seller.PersonalDetails && seller.PersonalDetails.length > 0) { %>
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+                            <i class="fas fa-user-tie mr-2 text-propload-secondary"></i>
+                            Personal Details
+                        </h2>
+                        <ul class="list-disc ml-5 text-slate-900 space-y-2">
+                            <% seller.PersonalDetails.forEach(d => { %>
+                                <li class="text-sm"><%= d %></li>
+                            <% }) %>
+                        </ul>
+                    </div>
                     <% } %>
 
-                    <div class="mt-3 text-sm space-y-1">
-                        <p><strong>State:</strong> <%= loc.address.state || "N/A" %></p>
-                        <p><strong>District:</strong> <%= loc.address.district || "N/A" %></p>
-                        <p><strong>City:</strong> <%= loc.address.city || "N/A" %></p>
-                        <p><strong>PIN:</strong> <%= loc.address.pinCode || "N/A" %></p>
-                        <p><strong>Address:</strong> <%= loc.address.fullAddress || "N/A" %></p>
-                        <p><strong>GSTIN:</strong> <%= loc.gstin || "N/A" %></p>
+                    <!-- Business Details -->
+                    <% if (seller.BusinessDetails && seller.BusinessDetails.length > 0) { %>
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+                            <i class="fas fa-briefcase mr-2 text-propload-secondary"></i>
+                            Business Details
+                        </h2>
+                        <ul class="list-disc ml-5 text-slate-900 space-y-2">
+                            <% seller.BusinessDetails.forEach(d => { %>
+                                <li class="text-sm"><%= d %></li>
+                            <% }) %>
+                        </ul>
                     </div>
-                </div>
-            <% }) %>
+                    <% } %>
 
-        </div>
+                    <!-- Office Locations -->
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+                            <i class="fas fa-building-user mr-2 text-propload-secondary"></i>
+                            Office Locations
+                        </h2>
 
-
-        <!-- TAX ASSESSMENTS -->
-        <div class="card mt-8">
-            <h3 class="section-title">Tax Assessments</h3>
-
-            <% if (!seller.taxAssessments || seller.taxAssessments.length === 0) { %>
-                <p class="text-gray-500">No tax assessments found.</p>
-            <% } %>
-
-            <% seller.taxAssessments.forEach((tax, i) => { %>
-                <div class="highlight-box p-4 rounded-lg mb-4">
-                    <p class="font-semibold text-gray-900">Assessment <%= i+1 %></p>
-
-                    <div class="mt-2 text-sm space-y-1">
-                        <p><strong>PAN:</strong> <%= tax.pan || "N/A" %></p>
-                        <p><strong>ITR Type:</strong> <%= tax.itrType || "N/A" %></p>
-                        <p><strong>Year:</strong> <%= tax.assessmentYear || "N/A" %></p>
-                        <p><strong>Ack:</strong> <%= tax.ackNumber || "N/A" %></p>
-                    </div>
-
-                    <% if (tax.documents && tax.documents.length > 0) { %>
-                        <div class="mt-3 space-y-2">
-                            <% tax.documents.forEach(doc => { %>
-                                <div class="bg-white border p-3 rounded flex justify-between items-center">
-                                    <div>
-                                        <p class="font-medium text-gray-900"><%= doc.public_id %></p>
-                                        <p class="text-xs text-gray-500">
-                                            <%= doc.format %> • <%= (doc.bytes/1024).toFixed(2) %> KB
-                                        </p>
+                        <% if (!seller.officeLocations || seller.officeLocations.length === 0) { %>
+                            <p class="text-sm text-slate-500">No office locations provided.</p>
+                        <% } else { %>
+                            <div class="space-y-4 text-sm">
+                                <% seller.officeLocations.forEach(function(office, idx) { %>
+                                    <div class="border border-gray-200 rounded-lg p-4 sm:p-5">
+                                        <div class="flex justify-between items-center mb-3">
+                                            <span class="font-semibold text-slate-900 truncate max-w-[70%]">
+                                                <%= office.officeName || ('Office ' + (idx + 1)) %>
+                                            </span>
+                                            <% if (office.primary) { %>
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] bg-green-100 text-green-700 flex items-center">
+                                                    <i class="fas fa-check-circle mr-1"></i>Primary
+                                                </span>
+                                            <% } %>
+                                        </div>
+                                        
+                                        <!-- Address Details -->
+                                        <% if (office.address) { %>
+                                            <div class="mb-3">
+                                                <div class="text-slate-700 space-y-1">
+                                                    <% if (office.address.fullAddress && office.address.fullAddress.trim() !== '') { %>
+                                                        <p class="mb-1 text-sm font-medium"><%= office.address.fullAddress %></p>
+                                                    <% } %>
+                                                    
+                                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-2">
+                                                        <% if (office.address.city && office.address.city.trim() !== '') { %>
+                                                            <div class="flex justify-between">
+                                                                <span class="text-slate-500 text-xs">City:</span>
+                                                                <span class="font-medium text-slate-900"><%= office.address.city %></span>
+                                                            </div>
+                                                        <% } %>
+                                                        
+                                                        <% if (office.address.district && office.address.district.trim() !== '') { %>
+                                                            <div class="flex justify-between">
+                                                                <span class="text-slate-500 text-xs">District:</span>
+                                                                <span class="font-medium text-slate-900"><%= office.address.district %></span>
+                                                            </div>
+                                                        <% } %>
+                                                        
+                                                        <% if (office.address.state && office.address.state.trim() !== '') { %>
+                                                            <div class="flex justify-between">
+                                                                <span class="text-slate-500 text-xs">State:</span>
+                                                                <span class="font-medium text-slate-900"><%= office.address.state %></span>
+                                                            </div>
+                                                        <% } %>
+                                                        
+                                                        <% if (office.address.pinCode && office.address.pinCode.trim() !== '') { %>
+                                                            <div class="flex justify-between">
+                                                                <span class="text-slate-500 text-xs">Pincode:</span>
+                                                                <span class="font-medium text-blue-600"><%= office.address.pinCode %></span>
+                                                            </div>
+                                                        <% } %>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <% } else { %>
+                                            <span class="text-slate-400 italic text-sm">No address details</span>
+                                        <% } %>
+                                        
+                                        <!-- GSTIN -->
+                                        <% if (office.gstin && office.gstin.trim() !== '') { %>
+                                            <div class="border-t border-gray-200 pt-3 mt-3">
+                                                <div class="flex justify-between">
+                                                    <span class="text-slate-500 text-xs">GSTIN:</span>
+                                                    <span class="font-mono font-semibold text-xs bg-slate-100 px-2 py-1 rounded">
+                                                        <%= office.gstin %>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        <% } %>
                                     </div>
-                                    <a href="<%= doc.secure_url %>" 
-                                       target="_blank"
-                                       class="btn-secondary px-3 py-1 rounded text-sm">View</a>
+                                <% }) %>
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <!-- Tax Assessments -->
+                    <% if (seller.taxAssessments && seller.taxAssessments.length > 0) { %>
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+                            <i class="fas fa-file-invoice-dollar mr-2 text-propload-secondary"></i>
+                            Tax Assessments
+                        </h2>
+                        
+                        <div class="space-y-4 text-sm">
+                            <% seller.taxAssessments.forEach(function(tax, idx) { %>
+                                <div class="border border-gray-200 rounded-lg p-4 sm:p-5">
+                                    <!-- Header with PAN and Year -->
+                                    <div class="flex justify-between items-center mb-3">
+                                        <div>
+                                            <div class="text-xs text-slate-500">PAN</div>
+                                            <div class="font-mono font-semibold text-slate-900"><%= tax.pan || 'N/A' %></div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xs text-slate-500">Assessment Year</div>
+                                            <div class="font-semibold text-slate-900"><%= tax.assessmentYear || 'N/A' %></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Details Grid -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                                        <div>
+                                            <div class="text-xs text-slate-500">ITR Type</div>
+                                            <div class="font-medium text-slate-900"><%= tax.itrType || 'N/A' %></div>
+                                        </div>
+                                        
+                                        <div>
+                                            <div class="text-xs text-slate-500">Acknowledgment No.</div>
+                                            <div class="font-medium text-blue-600">
+                                                <%= tax.ackNumber || 'N/A' %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Tax Documents -->
+                                    <% if (tax.documents && tax.documents.length > 0) { %>
+                                        <div class="mt-3 pt-3 border-t border-gray-200">
+                                            <p class="text-xs text-slate-600 mb-2">
+                                                <i class="fas fa-paperclip mr-1"></i>Tax Documents: <%= tax.documents.length %> file(s)
+                                            </p>
+                                            <div class="flex flex-wrap gap-2">
+                                                <% tax.documents.forEach(function(doc, docIdx) { %>
+<a href="/customer/projects/<%= project._id %>/bids/<%= bid._id %>/seller/<%= bid.seller._id %>/documents/tax?taxIndex=<%= idx %>&docIndex=<%= docIdx %>"  
+                                                       class="customer-download-btn text-xs px-3 py-1">
+                                                        <i class="fas fa-download"></i>
+                                                        Tax Doc <%= docIdx + 1 %>
+                                                        <% if (doc.format) { %>
+                                                            <span class="ml-1">(<%= doc.format.toUpperCase() %>)</span>
+                                                        <% } %>
+                                                    </a>
+                                                <% }) %>
+                                            </div>
+                                        </div>
+                                    <% } else { %>
+                                        <p class="mt-2 text-xs text-slate-500 italic">No tax documents uploaded.</p>
+                                    <% } %>
                                 </div>
                             <% }) %>
                         </div>
+                    </div>
                     <% } %>
-
                 </div>
-            <% }) %>
 
+                <!-- Right Column - Documents and Summary -->
+                <div class="space-y-6">
+                    <!-- ID Documents -->
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-6">ID Documents</h2>
+
+                        <div class="space-y-6">
+                            <!-- Aadhaar Card -->
+                            <div class="document-card">
+                                <div class="document-icon aadhaar">
+                                    <i class="fas fa-id-card"></i>
+                                </div>
+                                <h3 class="font-semibold text-slate-900 text-lg mb-2">Aadhaar Card</h3>
+                                <p class="text-sm text-slate-600 mb-4">
+                                    Government-issued identity proof
+                                </p>
+                                
+                                <% if (seller.Aadhaar && (seller.Aadhaar.secure_url || seller.Aadhaar.url)) { %>
+                                    <div class="space-y-4">
+                                        <div class="flex items-center justify-between">
+                                            <span class="document-status uploaded">
+                                                <i class="fas fa-check-circle mr-1"></i> Verified
+                                            </span>
+                                            <% if (seller.Aadhaar.bytes) { %>
+                                                <span class="text-xs text-slate-500">
+                                                    <%= (seller.Aadhaar.bytes / 1024).toFixed(2) %> KB
+                                                </span>
+                                            <% } %>
+                                        </div>
+                                        
+                                        <div class="flex gap-2">
+                                  <a href="/customer/projects/<%= project._id %>/bids/<%= bid._id %>/seller/<%= bid.seller._id %>/documents/aadhaar" 
+                                               class="customer-download-btn flex-1 justify-center"
+                                               title="Download Aadhaar">
+                                                <i class="fas fa-download mr-2"></i> Download
+                                            </a>
+                                          
+                                        </div>
+                                    </div>
+                                <% } else { %>
+                                    <div class="space-y-4">
+                                        <span class="document-status not-uploaded">
+                                            <i class="fas fa-exclamation-circle mr-1"></i> Not Uploaded
+                                        </span>
+                                        <p class="text-sm text-slate-500 italic">
+                                            Aadhaar card not provided
+                                        </p>
+                                    </div>
+                                <% } %>
+                            </div>
+
+                            <!-- PAN Card -->
+                            <div class="document-card">
+                                <div class="document-icon pan">
+                                    <i class="fas fa-address-card"></i>
+                                </div>
+                                <h3 class="font-semibold text-slate-900 text-lg mb-2">PAN Card</h3>
+                                <p class="text-sm text-slate-600 mb-4">
+                                    Permanent Account Number for tax purposes
+                                </p>
+                                
+                                <% if (seller.Pancard && (seller.Pancard.secure_url || seller.Pancard.url)) { %>
+                                    <div class="space-y-4">
+                                        <div class="flex items-center justify-between">
+                                            <span class="document-status uploaded">
+                                                <i class="fas fa-check-circle mr-1"></i> Verified
+                                            </span>
+                                            <% if (seller.Pancard.bytes) { %>
+                                                <span class="text-xs text-slate-500">
+                                                    <%= (seller.Pancard.bytes / 1024).toFixed(2) %> KB
+                                                </span>
+                                            <% } %>
+                                        </div>
+                                        
+                                        <div class="flex gap-2">
+                                      <a href="/customer/projects/<%= project._id %>/bids/<%= bid._id %>/seller/<%= bid.seller._id %>/documents/pan" 
+                                               class="customer-download-btn flex-1 justify-center"
+                                               title="Download PAN">
+                                                <i class="fas fa-download mr-2"></i> Download
+                                            </a>
+                                           
+                                        </div>
+                                    </div>
+                                <% } else { %>
+                                    <div class="space-y-4">
+                                        <span class="document-status not-uploaded">
+                                            <i class="fas fa-exclamation-circle mr-1"></i> Not Uploaded
+                                        </span>
+                                        <p class="text-sm text-slate-500 italic">
+                                            PAN card not provided
+                                        </p>
+                                    </div>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+
+                   
+
+                    <!-- Bid Information -->
+                    <div class="card p-6">
+                        <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Bid Information</h2>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Project</span>
+                                <span class="font-medium text-slate-900"><%= project.title %></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Bid Amount</span>
+                                <span class="font-bold text-propload-secondary">
+                                    ₹<%= bid.amount.toLocaleString() %>
+                                </span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Bid Status</span>
+                                <span class="px-2 py-1 rounded-full text-xs 
+                                    <%= bid.status === 'won' ? 'bg-green-100 text-green-800' : 
+                                       bid.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                                       'bg-red-100 text-red-800' %>">
+                                    <%= bid.status.charAt(0).toUpperCase() + bid.status.slice(1) %>
+                                </span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Submitted</span>
+                                <span class="font-medium text-slate-900">
+                                    <%= moment(bid.createdAt).format('MMM D, YYYY') %>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-
     </div>
 
+    <script>
+        // Enhanced download helper with loading animation
+        function downloadFile(url, filename){
+            if(!url) return alert('File not available');
+            
+            // Show loading state on the clicked button
+            const clickedBtn = event.target.closest('.customer-download-btn');
+            if (clickedBtn) {
+                const originalHTML = clickedBtn.innerHTML;
+                clickedBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Downloading...';
+                clickedBtn.disabled = true;
+            }
+            
+            // Create hidden iframe for download
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = url;
+            document.body.appendChild(iframe);
+            
+            // Reset button after 3 seconds
+            setTimeout(() => {
+                if (clickedBtn) {
+                    clickedBtn.innerHTML = originalHTML;
+                    clickedBtn.disabled = false;
+                }
+                // Remove iframe after download
+                if (iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            }, 3000);
+        }
+
+        // Add click handlers to download buttons
+        document.querySelectorAll('.customer-download-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                // Check if it's a direct download link
+                if (this.getAttribute('href') && this.getAttribute('href').includes('/documents/')) {
+                    // Let the link work normally
+                    return true;
+                }
+            });
+        });
+    </script>
 </body>
 </html>

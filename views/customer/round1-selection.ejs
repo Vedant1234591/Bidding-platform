@@ -3,391 +3,423 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Select Top 3 - Propload</title>
+    <title>Select Top Bids - Propload</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+
+    <style>
+      body {
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background-color: #f9fafb;
+      }
+
+      .layout-main {
+        margin-left: 0;
+        transition: margin-left 0.3s ease;
+      }
+
+      @media (min-width: 1024px) {
+        .layout-main {
+          margin-left: 280px;
+        }
+      }
+
+      .page-wrapper {
+        max-width: 80rem;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 2.5rem;
+      }
+
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+        flex-wrap: wrap;
+      }
+
+      .page-header-title h1 {
+        font-size: 1.75rem;
+      }
+
+      .page-header-title p {
+        font-size: 0.9rem;
+      }
+
+      .bid-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .bid-card-amount {
+        text-align: right;
+      }
+
+      .bid-card-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .bid-card-actions-left {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 768px) {
+        .page-wrapper {
+          padding: 1.25rem 0.75rem 2rem;
+        }
+
+        .page-header {
+          flex-direction: column;
+          align-items: flex-start;
+          margin-bottom: 1.25rem;
+        }
+      }
+    </style>
 </head>
 <body class="bg-gray-50">
     <%- include('./sideNav') %>
 
-    <!-- Hidden element to store server-side data -->
     <div id="serverData" 
-         data-waiting-queue-count="<%= project.round1Selections.waitingQueue.length %>"
+         data-waiting-queue-count="<%= project.round1Selections && project.round1Selections.waitingQueue ? project.round1Selections.waitingQueue.length : 0 %>"
          style="display: none;">
     </div>
 
-    <div class="ml-0 md:ml-64 transition-all duration-300">
-        <div class="max-w-7xl mx-auto px-4 py-8">
-            <!-- Header -->
-            <div class="flex justify-between items-center mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900">Select Top 3 for Round 2</h1>
-                    <p class="text-gray-600 mt-2">Review and select 3 bids to advance to the final round</p>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <span class="px-4 py-2 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
-                        Round 1.5 - Selection Phase
-                    </span>
-                    <a href="/customer/project/<%= project._id %>" 
-                       class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition duration-300">
-                        Back to Project
-                    </a>
-                </div>
+    <div class="layout-main">
+      <div class="page-wrapper">
+        <div class="page-header">
+          <div class="page-header-title">
+            <h1 class="font-bold text-gray-900">
+              Select Bids for Round 2
+            </h1>
+            <p class="text-gray-600 mt-1">
+              Review and select between 1 and 3 bids to advance to the final round.
+            </p>
+          </div>
+          <div class="page-header-actions">
+            <span class="px-3 py-1 sm:px-4 sm:py-2 bg-purple-100 text-purple-800 rounded-full text-xs sm:text-sm font-medium">
+              Round 1.5 - Selection Phase
+            </span>
+            <a href="/customer/project/<%= project._id %>" 
+               class="bg-gray-300 text-gray-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-gray-400 transition duration-300 text-xs sm:text-sm flex items-center gap-2">
+              <i class="fas fa-arrow-left text-xs"></i>
+              <span>Back to Project</span>
+            </a>
+          </div>
+        </div>
+
+        <%- include('../partials/flash-messages') %>
+
+        <div class="selection-instructions bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6 mb-6 sm:mb-8">
+          <div class="flex items-start gap-3">
+            <i class="fas fa-info-circle text-blue-500 text-lg sm:text-xl mt-0.5"></i>
+            <div>
+              <h3 class="font-semibold text-blue-800 text-sm sm:text-base">Selection Instructions</h3>
+              <p class="text-blue-700 mt-1 text-xs sm:text-sm">
+                Select <strong>between 1 and 3 bids</strong> from the top bidders to advance to Round 2. 
+                If fewer than 3 bids are available, you may select all or only some of them.
+              </p>
+              <p class="text-blue-600 text-[0.7rem] sm:text-sm mt-2">
+                <i class="fas fa-clock mr-1"></i>
+                Defected bids have 24 hours to resubmit. If they don't, the next in the waiting queue will be automatically promoted <strong>before</strong> you make your final selection.
+              </p>
             </div>
+          </div>
+        </div>
 
-            <%- include('../partials/flash-messages') %>
+        <div class="mb-8">
+          <h2 class="text-xl sm:text-2xl font-semibold text-gray-900 mb-2 sm:mb-4">
+            Top Bids from Round 1
+          </h2>
+          <p class="text-gray-600 mb-4 sm:mb-6 text-sm">
+            These are the lowest bids from Round 1. Review each bid and choose which ones should advance to the final Round 2.
+          </p>
 
-            <!-- Selection Info -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
-                <div class="flex items-center">
-                    <i class="fas fa-info-circle text-blue-500 text-xl mr-3"></i>
-                    <div>
-                        <h3 class="font-semibold text-blue-800">Selection Instructions</h3>
-                        <p class="text-blue-700 mt-1">
-                            Select exactly 3 bids to advance to Round 2. You have 24 hours to make your selection. 
-                            The selected bidders will have 24 hours to update their bids in the final round.
-                        </p>
-                        <p class="text-blue-600 text-sm mt-2">
-                            <i class="fas fa-clock mr-1"></i>
-                            Defected bids have 24 hours to resubmit. If they don't, the next in waiting queue will be automatically promoted.
-                        </p>
-                    </div>
-                </div>
-            </div>
+          <form id="selectionForm" action="/customer/project/<%= project._id %>/select-top3" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
-            <!-- Real-time Status Updates -->
-            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center">
-                        <i class="fas fa-sync-alt text-green-600 mr-2"></i>
-                        <span class="text-sm text-green-700">Real-time status updates active</span>
-                    </div>
-                    <div class="flex space-x-2">
-                        <button onclick="location.reload()" 
-                                class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700 transition duration-300 flex items-center">
-                            <i class="fas fa-sync-alt mr-1"></i>
-                            Refresh Now
-                        </button>
-                        <span class="text-xs text-green-600" id="last-updated">
-                            Updated just now
-                        </span>
-                    </div>
-                </div>
-            </div>
+            <% 
+              // Filter visible top3 entries: show correct statuses only (selected, defected, resubmitted)
+              const rawTop3 = (project.round1Selections && project.round1Selections.top3) ? project.round1Selections.top3 : [];
+              const visibleTop3 = rawTop3.filter(function(sel) {
+                if (!sel) return false;
+                const s = String(sel.status || '').toLowerCase();
+                // adjust statuses if your app uses different strings
+                return s === 'selected' || s === 'defected' || s === 'resubmitted';
+              });
+            %>
 
-            <!-- Top 3 Bids Section -->
-            <div class="mb-8">
-                <h2 class="text-2xl font-semibold text-gray-900 mb-4">Top 3 Bids (Selected Automatically)</h2>
-                <p class="text-gray-600 mb-6">These are the 3 lowest bids from Round 1. Review each bid and select which ones to advance.</p>
+            <div class="grid gap-6 mb-8">
+              <% visibleTop3.forEach((selection, index) => { %>
+                <% const bid = selection.bid; %>
+                <div class="responsive-card bg-white shadow rounded-lg p-4 sm:p-6 border-2 <%= selection.status === 'defected' ? 'border-red-300 bg-red-50' : 'border-gray-200' %>"
+                     data-bid-id="<%= bid._id %>"
+                     data-needs-refresh="<%= selection.status === 'defected' ? 'true' : 'false' %>">
+                  
+                  <div class="bid-card-header mb-4">
+                    <div class="flex items-start space-x-3 flex-1">
+                      <div class="flex items-start mt-1">
+                        <input type="checkbox" 
+                               name="selectedBids" 
+                               value="<%= bid._id %>" 
+                               <%= selection.status !== 'defected' ? 'checked' : '' %>
+                               <%= selection.status === 'defected' ? 'disabled' : '' %>
+                               class="h-4 w-4 sm:h-5 sm:w-5 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                      </div>
 
-                <form id="selectionForm" action="/customer/project/<%= project._id %>/select-top3" method="POST">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    
-                    <div class="grid gap-6 mb-8">
-                        <% project.round1Selections.top3.forEach((selection, index) => { %>
-                            <% const bid = selection.bid; %>
-                            <div class="bg-white shadow rounded-lg p-6 border-2 <%= selection.status === 'defected' ? 'border-red-300 bg-red-50' : 'border-gray-200' %>"
-                                 data-bid-id="<%= bid._id %>"
-                                 data-needs-refresh="<%= selection.status === 'defected' ? 'true' : 'false' %>">
-                                <div class="flex justify-between items-start mb-4">
-                                    <div class="flex items-start space-x-4 flex-1">
-                                        <!-- Selection Checkbox -->
-                                        <div class="flex items-start mt-1">
-                                            <input type="checkbox" 
-                                                   name="selectedBids" 
-                                                   value="<%= bid._id %>" 
-                                                   <%= selection.status !== 'defected' ? 'checked' : 'disabled' %>
-                                                   class="h-5 w-5 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
-                                        </div>
-
-                                        <!-- Bidder Info -->
-                                        <div class="flex-1">
-                                            <div class="flex items-center mb-2">
-                                                <h3 class="text-xl font-semibold text-gray-900">
-                                                    <%= bid.seller.companyName || bid.seller.name %>
-                                                </h3>
-                                                <% if (selection.status === 'defected') { %>
-                                                    <span class="ml-3 px-3 py-1 bg-red-100 text-red-800 text-sm rounded-full flex items-center">
-                                                        <i class="fas fa-exclamation-triangle mr-1"></i>
-                                                        DEFECTED
-                                                    </span>
-                                                    <!-- Countdown Timer for Defected Bid -->
-                                                    <% if (bid.resubmissionDeadline && new Date(bid.resubmissionDeadline) > new Date()) { %>
-                                                    <span class="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full" 
-                                                          data-deadline="<%= bid.resubmissionDeadline %>"
-                                                          id="countdown-<%= bid._id %>">
-                                                        Resubmission: <span class="font-mono"><%= moment(bid.resubmissionDeadline).fromNow(true) %></span>
-                                                    </span>
-                                                    <% } else if (bid.resubmissionDeadline) { %>
-                                                    <span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">
-                                                        Resubmission Expired
-                                                    </span>
-                                                    <% } %>
-                                                <% } else { %>
-                                                    <span class="ml-3 px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full">
-                                                        <i class="fas fa-check mr-1"></i>
-                                                        SELECTED
-                                                    </span>
-                                                <% } %>
-                                            </div>
-                                            
-                                            <!-- Rating and Experience -->
-                                            <div class="flex items-center space-x-4 text-sm text-gray-600 mb-3">
-                                                <% if (bid.seller.rating) { %>
-                                                    <div class="flex items-center">
-                                                        <i class="fas fa-star text-yellow-500 mr-1"></i>
-                                                        <span><%= bid.seller.rating.toFixed(1) %> rating</span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (bid.seller.yearsOfExperience) { %>
-                                                    <div class="flex items-center">
-                                                        <i class="fas fa-briefcase text-blue-500 mr-1"></i>
-                                                        <span><%= bid.seller.yearsOfExperience %> years experience</span>
-                                                    </div>
-                                                <% } %>
-                                                <div class="flex items-center">
-                                                    <i class="fas fa-tag text-purple-500 mr-1"></i>
-                                                    <span class="capitalize"><%= bid.seller.specialization || 'General' %></span>
-                                                </div>
-                                            </div>
-
-                                            <!-- Defect Information -->
-                                            <% if (selection.status === 'defected') { %>
-                                                <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-3">
-                                                    <div class="flex items-start">
-                                                        <i class="fas fa-exclamation-circle text-red-500 mt-1 mr-2"></i>
-                                                        <div>
-                                                            <p class="text-red-700 text-sm">
-                                                                <strong>Defect Remarks:</strong> <%= selection.defectRemarks %>
-                                                            </p>
-                                                            <p class="text-red-600 text-xs mt-1">
-                                                                Defect Count: <%= selection.defectCount %> of 3 maximum
-                                                            </p>
-                                                            <% if (bid.agreementResponses && bid.agreementResponses.defectCount > 0) { %>
-                                                            <p class="text-red-600 text-xs mt-1">
-                                                                Previous defects: <%= bid.agreementResponses.defectCount %>
-                                                            </p>
-                                                            <% } %>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            <% } %>
-                                        </div>
-                                    </div>
-
-                                    <!-- Bid Amount -->
-                                    <div class="text-right">
-                                        <p class="text-2xl font-bold text-green-600">$<%= bid.amount.toLocaleString() %></p>
-                                        <p class="text-sm text-gray-500">Bid Amount</p>
-                                        <p class="text-xs text-gray-400 mt-1">
-                                            Submitted: <%= moment(bid.createdAt).format('MMM D, YYYY') %>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <!-- Agreement Responses Section -->
-                                <div class="mt-4 bg-gray-50 border border-gray-200 rounded-md p-4">
-                                    <h4 class="font-semibold text-gray-900 mb-3 flex items-center">
-                                        <i class="fas fa-file-contract text-indigo-500 mr-2"></i>
-                                        Agreement Responses
-                                    </h4>
-                                    <div class="space-y-2 text-sm">
-                                        <% if (agreements && agreements.clauses) { %>
-                                            <% agreements.clauses.forEach(clause => { %>
-                                                <% 
-                                                const response = bid.agreementResponses && bid.agreementResponses.responses ? 
-                                                    bid.agreementResponses.responses.find(r => 
-                                                        r.clauseId && r.clauseId.toString() === clause._id.toString()
-                                                    ) : null;
-                                                %>
-                                                <div class="flex justify-between items-center py-2 border-b border-gray-100 last:border-b-0">
-                                                    <div class="flex-1">
-                                                        <span class="text-gray-700 font-medium"><%= clause.clauseNumber %>. <%= clause.title %></span>
-                                                        <% if (clause.required) { %>
-                                                            <span class="ml-2 px-1 py-0.5 bg-red-100 text-red-800 text-xs rounded">Required</span>
-                                                        <% } %>
-                                                        <p class="text-gray-500 text-xs mt-1"><%= clause.description %></p>
-                                                    </div>
-                                                    <span class="px-2 py-1 rounded text-xs font-medium <%= response && response.agreed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
-                                                        <%= response && response.agreed ? 'AGREED' : 'DISAGREED' %>
-                                                    </span>
-                                                </div>
-                                                <% if (response && !response.agreed && response.remarks) { %>
-                                                    <div class="ml-4 mb-2 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                                                        <p class="text-xs text-yellow-700">
-                                                            <strong>Remarks:</strong> <%= response.remarks %>
-                                                        </p>
-                                                    </div>
-                                                <% } %>
-                                            <% }); %>
-                                        <% } else { %>
-                                            <p class="text-gray-500 text-sm">No agreement responses available.</p>
-                                        <% } %>
-                                    </div>
-                                </div>
-
-                                <!-- Proposal Preview -->
-                                <div class="mt-4 mb-4">
-                                    <h4 class="font-semibold text-gray-900 mb-2">Proposal Summary</h4>
-                                    <p class="text-gray-700 line-clamp-3"><%= bid.proposal %></p>
-                                </div>
-
-                                <!-- Action Buttons -->
-                                <div class="flex justify-between items-center border-t border-gray-100 pt-4">
-                                    <div class="flex space-x-3">
-                                        <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/details" 
-                                           class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition duration-300 text-sm flex items-center">
-                                            <i class="fas fa-eye mr-2"></i>View Full Details
-                                        </a>
-                                        <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/profile" 
-                                           class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-300 text-sm flex items-center">
-                                            <i class="fas fa-user mr-2"></i>View Profile
-                                        </a>
-                                    </div>
-                                    
-                                    <!-- Defect Button -->
-                                    <% if (selection.status !== 'defected') { %>
-                                        <button type="button" 
-                                                onclick="defectBid('<%= bid._id %>')"
-                                                class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 text-sm flex items-center">
-                                            <i class="fas fa-times mr-2"></i>Mark as Defected
-                                        </button>
-                                    <% } else { %>
-                                        <div class="text-center">
-                                            <span class="text-red-600 text-sm font-medium block">Defected</span>
-                                            <span class="text-xs text-gray-500">
-                                                <% if (bid.resubmissionDeadline && new Date(bid.resubmissionDeadline) > new Date()) { %>
-                                                    Resubmission due: <%= moment(bid.resubmissionDeadline).fromNow() %>
-                                                <% } else if (bid.resubmissionDeadline) { %>
-                                                    Resubmission expired
-                                                <% } %>
-                                            </span>
-                                        </div>
-                                    <% } %>
-                                </div>
-                            </div>
-                        <% }); %>
-                    </div>
-
-                    <!-- Waiting Queue -->
-                    <% if (project.round1Selections.waitingQueue.length > 0) { %>
-                        <div class="bg-white shadow rounded-lg p-6 mb-8">
-                            <h2 class="text-2xl font-semibold text-gray-900 mb-4">
-                                <i class="fas fa-users text-blue-500 mr-2"></i>
-                                Waiting Queue
-                            </h2>
-                            <p class="text-gray-600 mb-4">
-                                These bids will automatically replace any defected bids that don't resubmit within 24 hours.
-                                Currently <span class="font-semibold"><%= project.round1Selections.waitingQueue.length %></span> bids in queue.
-                            </p>
-                            
-                            <div class="grid gap-4">
-                                <% project.round1Selections.waitingQueue.forEach((queueItem, index) => { %>
-                                    <% const bid = queueItem.bid; %>
-                                    <div class="border border-gray-200 rounded-lg p-4 bg-blue-50" 
-                                         data-needs-refresh="true">
-                                        <div class="flex justify-between items-center">
-                                            <div class="flex items-center space-x-4">
-                                                <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium flex items-center">
-                                                    <i class="fas fa-clock mr-1"></i>
-                                                    Position <%= queueItem.position %>
-                                                </span>
-                                                <div>
-                                                    <h4 class="font-semibold text-gray-900"><%= bid.seller.companyName || bid.seller.name %></h4>
-                                                    <p class="text-sm text-gray-600">$<%= bid.amount.toLocaleString() %></p>
-                                                    <p class="text-xs text-gray-500">Waiting for promotion opportunity</p>
-                                                </div>
-                                            </div>
-                                            <div class="flex space-x-2">
-                                                <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/details" 
-                                                   class="text-indigo-600 hover:text-indigo-800 text-sm flex items-center">
-                                                    <i class="fas fa-eye mr-1"></i>View Details
-                                                </a>
-                                                <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/profile" 
-                                                   class="bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 transition duration-300 text-xs flex items-center">
-                                                    <i class="fas fa-user mr-1"></i>Profile
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                <% }); %>
-                            </div>
-                        </div>
-                    <% } %>
-
-                    <!-- Selection Summary and Submit -->
-                    <div class="bg-white shadow rounded-lg p-6">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="text-lg font-semibold text-gray-900">Selection Summary</h3>
-                                <p class="text-gray-600">
-                                    Selected <span id="selectedCount">3</span> of 3 required bids
-                                </p>
-                                <p class="text-sm text-gray-500 mt-1">
-                                    <i class="fas fa-info-circle text-blue-500 mr-1"></i>
-                                    All 3 selected bids will advance to the final 24-hour Round 2
-                                </p>
-                            </div>
-                            <div class="space-x-4">
-                                <a href="/customer/project/<%= project._id %>" 
-                                   class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition duration-300">
-                                    Cancel
-                                </a>
-                                <button type="submit" 
-                                        id="submitSelection"
-                                        class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-300 font-semibold flex items-center">
-                                    <i class="fas fa-check-circle mr-2"></i>
-                                    Confirm Selection & Start Round 2
-                                </button>
-                            </div>
+                      <div class="flex-1">
+                        <div class="flex flex-wrap items-center mb-2 gap-2">
+                          <h3 class="text-lg sm:text-xl font-semibold text-gray-900">
+                            <%= bid.seller && (bid.seller.companyName || bid.seller.name) ? (bid.seller.companyName || bid.seller.name) : 'Seller' %>
+                          </h3>
+                          <% if (selection.status === 'defected') { %>
+                            <span class="px-2 sm:px-3 py-1 bg-red-100 text-red-800 text-xs sm:text-sm rounded-full flex items-center">
+                              <i class="fas fa-exclamation-triangle mr-1"></i>
+                              DEFECTED
+                            </span>
+                            <% if (bid.resubmissionDeadline && new Date(bid.resubmissionDeadline) > new Date()) { %>
+                              <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-[0.7rem] sm:text-xs rounded-full" 
+                                    data-deadline="<%= bid.resubmissionDeadline %>"
+                                    id="countdown-<%= bid._id %>">
+                                Resubmission:
+                                <span class="font-mono"><%= moment(bid.resubmissionDeadline).fromNow(true) %></span>
+                              </span>
+                            <% } else if (bid.resubmissionDeadline) { %>
+                              <span class="px-2 py-1 bg-red-100 text-red-800 text-[0.7rem] sm:text-xs rounded-full">
+                                Resubmission Expired
+                              </span>
+                            <% } %>
+                          <% } else { %>
+                            <span class="px-2 sm:px-3 py-1 bg-green-100 text-green-800 text-xs sm:text-sm rounded-full flex items-center">
+                              <i class="fas fa-check mr-1"></i>
+                              TOP BID
+                            </span>
+                          <% } %>
                         </div>
                         
-                        <!-- Important Note -->
-                        <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3">
-                            <p class="text-sm text-yellow-700 flex items-center">
-                                <i class="fas fa-exclamation-triangle mr-2"></i>
-                                <strong>Important:</strong> When you start Round 2, all waiting queue bids will be automatically marked as lost and the top 3 selected bids will have 24 hours to update their bids in the final round.
-                            </p>
+                        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-gray-600 mb-3">
+                          <% if (bid.seller && bid.seller.rating) { %>
+                            <div class="flex items-center">
+                              <i class="fas fa-star text-yellow-500 mr-1 text-xs"></i>
+                              <span><%= bid.seller.rating.toFixed(1) %> rating</span>
+                            </div>
+                          <% } %>
+                          <% if (bid.seller && bid.seller.yearsOfExperience) { %>
+                            <div class="flex items-center">
+                              <i class="fas fa-briefcase text-blue-500 mr-1 text-xs"></i>
+                              <span><%= bid.seller.yearsOfExperience %> years experience</span>
+                            </div>
+                          <% } %>
+                          <div class="flex items-center">
+                            <i class="fas fa-tag text-purple-500 mr-1 text-xs"></i>
+                            <span class="capitalize"><%= (bid.seller && bid.seller.specialization) ? bid.seller.specialization : 'General' %></span>
+                          </div>
                         </div>
+
+                        <% if (selection.status === 'defected') { %>
+                          <div class="bg-red-50 border border-red-200 rounded-md p-3 mb-3">
+                            <div class="flex items-start gap-2">
+                              <i class="fas fa-exclamation-circle text-red-500 mt-0.5 text-sm"></i>
+                              <div>
+                                <p class="text-red-700 text-xs sm:text-sm">
+                                  <strong>Defect Remarks:</strong> <%= selection.defectRemarks || 'No remarks provided' %>
+                                </p>
+                                <p class="text-red-600 text-[0.7rem] sm:text-xs mt-1">
+                                  Defect Count: <%= selection.defectCount || 0 %> of 3 maximum
+                                </p>
+                                <% if (bid.agreementResponses && bid.agreementResponses.defectCount > 0) { %>
+                                  <p class="text-red-600 text-[0.7rem] sm:text-xs mt-1">
+                                    Previous defects: <%= bid.agreementResponses.defectCount %>
+                                  </p>
+                                <% } %>
+                              </div>
+                            </div>
+                          </div>
+                        <% } %>
+                      </div>
                     </div>
-                </form>
+
+                    <div class="bid-card-amount">
+                      <p class="text-xl sm:text-2xl font-bold text-green-600">$<%= (bid.amount || 0).toLocaleString() %></p>
+                      <p class="text-xs sm:text-sm text-gray-500">Bid Amount</p>
+                      <p class="text-[0.7rem] sm:text-xs text-gray-400 mt-1">
+                        Submitted: <%= moment(bid.createdAt).format('MMM D, YYYY') %>
+                      </p>
+                    </div>
+                  </div>
+
+
+                  <div class="mt-3 sm:mt-4 mb-3 sm:mb-4">
+                    <h4 class="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base">Proposal Summary</h4>
+                    <p class="text-gray-700 text-xs sm:text-sm line-clamp-3"><%= bid.proposal %></p>
+                  </div>
+
+                  <div class="bid-card-actions border-t border-gray-100 pt-3 sm:pt-4">
+                    <div class="bid-card-actions-left">
+                      <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/details" 
+                         class="bg-indigo-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-indigo-700 transition duration-300 text-xs sm:text-sm flex items-center">
+                        <i class="fas fa-eye mr-2 text-xs"></i>View Full Details
+                      </a>
+                      <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/profile" 
+                         class="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-300 text-xs sm:text-sm flex items-center">
+                        <i class="fas fa-user mr-2 text-xs"></i>View Profile
+                      </a>
+                    </div>
+                    
+                    <% if (selection.status !== 'defected') { %>
+                      <button type="button" 
+                              onclick="defectBid('<%= bid._id %>')"
+                              class="bg-red-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 text-xs sm:text-sm flex items-center">
+                        <i class="fas fa-times mr-2 text-xs"></i>Mark as Defected
+                      </button>
+                    <% } else { %>
+                      <div class="text-center text-xs sm:text-sm">
+                        <span class="text-red-600 font-medium block">Defected</span>
+                        <span class="text-[0.7rem] text-gray-500">
+                          <% if (bid.resubmissionDeadline && new Date(bid.resubmissionDeadline) > new Date()) { %>
+                            Resubmission due: <%= moment(bid.resubmissionDeadline).fromNow() %>
+                          <% } else if (bid.resubmissionDeadline) { %>
+                            Resubmission expired
+                          <% } %>
+                        </span>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+              <% }); %>
             </div>
+
+            <% if (project.round1Selections && project.round1Selections.waitingQueue && project.round1Selections.waitingQueue.length > 0) { %>
+              <div class="bg-white shadow rounded-lg p-4 sm:p-6 mb-8">
+                <h2 class="text-xl sm:text-2xl font-semibold text-gray-900 mb-2 sm:mb-4 flex items-center gap-2">
+                  <i class="fas fa-users text-blue-500"></i>
+                  Waiting Queue
+                </h2>
+                <p class="text-gray-600 mb-3 sm:mb-4 text-xs sm:text-sm">
+                  These bids will automatically replace any defected bids that don't resubmit within 24 hours 
+                  <strong>before</strong> you start Round 2. Once Round 2 starts, all waiting queue bids will be marked as lost.
+                </p>
+                
+                <div class="grid gap-4">
+                  <% project.round1Selections.waitingQueue.forEach((queueItem, index) => { %>
+                    <% const bid = queueItem.bid; %>
+                    <div class="border border-gray-200 rounded-lg p-3 sm:p-4 bg-blue-50" 
+                         data-needs-refresh="true">
+                      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div class="flex items-start gap-3">
+                          <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs sm:text-sm font-medium flex items-center">
+                            <i class="fas fa-clock mr-1 text-xs"></i>
+                            Position <%= queueItem.position %>
+                          </span>
+                          <div>
+                            <h4 class="font-semibold text-gray-900 text-sm sm:text-base"><%= bid.seller && (bid.seller.companyName || bid.seller.name) ? (bid.seller.companyName || bid.seller.name) : 'Seller' %></h4>
+                            <p class="text-xs sm:text-sm text-gray-600">$<%= (bid.amount || 0).toLocaleString() %></p>
+                            <p class="text-[0.7rem] sm:text-xs text-gray-500">Waiting for promotion opportunity</p>
+                          </div>
+                        </div>
+                       
+                      </div>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+            <% } %>
+
+            <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+              <div class="summary-row">
+                <div class="selection-summary-text">
+                  <h3 class="text-base sm:text-lg font-semibold text-gray-900">
+                    Selection Summary
+                  </h3>
+                  <p class="text-gray-600 text-xs sm:text-sm">
+                    Selected <span id="selectedCount">0</span> of up to 3 bids
+                  </p>
+                  <p class="text-[0.7rem] sm:text-sm text-gray-500 mt-1">
+                    <i class="fas fa-info-circle text-blue-500 mr-1"></i>
+                    All <strong>selected</strong> bids will advance to the final 24-hour Round 2. 
+                    Any remaining top-3 bids that you do <strong>not</strong> select will be marked as lost.
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2 sm:space-x-4">
+                  <a href="/customer/project/<%= project._id %>" 
+                     class="bg-gray-300 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 rounded-lg hover:bg-gray-400 transition duration-300 text-xs sm:text-sm flex items-center justify-center">
+                    Cancel
+                  </a>
+                  <button type="submit" 
+                          id="submitSelection"
+                          class="bg-yellow-500 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 transition duration-300 font-semibold text-xs sm:text-sm flex items-center justify-center"
+                          disabled>
+                    <i class="fas fa-exclamation-triangle mr-2 text-xs"></i>
+                    Select at least 1 bid
+                  </button>
+                </div>
+              </div>
+              
+              <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3">
+                <p class="text-[0.7rem] sm:text-sm text-yellow-700 flex items-start gap-2">
+                  <i class="fas fa-exclamation-triangle mt-0.5"></i>
+                  <span>
+                    <strong>Important:</strong> When you start Round 2, all waiting queue bids will be automatically marked as lost. 
+                    Only the bids you have selected (1–3) will be able to update their bids in the final round.
+                  </span>
+                </p>
+              </div>
+            </div>
+          </form>
         </div>
+      </div>
     </div>
 
     <!-- Defect Modal -->
     <div id="defectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-lg p-6 w-11/12 max-w-md">
-            <h2 class="text-xl font-semibold mb-4 flex items-center text-red-600">
-                <i class="fas fa-exclamation-triangle mr-2"></i>
+        <div class="bg-white rounded-lg p-4 sm:p-6 w-11/12 max-w-md">
+            <h2 class="text-lg sm:text-xl font-semibold mb-4 flex items-center text-red-600">
+                <i class="fas fa-exclamation-triangle mr-2 text-sm sm:text-base"></i>
                 Mark Bid as Defected
             </h2>
             <form id="defectForm" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <div class="mb-4">
-                    <label for="defectRemarks" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="defectRemarks" class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                         Defect Remarks *
                     </label>
                     <textarea id="defectRemarks" 
                               name="remarks" 
                               rows="4" 
                               required
-                              class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-red-500 focus:border-red-500"
+                              class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-xs sm:text-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
                               placeholder="Explain why this bid is being marked as defected. The seller will have 24 hours to address these concerns and resubmit..."></textarea>
-                    <p class="text-xs text-gray-500 mt-1">
-                        The seller will receive these remarks and have 24 hours to resubmit their bid. If they don't resubmit in time, they will be automatically replaced by the next bidder in the waiting queue.
+                    <p class="text-[0.7rem] sm:text-xs text-gray-500 mt-1">
+                        The seller will receive these remarks and have 24 hours to resubmit their bid. If they don't resubmit in time, they may be replaced by the next bidder in the waiting queue.
                     </p>
                 </div>
                 <div class="flex justify-end space-x-3">
                     <button type="button" 
                             onclick="closeDefectModal()"
-                            class="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 transition duration-300">
+                            class="bg-gray-300 text-gray-700 px-3 sm:px-4 py-2 rounded-md hover:bg-gray-400 transition duration-300 text-xs sm:text-sm">
                         Cancel
                     </button>
                     <button type="submit" 
-                            class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300 flex items-center">
-                        <i class="fas fa-times mr-2"></i>
+                            class="bg-red-600 text-white px-3 sm:px-4 py-2 rounded-md hover:bg-red-700 transition duration-300 text-xs sm:text-sm flex items-center">
+                        <i class="fas fa-times mr-2 text-xs"></i>
                         Mark as Defected
                     </button>
                 </div>
@@ -395,130 +427,150 @@
         </div>
     </div>
 
-    <script>
-    let currentBidId = null;
+  <script>
+  let currentBidId = null;
 
-    // Update selected count
-    function updateSelectedCount() {
-        const selectedCount = document.querySelectorAll('input[name="selectedBids"]:checked').length;
-        document.getElementById('selectedCount').textContent = selectedCount;
-        
-        const submitBtn = document.getElementById('submitSelection');
-        submitBtn.disabled = selectedCount !== 3;
-        
-        // Update button text based on selection count
-        if (selectedCount === 3) {
-            submitBtn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Confirm Selection & Start Round 2';
-            submitBtn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
-            submitBtn.classList.add('bg-green-600', 'hover:bg-green-700');
-        } else {
-            submitBtn.innerHTML = `<i class="fas fa-exclamation-triangle mr-2"></i>Select ${3 - selectedCount} More Bid${3 - selectedCount !== 1 ? 's' : ''}`;
-            submitBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
-            submitBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+  function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('input[name="selectedBids"]:not(:disabled)');
+    const selectedCheckboxes = document.querySelectorAll('input[name="selectedBids"]:checked');
+    const selectedCount = selectedCheckboxes.length;
+    const selectedSpan = document.getElementById('selectedCount');
+    const submitBtn = document.getElementById('submitSelection');
+
+    if (selectedSpan) {
+      selectedSpan.textContent = selectedCount;
+    }
+
+    // Rules: 1–3 allowed
+    if (selectedCount === 0) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-exclamation-triangle mr-2 text-xs"></i>Select at least 1 bid';
+      submitBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+      submitBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+    } else if (selectedCount > 3) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-exclamation-triangle mr-2 text-xs"></i>Maximum 3 bids allowed';
+      submitBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+      submitBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML =
+        '<i class="fas fa-check-circle mr-2 text-xs"></i>Confirm Selection & Start Round 2 (' +
+        selectedCount +
+        ' bid' +
+        (selectedCount > 1 ? 's' : '') +
+        ')';
+      submitBtn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+      submitBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+    }
+  }
+
+  function defectBid(bidId) {
+    currentBidId = bidId;
+    // set form action dynamically
+    document.getElementById('defectForm').action = `/customer/project/<%= project._id %>/bid/${bidId}/defect`;
+    document.getElementById('defectModal').classList.remove('hidden');
+  }
+
+  function closeDefectModal() {
+    document.getElementById('defectModal').classList.add('hidden');
+    document.getElementById('defectRemarks').value = '';
+    currentBidId = null;
+  }
+
+  // Update countdown text, and return true if any deadline is expired
+  function updateDefectCountdownsAndCheckExpired() {
+    let anyExpired = false;
+
+    document.querySelectorAll('[data-deadline]').forEach(element => {
+      const deadlineAttr = element.getAttribute('data-deadline');
+      if (!deadlineAttr) return;
+
+      const deadline = new Date(deadlineAttr);
+      const now = new Date();
+      const timeLeft = deadline - now;
+
+      if (timeLeft <= 0) {
+        // mark as expired visually
+        element.innerHTML = '<span class="font-mono">Resubmission Expired</span>';
+        element.classList.remove('bg-yellow-100', 'text-yellow-800');
+        element.classList.add('bg-red-100', 'text-red-800');
+        anyExpired = true;
+      } else {
+        const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+        const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+        const span = element.querySelector('span');
+        if (span) {
+          span.textContent = `${hours}h ${minutes}m`;
         }
-    }
-
-    // Defect bid functionality
-    function defectBid(bidId) {
-        currentBidId = bidId;
-        document.getElementById('defectForm').action = `/customer/project/<%= project._id %>/bid/${bidId}/defect`;
-        document.getElementById('defectModal').classList.remove('hidden');
-    }
-
-    function closeDefectModal() {
-        document.getElementById('defectModal').classList.add('hidden');
-        document.getElementById('defectRemarks').value = '';
-        currentBidId = null;
-    }
-
-    // Update countdown timers for defected bids
-    function updateDefectCountdowns() {
-        document.querySelectorAll('[data-deadline]').forEach(element => {
-            const deadline = new Date(element.getAttribute('data-deadline'));
-            const now = new Date();
-            const timeLeft = deadline - now;
-            
-            if (timeLeft <= 0) {
-                element.innerHTML = '<span class="font-mono">Resubmission Expired</span>';
-                element.classList.remove('bg-yellow-100', 'text-yellow-800');
-                element.classList.add('bg-red-100', 'text-red-800');
-            } else {
-                const hours = Math.floor(timeLeft / (1000 * 60 * 60));
-                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-                element.querySelector('span').textContent = `${hours}h ${minutes}m`;
-            }
-        });
-    }
-
-    // Form validation
-    document.getElementById('selectionForm').addEventListener('submit', function(e) {
-        const selectedCount = document.querySelectorAll('input[name="selectedBids"]:checked').length;
-        if (selectedCount !== 3) {
-            e.preventDefault();
-            alert('Please select exactly 3 bids to proceed to Round 2.');
-        } else {
-            // Get waiting queue count from data attribute
-            const serverData = document.getElementById('serverData');
-            const waitingQueueCount = serverData ? parseInt(serverData.getAttribute('data-waiting-queue-count')) : 0;
-            
-            if (waitingQueueCount > 0) {
-                const confirmed = confirm(
-                    `Starting Round 2 will automatically mark ${waitingQueueCount} bid(s) in the waiting queue as lost. Are you sure you want to proceed?`
-                );
-                if (!confirmed) {
-                    e.preventDefault();
-                }
-            }
-        }
+      }
     });
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', function() {
-        // Add event listeners to checkboxes
-        document.querySelectorAll('input[name="selectedBids"]').forEach(checkbox => {
-            checkbox.addEventListener('change', updateSelectedCount);
-        });
-        
-        // Initialize counts and timers
-        updateSelectedCount();
-        updateDefectCountdowns();
-        
-        // Update countdowns every minute
-        setInterval(updateDefectCountdowns, 60000);
-        
-        // Update last updated timestamp
-        setInterval(() => {
-            const lastUpdated = document.getElementById('last-updated');
-            if (lastUpdated) {
-                lastUpdated.textContent = 'Updated ' + moment().fromNow();
-            }
-        }, 60000);
+    return anyExpired;
+  }
+
+  // Validate selection on submit
+  document.getElementById('selectionForm').addEventListener('submit', function (e) {
+    const selectedCount = document.querySelectorAll('input[name="selectedBids"]:checked').length;
+    if (selectedCount < 1 || selectedCount > 3) {
+      e.preventDefault();
+      alert('Please select between 1 and 3 bids to proceed to Round 2.');
+    } else {
+      const serverData = document.getElementById('serverData');
+      const waitingQueueCount = serverData ? parseInt(serverData.getAttribute('data-waiting-queue-count')) : 0;
+
+      if (waitingQueueCount > 0) {
+        const confirmed = confirm(
+          `Starting Round 2 will automatically mark ${waitingQueueCount} bid(s) in the waiting queue as lost. Are you sure you want to proceed?`
+        );
+        if (!confirmed) {
+          e.preventDefault();
+        }
+      }
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('input[name="selectedBids"]').forEach(checkbox => {
+      checkbox.addEventListener('change', updateSelectedCount);
     });
 
-    // Auto-refresh for real-time status updates (every 30 seconds)
+    updateSelectedCount();
+    updateDefectCountdownsAndCheckExpired();
+
+    // Only update the text every 60s, no reload here
+    setInterval(updateDefectCountdownsAndCheckExpired, 60 * 1000);
+
+    // Optional "last updated" text, if you have element with this ID
     setInterval(() => {
-        const needsRefresh = document.querySelectorAll('[data-needs-refresh="true"]').length > 0;
-        const hasDefectedBids = document.querySelectorAll('[data-deadline]').length > 0;
-        
-        if (needsRefresh || hasDefectedBids) {
-            console.log('Auto-refreshing for status updates...');
-            location.reload();
-        }
-    }, 30000);
+      const lastUpdated = document.getElementById('last-updated');
+      if (lastUpdated) {
+        lastUpdated.textContent = 'Updated ' + moment().fromNow();
+      }
+    }, 60 * 1000);
+  });
 
-    // Close modal on ESC
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeDefectModal();
-        }
-    });
+  // 🔁 IMPORTANT: Reload ONLY when at least one defect deadline is expired
+  setInterval(() => {
+    const expired = updateDefectCountdownsAndCheckExpired();
+    if (expired) {
+      console.log('Detected expired defected bid – reloading to apply promotion.');
+      location.reload();
+    }
+  }, 5 * 1000); // 5 seconds for testing; you can increase later
 
-    // Close modal when clicking outside
-    document.getElementById('defectModal').addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeDefectModal();
-        }
-    });
-    </script>
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeDefectModal();
+    }
+  });
+
+  document.getElementById('defectModal').addEventListener('click', function (e) {
+    if (e.target === this) {
+      closeDefectModal();
+    }
+  });
+</script>
+
 </body>
 </html>

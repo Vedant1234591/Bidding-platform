@@ -129,14 +129,14 @@
                                id="amount" 
                                name="amount" 
                                required 
-                               min="<%= project.bidSettings.startingBid %>" 
+                     
                                step="0.01"
                                value="<%= bid.round2Bid ? bid.round2Bid.amount : bid.amount %>"
                                class="w-full border border-gray-300 rounded-lg shadow-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold"
                                placeholder="Enter your final bid amount">
                     </div>
                     <div class="flex justify-between text-sm text-gray-500 mt-1">
-                        <span>Minimum: $<%= project.bidSettings.startingBid %></span>
+                        <span>Expected bid: $<%= project.bidSettings.startingBid %></span>
                         <span class="font-medium">Round 1: $<%= bid.amount.toLocaleString() %></span>
                     </div>
                     <p class="text-xs text-green-600 mt-1">

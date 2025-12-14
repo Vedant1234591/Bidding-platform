@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Notice = require('../models/Notice');
 const Agreement = require('../models/Agreement');
 const PDFGenerator = require('../services/pdfGenerator');
+const EmailService = require("./emailServices");
 
 class StatusAutomationService {
     constructor() {
@@ -15,7 +16,7 @@ class StatusAutomationService {
     // ==================== CORE AUTOMATION METHOD ====================
     async updateAllProjectStatuses() {
         try {
-            console.log('🔄 === COMPLETE PROJECT LIFECYCLE AUTOMATION STARTED ===');
+           
             const now = new Date();
             
             let results = {
@@ -41,11 +42,6 @@ class StatusAutomationService {
                 waitingPromoted: 0
             };
 
-            // 🔄 PHASE 1: Project Verification & Auto-Submission
-            await this.handleProjectVerificationStatus(results, now);
-            
-            // 🔄 PHASE 2: Activate Admin-Approved Projects
-            await this.activateApprovedProjects(results, now);
             
             // 🔄 PHASE 3: Bidding Rounds Management
             await this.manageBiddingRounds(results, now);
@@ -56,274 +52,55 @@ class StatusAutomationService {
             // 🔄 PHASE 5: Contract Management
             await this.manageContracts(results, now);
             
-            // 🔄 PHASE 6: Project Completion
-            await this.completeProjects(results, now);
+           
             
             // 🔄 PHASE 7: Cleanup Expired Projects
             await this.cleanupExpiredProjects(results, now);
 
-            console.log('\n📊 === COMPLETE AUTOMATION SUMMARY ===');
+      
             Object.entries(results).forEach(([key, value]) => {
                 if (value > 0) {
                     console.log(`📈 ${key}: ${value}`);
                 }
             });
             
-            console.log('✅ === AUTOMATION CYCLE COMPLETED ===\n');
+      
             return results;
 
         } catch (error) {
-            console.error('❌ Complete automation error:', error);
+          
             throw error;
         }
     }
 
-    // ==================== PROJECT VERIFICATION ====================
-    async handleProjectVerificationStatus(results, now) {
-        try {
-            // Auto-submit drafted projects for verification after 24 hours
-            const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-            const draftedProjects = await Project.find({
-                status: 'drafted',
-                createdAt: { $lte: twentyFourHoursAgo }
-            }).populate('customer');
-
-            console.log(`📝 Found ${draftedProjects.length} drafted projects to check`);
-
-            for (const project of draftedProjects) {
-                try {
-                    // Validate required fields
-                    const requiredFields = [
-                        'title', 'description', 'requirements', 
-                        'location.address', 'location.city', 'location.state', 'location.zipCode',
-                        'contact.phone', 'timeline.startDate', 'timeline.endDate',
-                        'bidSettings.startingBid', 'bidSettings.bidEndDate'
-                    ];
-                    
-                    let missingFields = [];
-                    for (const field of requiredFields) {
-                        const value = field.split('.').reduce((obj, key) => obj && obj[key], project);
-                        if (!value || value.toString().trim() === '') {
-                            missingFields.push(field);
-                        }
-                    }
-
-                    if (missingFields.length > 0) {
-                        console.log(`⏭️ Skipping ${project.title} - missing: ${missingFields.join(', ')}`);
-                        continue;
-                    }
-
-                    // Submit for verification
-                    project.status = 'pending';
-                    project.adminStatus = 'pending';
-                    await project.save();
-                    
-                    results.autoSubmitted++;
-                    console.log(`✅ Auto-submitted: ${project.title}`);
-                    
-                    // Notify customer
-                    await this.createNotice(
-                        `Project Submitted - ${project.title}`,
-                        'Your project has been automatically submitted for admin verification.',
-                        'customer',
-                        'info',
-                        project.customer._id
-                    );
-                    
-                    // Notify admin
-                    await this.createNotice(
-                        `New Project for Verification - ${project.title}`,
-                        `A new project "${project.title}" has been submitted for verification.`,
-                        'admin',
-                        'info'
-                    );
-                    
-                } catch (error) {
-                    console.error(`❌ Error auto-submitting ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Project verification error:', error);
-        }
-    }
-
-    // ==================== ACTIVATE APPROVED PROJECTS ====================
-    async activateApprovedProjects(results, now) {
-        try {
-            const approvedProjects = await Project.find({
-                adminStatus: 'approved',
-                status: 'pending'
-            }).populate('customer');
-
-            console.log(`✅ Found ${approvedProjects.length} approved projects to activate`);
-
-            for (const project of approvedProjects) {
-                try {
-                    // Create agreements for the project
-                    const agreement = await Agreement.createDefaultAgreements(project);
-                    results.agreementsCreated++;
-
-                    // Activate project and start Round 1 bidding
-                    project.status = 'active';
-                    project.bidSettings.isActive = true;
-                    project.isPublic = true;
-                    
-                    // Initialize Round 1 bidding
-                    project.biddingRounds.round1.startDate = new Date();
-                    project.biddingRounds.round1.endDate = project.bidSettings.bidEndDate;
-                    project.biddingRounds.round1.status = 'active';
-                    project.biddingRounds.currentRound = 1;
-                    
-                    await project.save();
-                    
-                    results.draftedToActive++;
-                    results.adminApproved++;
-                    console.log(`🚀 Activated project: ${project.title}`);
-                    
-                    // Notify customer
-                    await this.createNotice(
-                        `Project Approved and Active - ${project.title}`,
-                        'Your project has been approved and is now active for Round 1 bidding.',
-                        'customer',
-                        'success',
-                        project.customer._id
-                    );
-
-                    // Notify all sellers
-                    await this.createNotice(
-                        `New Project Available - ${project.title}`,
-                        `A new project "${project.title}" is now available for Round 1 bidding.`,
-                        'seller',
-                        'info'
-                    );
-                    
-                } catch (error) {
-                    console.error(`❌ Failed to activate ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Project activation error:', error);
-        }
-    }
 
     // ==================== BIDDING ROUNDS MANAGEMENT ====================
     async manageBiddingRounds(results, now) {
         try {
-            console.log('🔄 Managing bidding rounds...');
+         
             
             // 🎯 PHASE 1: Process Round 1 Completion
             await this.processRound1Completion(results, now);
             
-            // 🎯 PHASE 2: Process Customer Selection Phase
-            await this.processSelectionPhase(results, now);
+        
             
             // 🎯 PHASE 3: Process Round 2 Completion & Winner Selection
             await this.processRound2Completion(results, now);
 
         } catch (error) {
-            console.error('❌ Bidding rounds management error:', error);
+       
         }
     }
 
    
-    // 🎯 SELECTION PHASE - CUSTOMER SELECTS TOP 3 FROM TOP 10
-    async processSelectionPhase(results, now) {
-        try {
-            // Check for projects where selection deadline has passed but customer hasn't selected
-            const expiredSelectionProjects = await Project.find({
-                'biddingRounds.currentRound': 1.5,
-                'biddingRounds.selectionDeadline': { $lte: now },
-                'biddingRounds.round2.status': 'pending'
-            }).populate('customer');
-
-            console.log(`⏰ Processing ${expiredSelectionProjects.length} expired selection projects`);
-
-            for (const project of expiredSelectionProjects) {
-                try {
-                    // Auto-select the current top 3 for Round 2
-                    const currentTop3 = project.round1Selections.top3
-                        .filter(selection => selection.status === 'selected' || selection.status === 'resubmitted')
-                        .slice(0, 3);
-
-                    if (currentTop3.length === 3) {
-                        const selectedBidIds = currentTop3.map(selection => selection.bid);
-                        await project.selectTop3ForRound2(selectedBidIds);
-
-                        console.log(`✅ Auto-selected top 3 for Round 2: ${project.title}`);
-                        results.round2Started++;
-
-                        // Notify customer
-                        await this.createNotice(
-                            `Round 2 Auto-Started - ${project.title}`,
-                            'Round 2 has been automatically started with the current top 3 bids since no selection was made within 24 hours.',
-                            'customer',
-                            'info',
-                            project.customer._id
-                        );
-
-                        // Notify selected sellers
-                        for (const selection of currentTop3) {
-                            const bid = await Bid.findById(selection.bid).populate('seller');
-                            if (bid && bid.seller) {
-                                await this.createNotice(
-                                    `Selected for Round 2 - ${project.title}`,
-                                    `Your bid has been automatically selected for Round 2. You can update your bid within the next 24 hours.`,
-                                    'seller',
-                                    'success',
-                                    bid.seller._id
-                                );
-                            }
-                        }
-
-                        // Notify waiting queue sellers they are now lost
-                        const waitingBids = await Bid.find({
-                            project: project._id,
-                            selectionStatus: 'waiting-queue'
-                        }).populate('seller');
-
-                        for (const bid of waitingBids) {
-                            await this.createNotice(
-                                `Project Completed - ${project.title}`,
-                                'The project has moved to Round 2 and your bid in waiting queue is now marked as lost.',
-                                'seller',
-                                'info',
-                                bid.seller._id
-                            );
-                        }
-
-                    } else {
-                        // Not enough valid bids - project fails
-                        await project.markAsFailed();
-                        console.log(`❌ Project failed - not enough valid bids: ${project.title}`);
-                        results.projectsFailed++;
-
-                        await this.createNotice(
-                            `Project Failed - ${project.title}`,
-                            'Project failed because there were not enough valid bids for Round 2.',
-                            'customer',
-                            'error',
-                            project.customer._id
-                        );
-                    }
-
-                } catch (error) {
-                    console.error(`❌ Error processing expired selection for ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Selection phase error:', error);
-        }
-    }
-
+ 
 
 
 
 
     // ==================== ROUND 1 COMPLETION ====================
 // ==================== ROUND 1 COMPLETION ====================
+// 2) Updated processRound1Completion with notices + emails
 async processRound1Completion(results, now) {
   try {
     const round1Projects = await Project.find({
@@ -331,15 +108,13 @@ async processRound1Completion(results, now) {
       'biddingRounds.round1.status': 'active',
       'biddingRounds.round1.endDate': { $lte: now },
       'biddingRounds.round1.autoSelectionCompleted': { $ne: true }
-    }).populate('customer');
+    }).populate('customer', 'name email');
 
-    console.log(`🎯 Processing ${round1Projects.length} Round 1 projects for completion`);
 
     for (const project of round1Projects) {
       try {
-        console.log(`🔄 Completing Round 1 for: ${project.title}`);
+     
         
-        // Check if there are any bids for this project
         const bidCount = await Bid.countDocuments({ 
           project: project._id,
           $or: [
@@ -348,29 +123,18 @@ async processRound1Completion(results, now) {
           ]
         });
         
-        console.log(`📊 Found ${bidCount} total bids for project ${project.title}`);
+      
         
         if (bidCount === 0) {
-          console.log(`❌ No bids found for project: ${project.title}, marking as failed`);
+      
           project.status = 'failed';
           project.biddingRounds.round1.status = 'completed';
           project.biddingRounds.round1Completed = true;
           project.biddingRounds.currentRound = 1.5;
           await project.save();
           results.projectsFailed++;
-          continue;
-        }
-        
-        // Use project method to complete Round 1 and auto-select top 3 + waiting queue
-        await project.completeRound1();
-        
-        // Reload project to get updated status
-        const updatedProject = await Project.findById(project._id);
-        
-        if (updatedProject.status === 'failed') {
-          console.log(`❌ Project failed after Round 1 completion: ${project.title}`);
-          results.projectsFailed++;
-          
+
+          // Notice for failed project
           await this.createNotice(
             `Project Failed - ${project.title}`,
             'The project failed because there were no eligible bids for Round 1 selection.',
@@ -378,24 +142,63 @@ async processRound1Completion(results, now) {
             'error',
             project.customer._id
           );
+
+          // Email to customer about failure
+          await EmailService.sendRound1FailedCustomer(
+            project.customer.email,
+            project.title
+          );
+
+          continue;
+        }
+        
+        // Complete Round 1 via project method
+        await project.completeRound1();
+        
+        // Reload project to get updated status
+        const updatedProject = await Project.findById(project._id).populate('customer', 'name email');
+        
+        if (updatedProject.status === 'failed') {
+    
+          results.projectsFailed++;
+          
+          await this.createNotice(
+            `Project Failed - ${project.title}`,
+            'The project failed because there were no eligible bids for Round 1 selection.',
+            'customer',
+            'error',
+            updatedProject.customer._id
+          );
+
+          await EmailService.sendRound1FailedCustomer(
+            updatedProject.customer.email,
+            updatedProject.title
+          );
+
         } else {
           results.round1Completed++;
-          console.log(`✅ Round 1 completed: ${project.title}`);
+      
           
-          // Notify customer
+          // Notify customer (notice)
           await this.createNotice(
             `Round 1 Completed - ${project.title}`,
-            'Round 1 bidding has ended. Top 3 bids have been automatically selected for your review. You have 24 hours to select or mark defects.',
+            'Round 1 bidding has ended. Top 3 bids have been automatically selected for your review.',
             'customer',
             'info',
-            project.customer._id
+            updatedProject.customer._id
+          );
+
+          // Email to customer
+          await EmailService.sendRound1CompletedCustomer(
+            updatedProject.customer.email,
+            updatedProject.title
           );
 
           // Notify top 3 sellers
           const top3Bids = await Bid.find({
             project: project._id,
             selectionStatus: 'selected-round1'
-          }).populate('seller');
+          }).populate('seller', 'name email');
 
           for (const bid of top3Bids) {
             await this.createNotice(
@@ -405,13 +208,18 @@ async processRound1Completion(results, now) {
               'success',
               bid.seller._id
             );
+
+            await EmailService.sendRound1SelectedSeller(
+              bid.seller.email,
+              project.title
+            );
           }
 
           // Notify waiting queue sellers
           const waitingBids = await Bid.find({
             project: project._id,
             selectionStatus: 'waiting-queue'
-          }).populate('seller');
+          }).populate('seller', 'name email');
 
           for (const bid of waitingBids) {
             await this.createNotice(
@@ -421,14 +229,40 @@ async processRound1Completion(results, now) {
               'info',
               bid.seller._id
             );
+
+            await EmailService.sendRound1WaitingSeller(
+              bid.seller.email,
+              project.title,
+              bid.queuePosition
+            );
+          }
+
+          // Notify lost sellers
+          const lost = await Bid.find({
+            project: project._id,
+            selectionStatus: 'lost'
+          }).populate('seller', 'name email');
+
+          for (const bid of lost) {
+            await this.createNotice(
+              `Bid Not Selected - ${project.title}`,
+              `Your bid is outside the top 10 for this project after Round 1.`,
+              'seller',
+              'info',
+              bid.seller._id
+            );
+
+            await EmailService.sendRound1LostSeller(
+              bid.seller.email,
+              project.title
+            );
           }
         }
 
       } catch (error) {
-        console.error(`❌ Error completing Round 1 for ${project.title}:`, error.message);
+      
         results.validationErrors++;
         
-        // Mark project as failed if Round 1 completion fails
         project.status = 'failed';
         project.biddingRounds.round1.status = 'completed';
         await project.save();
@@ -436,13 +270,14 @@ async processRound1Completion(results, now) {
       }
     }
   } catch (error) {
-    console.error('❌ Round 1 completion error:', error);
+
   }
 }
+
     // ==================== EXPIRED RESUBMISSIONS ====================
     async handleExpiredResubmissions(results, now) {
         try {
-            console.log('⏰ Handling expired resubmissions...');
+        
             
             // Handle expired defected bids across all projects
             await this.handleExpiredDefectedBids(results, now);
@@ -451,235 +286,99 @@ async processRound1Completion(results, now) {
             await this.handleProjectExpiredResubmissions(results, now);
 
         } catch (error) {
-            console.error('❌ Expired resubmissions error:', error);
+           
         }
     }
 
-    async handleExpiredDefectedBids(results, now) {
-        try {
-            const expiredDefectedBids = await Bid.find({
-                selectionStatus: 'defected',
-                resubmissionDeadline: { $lte: now }
-            }).populate('project').populate('seller');
+  // 2) UPDATED: handleExpiredDefectedBids
+// Make sure at top of this file you have:
+// const EmailService = require('../services/EmailService');
+async handleExpiredDefectedBids(results, now) {
+  try {
+   
 
-            console.log(`⏰ Processing ${expiredDefectedBids.length} expired defected bids`);
+    const expiredDefectedBids = await Bid.find({
+      selectionStatus: 'defected',
+      resubmissionDeadline: { $lte: now }
+    });
 
-            for (const bid of expiredDefectedBids) {
-                try {
-                    // Auto-mark as lost using bid method
-                    const wasExpired = await bid.autoMarkAsLostIfExpired();
-                    
-                    if (wasExpired) {
-                        results.defectedExpired++;
-                        console.log(`❌ Bid ${bid._id} expired and marked as lost`);
-                        
-                        // Notify seller
-                        await this.createNotice(
-                            `Resubmission Deadline Passed - ${bid.project.title}`,
-                            'Your bid resubmission deadline has passed. The bid is now marked as lost.',
-                            'seller',
-                            'error',
-                            bid.seller._id
-                        );
-                    }
-                } catch (error) {
-                    console.error(`❌ Error handling expired defected bid ${bid._id}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Expired defected bids error:', error);
+  
+
+    for (const bid of expiredDefectedBids) {
+      try {
+        // Mark bid as lost
+        const result = await bid.autoMarkAsLostIfExpired();
+        
+        if (result.promoted && result.promotedBidId) {
+          // SEND NOTICES HERE - CENTRALIZED LOCATION
+          await this.sendPromotionAndLostNotices(
+            bid.project,
+            bid._id,
+            result.promotedBidId
+          );
+        } else {
+          // Still send lost notice even if no promotion
+          await this.sendPromotionAndLostNotices(
+            bid.project,
+            bid._id,
+            null
+          );
         }
+
+        results.defectedExpired++;
+
+      } catch (error) {
+   
+        results.validationErrors++;
+      }
     }
+  } catch (error) {
 
-    async handleProjectExpiredResubmissions(results, now) {
-        try {
-            const projectsWithExpiredResubmissions = await Project.find({
-                'round1Selections.top3.status': 'defected',
-                'round1Selections.top3.resubmissionDeadline': { $lte: now }
-            }).populate('customer');
+  }
+}
+// 3) UPDATED: handleProjectExpiredResubmissions
+// statusAutomation.handleProjectExpiredResubmissions
+async handleProjectExpiredResubmissions(results, now) {
+  try {
+ 
 
-            for (const project of projectsWithExpiredResubmissions) {
-                try {
-                    // Use project method to handle expired resubmissions
-                    await project.handleExpiredResubmissions();
-                    
-                    // Check if any promotions happened
-                    const updatedProject = await Project.findById(project._id);
-                    const promotedBids = updatedProject.round1Selections.top3.filter(
-                        s => s.status === 'selected' && 
-                        !project.round1Selections.top3.some(os => os.bid.toString() === s.bid.toString())
-                    );
-                    
-                    if (promotedBids.length > 0) {
-                        results.waitingPromoted++;
-                        console.log(`⬆️ Promoted ${promotedBids.length} bids from waiting queue for project: ${project.title}`);
-                        
-                        // Notify promoted sellers
-                        for (const selection of promotedBids) {
-                            await this.createNotice(
-                                `Promoted to Top 3 - ${project.title}`,
-                                'Congratulations! You have been promoted from waiting queue to top 3. Customer will now review your bid.',
-                                'seller',
-                                'success',
-                                selection.seller
-                            );
-                        }
-                    }
-                } catch (error) {
-                    console.error(`❌ Error handling expired resubmissions for ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Project expired resubmissions error:', error);
+    // Find projects with defected bids
+    const projects = await Project.find({
+      'round1Selections.top3.status': 'defected'
+    });
+
+
+
+    for (const project of projects) {
+      try {
+        // Handle expired resubmissions (marks bids as lost)
+        const expiredResults = await project.handleExpiredResubmissions();
+        
+        // Send notices for each expired bid
+        for (const result of expiredResults) {
+          await this.sendPromotionAndLostNotices(
+            project._id,
+            result.bidId,
+            result.promotedBidId
+          );
+          
+          if (result.promoted) {
+            results.waitingPromoted = (results.waitingPromoted || 0) + 1;
+          }
         }
+
+      } catch (error) {
+      
+        results.validationErrors = (results.validationErrors || 0) + 1;
+      }
     }
+  } catch (err) {
+
+    throw err;
+  }
+}
 
 
-
-    
-    // ==================== ROUND 2 COMPLETION ====================
-    // async processRound2Completion(results, now) {
-    //     try {
-    //         const round2Projects = await Project.find({
-    //             'biddingRounds.currentRound': 2,
-    //             'biddingRounds.round2.status': 'active',
-    //             'biddingRounds.round2.endDate': { $lte: now },
-    //             'biddingRounds.round2.winnerSelected': false
-    //         }).populate('customer');
-
-    //         console.log(`🏆 Processing ${round2Projects.length} Round 2 projects for winner selection`);
-
-    //         for (const project of round2Projects) {
-    //             try {
-    //                 console.log(`🔄 Auto-completing Round 2 for: ${project.title}`);
-                    
-    //                 // Use project method to complete Round 2 and select lowest bidder as winner
-    //                 await project.completeRound2();
-                    
-    //                 console.log(`✅ Round 2 completed: ${project.title}`);
-    //                 results.round2Completed++;
-
-    //                 // Get the winning bid
-    //                 const winningBid = await Bid.findById(project.finalWinner.bid).populate('seller');
-                    
-    //                 if (winningBid) {
-    //                     // Notify winner
-    //                     await this.createNotice(
-    //                         `You Won! - ${project.title}`,
-    //                         `Congratulations! Your bid has been selected as the winner for "${project.title}". Contract process will start soon.`,
-    //                         'seller',
-    //                         'success',
-    //                         winningBid.seller._id
-    //                     );
-
-    //                     // Notify customer
-    //                     await this.createNotice(
-    //                         `Winner Selected - ${project.title}`,
-    //                         `A winner has been automatically selected for your project. The lowest bidder in Round 2 has won.`,
-    //                         'customer',
-    //                         'success',
-    //                         project.customer._id
-    //                     );
-
-    //                     // Notify other bidders (losers)
-    //                     const losingBids = await Bid.find({
-    //                         project: project._id,
-    //                         round: 2,
-    //                         selectionStatus: 'lost'
-    //                     }).populate('seller');
-
-    //                     for (const bid of losingBids) {
-    //                         await this.createNotice(
-    //                             `Bid Result - ${project.title}`,
-    //                             `The project "${project.title}" has been awarded to another bidder. Thank you for your participation.`,
-    //                             'seller',
-    //                             'info',
-    //                             bid.seller._id
-    //                         );
-    //                     }
-    //                 }
-
-    //             } catch (error) {
-    //                 console.error(`❌ Error auto-completing Round 2 for ${project.title}:`, error.message);
-    //                 results.validationErrors++;
-    //             }
-    //         }
-    //     } catch (error) {
-    //         console.error('❌ Round 2 completion error:', error);
-    //     }
-    // }
-    // ==================== ROUND 2 COMPLETION ====================
-// async processRound2Completion(results, now) {
-//     try {
-//         const round2Projects = await Project.find({
-//             'biddingRounds.currentRound': 2,
-//             'biddingRounds.round2.status': 'active',
-//             'biddingRounds.round2.endDate': { $lte: now },
-//             'biddingRounds.round2.winnerSelected': false
-//         }).populate('customer');
-
-//         console.log(`🏆 Processing ${round2Projects.length} Round 2 projects for winner selection`);
-
-//         for (const project of round2Projects) {
-//             try {
-//                 console.log(`🔄 Auto-completing Round 2 for: ${project.title}`);
-                
-//                 // Use project method to complete Round 2 and select lowest bidder as winner
-//                 await project.completeRound2();
-                
-//                 // Get updated project data
-//                 const updatedProject = await Project.findById(project._id);
-                
-//                 console.log(`✅ Round 2 completed: ${project.title}, Status: ${updatedProject.status}`);
-//                 results.round2Completed++;
-
-//                 // Check if project was awarded and initialize contract
-//                 if (updatedProject.status === 'awarded' && updatedProject.finalWinner && updatedProject.finalWinner.bid) {
-//                     const winningBid = await Bid.findById(updatedProject.finalWinner.bid).populate('seller');
-                    
-//                     if (winningBid) {
-//                         console.log(`📝 Initializing contract for winning bid: ${winningBid._id}`);
-                        
-//                         // Initialize contract for winner
-//                         await this.initializeContractForWinner(updatedProject, winningBid, results);
-
-//                         // Notify winner
-//                         await this.createNotice(
-//                             `You Won! - ${updatedProject.title}`,
-//                             `Congratulations! Your bid has been selected as the winner for "${updatedProject.title}". Contract process has started. Please wait for customer to upload their signed contract first.`,
-//                             'seller',
-//                             'success',
-//                             winningBid.seller._id
-//                         );
-
-//                         // Notify customer
-//                         await this.createNotice(
-//                             `Winner Selected - ${updatedProject.title}`,
-//                             `A winner has been automatically selected for your project. Please download the contract template, sign it, and upload the signed contract to proceed.`,
-//                             'customer',
-//                             'success',
-//                             updatedProject.customer._id
-//                         );
-
-//                         console.log(`✅ Contract process started for project ${updatedProject._id}`);
-//                     }
-//                 } else {
-//                     console.log(`❌ Project not awarded after Round 2: ${updatedProject.title}, Status: ${updatedProject.status}`);
-//                 }
-
-//             } catch (error) {
-//                 console.error(`❌ Error auto-completing Round 2 for ${project.title}:`, error.message);
-//                 results.validationErrors++;
-//             }
-//         }
-//     } catch (error) {
-//         console.error('❌ Round 2 completion error:', error);
-//     }
-// }
-// ==================== ROUND 2 COMPLETION ====================
-// ==================== ROUND 2 COMPLETION ====================
 async processRound2Completion(results, now) {
   try {
     const round2Projects = await Project.find({
@@ -691,12 +390,9 @@ async processRound2Completion(results, now) {
     .populate('customer')
     .populate('biddingRounds.round2.selectedBids');
 
-    console.log(`🏆 Processing ${round2Projects.length} Round 2 projects for winner selection`);
 
     for (const project of round2Projects) {
       try {
-        console.log(`🔄 Auto-completing Round 2 for: ${project.title}`);
-        console.log(`⏰ Round 2 end date: ${project.biddingRounds.round2.endDate}, Now: ${now}`);
         
         // Use project method to complete Round 2 and select lowest bidder as winner
         // This will automatically initialize the contract
@@ -705,12 +401,12 @@ async processRound2Completion(results, now) {
         // Get updated project data
         const updatedProject = await Project.findById(project._id);
         
-        console.log(`✅ Round 2 completed: ${project.title}, Status: ${updatedProject.status}`);
+       
         results.round2Completed++;
 
         // Check if project was awarded
         if (updatedProject.status === 'awarded') {
-          console.log(`🎉 Project awarded: ${updatedProject.title}`);
+         
           
           // Check if contract was created
           const contract = await Contract.findOne({
@@ -719,229 +415,211 @@ async processRound2Completion(results, now) {
           });
           
           if (contract) {
-            console.log(`✅ Contract found: ${contract._id} with status: ${contract.status}`);
+          
           } else {
-            console.log(`❌ No contract found for awarded project ${updatedProject._id}`);
+         
             // Try to initialize contract again
             try {
               const winningBid = await Bid.findById(updatedProject.selectedBid).populate('seller');
               if (winningBid) {
                 await updatedProject.initializeContractForWinner(winningBid, updatedProject.finalWinner.winningAmount);
-                console.log(`✅ Contract initialized on second attempt for project ${updatedProject._id}`);
+             
               }
             } catch (retryError) {
-              console.error(`❌ Second contract initialization attempt failed: ${retryError.message}`);
+             
             }
           }
         } else {
-          console.log(`❌ Project not awarded after Round 2: ${updatedProject.title}, Status: ${updatedProject.status}`);
+       
         }
 
       } catch (error) {
-        console.error(`❌ Error auto-completing Round 2 for ${project.title}:`, error.message);
-        console.error(error.stack);
+    
         results.validationErrors++;
       }
     }
   } catch (error) {
-    console.error('❌ Round 2 completion error:', error);
-    console.error(error.stack);
+
   }
 }
-    // ==================== EXPIRED SELECTION PHASE ====================
-    async processExpiredSelectionPhase(results, now) {
-        try {
-            // Check for projects where selection deadline has passed but customer hasn't selected
-            const expiredSelectionProjects = await Project.find({
-                'biddingRounds.currentRound': 1.5,
-                'biddingRounds.selectionDeadline': { $lte: now },
-                'biddingRounds.round2.status': 'pending'
-            }).populate('customer');
-
-            console.log(`⏰ Processing ${expiredSelectionProjects.length} expired selection projects`);
-
-            for (const project of expiredSelectionProjects) {
-                try {
-                    // Auto-select the current top 3 for Round 2
-                    const currentTop3 = project.round1Selections.top3
-                        .filter(selection => selection.status === 'selected' || selection.status === 'resubmitted')
-                        .slice(0, 3);
-
-                    if (currentTop3.length === 3) {
-                        const selectedBidIds = currentTop3.map(selection => selection.bid);
-                        await project.selectTop3ForRound2(selectedBidIds);
-
-                        console.log(`✅ Auto-selected top 3 for Round 2: ${project.title}`);
-
-                        // Notify customer
-                        await this.createNotice(
-                            `Round 2 Auto-Started - ${project.title}`,
-                            'Round 2 has been automatically started with the current top 3 bids since no selection was made within 24 hours.',
-                            'customer',
-                            'info',
-                            project.customer._id
-                        );
-
-                        // Notify selected sellers
-                        for (const selection of currentTop3) {
-                            const bid = await Bid.findById(selection.bid).populate('seller');
-                            if (bid && bid.seller) {
-                                await this.createNotice(
-                                    `Selected for Round 2 - ${project.title}`,
-                                    `Your bid has been automatically selected for Round 2. You can update your bid within the next 24 hours.`,
-                                    'seller',
-                                    'success',
-                                    bid.seller._id
-                                );
-                            }
-                        }
-
-                    } else {
-                        // Not enough valid bids - project fails
-                        project.status = 'failed';
-                        await project.save();
-                        
-                        console.log(`❌ Project failed - not enough valid bids: ${project.title}`);
-
-                        await this.createNotice(
-                            `Project Failed - ${project.title}`,
-                            'Project failed because there were not enough valid bids for Round 2.',
-                            'customer',
-                            'error',
-                            project.customer._id
-                        );
-                    }
-
-                } catch (error) {
-                    console.error(`❌ Error processing expired selection for ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Selection phase error:', error);
-        }
-    }
-
-    // ==================== NOTIFICATION SYSTEM ====================
-    async createNotice(title, content, audience, type, specificUser = null) {
-        try {
-            const notice = new Notice({
-                title,
-                content,
-                targetAudience: audience,
-                specificUser: specificUser,
-                noticeType: type,
-                isActive: true,
-                startDate: new Date(),
-                endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-                createdAt: new Date(),
-                updatedAt: new Date()
-            });
-            await notice.save();
-            console.log(`📢 Notice created: ${title} for ${audience}`);
-        } catch (error) {
-            console.error('❌ Notice creation error:', error);
-        }
-    }
+ 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ==================== CONTRACT MANAGEMENT ====================
-async manageContracts(results, now) {
+// Add this method to your StatusAutomation class
+async sendPromotionAndLostNotices(projectId, defectedBidId, promotedBidId) {
   try {
-    const contracts = await Contract.find({
-      status: { $in: ['pending-customer', 'pending-seller', 'pending-admin', 'correcting'] }
-    })
-    .populate('project')
-    .populate('seller') 
-    .populate('customer')
-    .populate('bid');
 
-    console.log(`📄 Managing ${contracts.length} contracts`);
 
-    for (const contract of contracts) {
+
+    // Get project
+    const project = await Project.findById(projectId);
+    if (!project) {
+     
+      return;
+    }
+
+    // Get defected bid and seller
+    const defectedBid = await Bid.findById(defectedBidId).populate('seller', 'name email');
+    if (!defectedBid) {
+    
+      return;
+    }
+
+    // Find the promotion record
+    const promotionIndex = project.round1Selections.promotions.findIndex(
+      p => p.defectedBid && p.defectedBid.toString() === defectedBidId.toString()
+    );
+
+    if (promotionIndex === -1) {
+
+      return;
+    }
+
+    const promotion = project.round1Selections.promotions[promotionIndex];
+
+    // === 1. SEND LOST NOTICE TO DEFECTED SELLER ===
+    if (defectedBid.seller && !promotion.lostNoticeSent) {
       try {
-        switch (contract.status) {
-          case 'pending-customer':
-            if (contract.customerSignedContract && contract.customerSignedContract.url) {
-              await contract.completeCustomerStep();
-              console.log(`✅ Contract moved to pending-seller: ${contract.project?.title || 'Unknown Project'}`);
-            }
-            break;
+        // Create lost notice
+        await Notice.create({
+          title: `Bid Lost - ${project.title}`,
+          content: `Your bid on project "${project.title}" has been marked as lost because you did not resubmit within the 3-minute deadline.`,
+          targetAudience: ['seller'],
+          specificUser: defectedBid.seller._id,
+          specificEmail: defectedBid.seller.email,
+          targetId: defectedBid.seller._id,
+          type: 'error',
+          priority: 'high',
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          createdBy: project.customer || null
+        });
 
-          case 'pending-seller':
-            if (contract.sellerSignedContract && contract.sellerSignedContract.url) {
-              await contract.completeSellerStep();
-              console.log(`✅ Contract moved to pending-admin: ${contract.project?.title || 'Unknown Project'}`);
-            }
-            break;
+        // Send lost email
+        await EmailService.sendDefectedBidExpiredSeller(
+          defectedBid.seller.email, 
+          project.title
+        );
 
-          case 'correcting':
-            await this.handleContractCorrection(contract, results, now);
-            break;
 
-          case 'pending-admin':
-            // Wait for manual admin approval
-            console.log(`⏳ Contract waiting admin approval: ${contract.project?.title || 'Unknown Project'}`);
-            break;
-        }
-      } catch (error) {
-        console.error(`❌ Error managing contract ${contract._id}:`, error.message);
-        results.validationErrors++;
+        
+        // Mark lost notice as sent
+        project.round1Selections.promotions[promotionIndex].lostNoticeSent = true;
+      } catch (err) {
+      
       }
     }
 
-    // Handle expired corrections
-    await this.handleExpiredCorrections(results, now);
+    // === 2. SEND PROMOTION NOTICE TO PROMOTED SELLER ===
+    if (promotedBidId && !promotion.noticeSent) {
+      try {
+        const promotedBid = await Bid.findById(promotedBidId).populate('seller', 'name email');
+        
+        if (promotedBid && promotedBid.seller) {
+          // Create promotion notice
+          await Notice.create({
+            title: `Promoted to Top 3 - ${project.title}`,
+            content: `Congratulations! You have been promoted to Top 3 for project "${project.title}" because a previously defected bid expired.`,
+            targetAudience: ['seller'],
+            specificUser: promotedBid.seller._id,
+            specificEmail: promotedBid.seller.email,
+            targetId: promotedBid.seller._id,
+            type: 'success',
+            priority: 'high',
+            isActive: true,
+            startDate: new Date(),
+            endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            createdBy: project.customer || null
+          });
+
+          // Send promotion email
+          await EmailService.sendWaitingBidPromotedSeller(
+            promotedBid.seller.email,
+            project.title
+          );
+
+          
+          // Mark promotion notice as sent
+          project.round1Selections.promotions[promotionIndex].noticeSent = true;
+        }
+      } catch (err) {
+     
+      }
+    }
+
+    // Save project
+    await project.save();
+
 
   } catch (error) {
-    console.error('❌ Contract management error:', error);
+   
+  }
+}
+
+// ✅ NOTIFY ALL LOSING FINAL ROUND SELLERS
+async notifyLosingFinalRoundSellers(project, winningBid) {
+  try {
+    
+
+    const query = {
+      project: project._id,
+      _id: { $ne: winningBid._id }
+    };
+
+    // Only notify final round sellers
+    if (winningBid.round2Bid) {
+      query.round2Bid = { $exists: true };
+    }
+
+    const losingBids = await Bid.find(query).populate("seller");
+
+    if (!losingBids.length) {
+    
+      return;
+    }
+
+    for (const bid of losingBids) {
+      if (!bid.seller) continue;
+
+      // ✅ IN-APP NOTICE
+      await this.createNotice(
+        `Final Round Result - ${project.title}`,
+        `Result for final round declared.Thanks for participatipating and sorry for not choosen for ${project.title}.keep trying on next project`,
+        "seller",
+        "info",
+        bid.seller._id
+      );
+
+      // ✅ EMAIL
+      if (bid.seller.email) {
+        await EmailService.sendBidLostFinalRoundSeller(
+          bid.seller.email,
+          project.title
+        );
+      }
+    }
+
+  } catch (err) {
+
   }
 }
 
 async handleContractCorrection(contract, results, now) {
   try {
     if (contract.isRejectionExpired && contract.isRejectionExpired()) {
-      console.log(`⏰ Contract correction expired: ${contract._id}`);
+     
       await this.cancelExpiredContract(contract, results);
     } else {
-      console.log(`⏳ Contract still in correction period: ${contract._id}`);
+ 
     }
   } catch (error) {
-    console.error(`❌ Contract correction error for ${contract._id}:`, error.message);
+   
     results.validationErrors++;
   }
 }
 
-    // async handleContractCorrection(contract, results, now) {
-    //     try {
-    //         if (contract.isRejectionExpired && contract.isRejectionExpired()) {
-    //             await this.cancelExpiredContract(contract, results);
-    //         }
-    //     } catch (error) {
-    //         console.error(`❌ Contract correction error for ${contract._id}:`, error.message);
-    //         results.validationErrors++;
-    //     }
-    // }
+
 
    async handleExpiredCorrections(results, now) {
   try {
@@ -950,29 +628,31 @@ async handleContractCorrection(contract, results, now) {
       'currentRejection.deadline': { $lte: now }
     }).populate('project').populate('customer').populate('seller');
 
-    console.log(`⏰ Found ${expiredContracts.length} contracts with expired corrections`);
+ 
 
     for (const contract of expiredContracts) {
       try {
         await this.cancelExpiredContract(contract, results);
       } catch (error) {
-        console.error(`❌ Error handling expired correction for contract ${contract._id}:`, error.message);
+      
         results.validationErrors++;
       }
     }
   } catch (error) {
-    console.error('❌ Expired corrections error:', error);
+
   }
 }
 
 async cancelExpiredContract(contract, results) {
   try {
-    console.log(`❌ Cancelling expired contract: ${contract._id}`);
+    
     
     contract.status = 'cancelled';
     // Use undefined instead of null to avoid validation errors
     contract.currentRejection = undefined;
     await contract.save();
+
+    const projectTitle = contract.project?.title || 'Project';
 
     // Mark bid as cancelled
     if (contract.bid && contract.bid._id) {
@@ -990,254 +670,144 @@ async cancelExpiredContract(contract, results) {
       });
     }
 
-    // Notify parties
+    // Notify parties via in-app notices + email
     if (contract.customer) {
+      const customerId = contract.customer._id || contract.customer;
+
       await this.createNotice(
-        `Contract Cancelled - ${contract.project?.title || 'Project'}`,
+        `Contract Cancelled - ${projectTitle}`,
         'Contract cancelled due to missed correction deadline.',
         'customer',
-        'error',
-        contract.customer._id || contract.customer
+        'warning',
+        customerId
       );
+
+      // send email if we have full customer doc with email
+      if (contract.customer.email) {
+        await EmailService.sendContractCancelledCustomer(
+          contract.customer.email,
+          projectTitle
+        );
+      }
     }
 
     if (contract.seller) {
+      const sellerId = contract.seller._id || contract.seller;
+
       await this.createNotice(
-        `Contract Cancelled - ${contract.project?.title || 'Project'}`,
+        `Contract Cancelled - ${projectTitle}`,
         'Contract cancelled due to missed correction deadline.',
         'seller',
-        'error',
-        contract.seller._id || contract.seller
+        'warning',
+        sellerId
       );
+
+      // send email if we have full seller doc with email
+      if (contract.seller.email) {
+        await EmailService.sendContractCancelledSeller(
+          contract.seller.email,
+          projectTitle
+        );
+      }
     }
 
-    console.log(`✅ Contract cancelled: ${contract._id}`);
+    
     results.contractsCancelled++;
 
   } catch (error) {
-    console.error(`❌ Error cancelling contract ${contract._id}:`, error.message);
+   
     results.validationErrors++;
   }
 }
-    // ==================== CONTRACT INITIALIZATION ====================
-// ==================== CONTRACT INITIALIZATION ====================
-// async initializeContractForWinner(project, winningBid, results) {
-//   try {
-//     console.log('📝 Initializing contract for winning bid...');
-    
-//     // Check if contract already exists
-//     const existingContract = await Contract.findOne({ 
-//       project: project._id,
-//       bid: winningBid._id 
-//     });
-    
-//     if (existingContract) {
-//       console.log('⏭️ Contract already exists:', existingContract._id);
-//       return existingContract;
-//     }
 
-//     // Get customer and seller details
-//     const customer = await User.findById(project.customer);
-//     const seller = await User.findById(winningBid.seller);
+// ==================== CONTRACT MANAGEMENT ====================
+async manageContracts(results, now) {
+  try {
+    const contracts = await Contract.find({
+      status: { $in: ['pending-customer', 'pending-seller', 'pending-admin', 'correcting'] }
+    })
+    .populate('project')
+    .populate('seller') 
+    .populate('customer')
+    .populate('bid');
 
-//     if (!customer) {
-//       throw new Error('Customer not found for project: ' + project._id);
-//     }
-    
-//     if (!seller) {
-//       throw new Error('Seller not found for bid: ' + winningBid._id);
-//     }
 
-//     console.log('🔄 Generating contract templates...');
-    
-//     try {
-//       // Generate contract templates
-//       const customerTemplate = await PDFGenerator.generateContract('customer', winningBid, project, customer, seller);
-//       const sellerTemplate = await PDFGenerator.generateContract('seller', winningBid, project, customer, seller);
+    for (const contract of contracts) {
+      try {
+        switch (contract.status) {
+          case 'pending-customer':
+            if (contract.customerSignedContract && contract.customerSignedContract.url) {
+              await contract.completeCustomerStep();
+              
+            }
+            break;
 
-//       // Create contract record
-//       const contract = new Contract({
-//         bid: winningBid._id,
-//         project: project._id,
-//         customer: project.customer,
-//         seller: winningBid.seller._id,
-//         contractValue: winningBid.round2Bid?.amount || winningBid.amount,
-//         status: 'pending-customer',
-//         currentStep: 1,
-//         autoGenerated: true,
-        
-//         // Store templates
-//         customerTemplate: {
-//           public_id: customerTemplate.public_id,
-//           url: customerTemplate.secure_url,
-//           filename: `customer_contract_${winningBid._id}.pdf`,
-//           bytes: customerTemplate.bytes,
-//           generatedAt: new Date()
-//         },
-//         sellerTemplate: {
-//           public_id: sellerTemplate.public_id,
-//           url: sellerTemplate.secure_url,
-//           filename: `seller_contract_${winningBid._id}.pdf`,
-//           bytes: sellerTemplate.bytes,
-//           generatedAt: new Date()
-//         },
-        
-//         // Contract terms
-//         terms: new Map([
-//           ['projectTitle', project.title],
-//           ['projectDescription', project.description],
-//           ['contractValue', (winningBid.round2Bid?.amount || winningBid.amount).toString()],
-//           ['startDate', project.timeline.startDate.toISOString()],
-//           ['endDate', project.timeline.endDate.toISOString()],
-//           ['category', project.category],
-//           ['customerName', customer.name],
-//           ['sellerName', seller.companyName || seller.name],
-//           ['customerEmail', customer.email],
-//           ['sellerEmail', seller.email]
-//         ]),
-        
-//         createdAt: new Date(),
-//         updatedAt: new Date()
-//       });
+          case 'pending-seller':
+            if (contract.sellerSignedContract && contract.sellerSignedContract.url) {
+              await contract.completeSellerStep();
+           
+            }
+            break;
 
-//       await contract.save();
-//       console.log(`✅ Contract initialized: ${contract._id} for project ${project._id}`);
+          case 'correcting':
+            await this.handleContractCorrection(contract, results, now);
+            break;
+
+          case 'pending-admin':
+            // Wait for manual admin approval
+          
+            break;
+        }
+      } catch (error) {
       
-//       if (results) {
-//         results.contractsCreated++;
-//       }
+        results.validationErrors++;
+      }
+    }
 
-//       // Create notifications
-//       await this.createNotice(
-//         `Contract Ready - ${project.title}`,
-//         `Your bid won! Wait for customer to upload signed contract first.`,
-//         'seller',
-//         'success',
-//         winningBid.seller._id
-//       );
+    // Handle expired corrections
+    await this.handleExpiredCorrections(results, now);
 
-//       await this.createNotice(
-//         `Contract Ready - ${project.title}`,
-//         `Winner selected! Download contract template, sign and upload to proceed.`,
-//         'customer',
-//         'info',
-//         project.customer._id
-//       );
+  } catch (error) {
 
-//       await this.createNotice(
-//         `New Contract - ${project.title}`,
-//         `New contract created and waiting for customer upload.`,
-//         'admin',
-//         'info'
-//       );
-
-//       return contract;
-
-//     } catch (pdfError) {
-//       console.error('❌ PDF generation error, creating contract without templates:', pdfError);
-      
-//       // Create contract even if PDF generation fails
-//       const contract = new Contract({
-//         bid: winningBid._id,
-//         project: project._id,
-//         customer: project.customer,
-//         seller: winningBid.seller._id,
-//         contractValue: winningBid.round2Bid?.amount || winningBid.amount,
-//         status: 'pending-customer',
-//         currentStep: 1,
-//         autoGenerated: true,
-        
-//         // Contract terms
-//         terms: new Map([
-//           ['projectTitle', project.title],
-//           ['projectDescription', project.description],
-//           ['contractValue', (winningBid.round2Bid?.amount || winningBid.amount).toString()],
-//           ['startDate', project.timeline.startDate.toISOString()],
-//           ['endDate', project.timeline.endDate.toISOString()],
-//           ['category', project.category],
-//           ['customerName', customer.name],
-//           ['sellerName', seller.companyName || seller.name],
-//           ['customerEmail', customer.email],
-//           ['sellerEmail', seller.email]
-//         ]),
-        
-//         createdAt: new Date(),
-//         updatedAt: new Date()
-//       });
-
-//       await contract.save();
-//       console.log(`✅ Contract initialized (without templates): ${contract._id}`);
-      
-//       if (results) {
-//         results.contractsCreated++;
-//       }
-
-//       return contract;
-//     }
-
-//   } catch (error) {
-//     console.error('❌ Contract initialization error:', error);
-    
-//     // Even if contract creation fails, don't break the whole process
-//     console.log('⚠️ Continuing without contract initialization');
-//     return null;
-//   }
-// }
+  }
+}
 async initializeContractForWinner(project, winningBid, results) {
   try {
-    console.log('📝 Initializing contract for winning bid...', {
-      projectId: project._id,
-      bidId: winningBid._id,
-      projectTitle: project.title
-    });
-    
-    // Check if contract already exists
-    const existingContract = await Contract.findOne({ 
+  
+
+    // ✅ CHECK IF CONTRACT ALREADY EXISTS
+    const existingContract = await Contract.findOne({
       project: project._id,
-      bid: winningBid._id 
+      bid: winningBid._id
     });
-    
+
     if (existingContract) {
-      console.log('⏭️ Contract already exists:', existingContract._id);
+    
+
+      // ✅ STILL NOTIFY LOSING FINAL ROUND SELLERS
+      await this.notifyLosingFinalRoundSellers(project, winningBid);
+
       return existingContract;
     }
 
-    // Get customer and seller details
+    // ✅ GET CUSTOMER & SELLER
     const customer = await User.findById(project.customer);
     const seller = await User.findById(winningBid.seller);
 
-    if (!customer) {
-      throw new Error('Customer not found for project: ' + project._id);
-    }
-    
-    if (!seller) {
-      throw new Error('Seller not found for bid: ' + winningBid._id);
-    }
+    if (!customer) throw new Error('Customer not found');
+    if (!seller) throw new Error('Seller not found');
 
-    console.log('🔄 Generating contract templates...', {
-      customer: customer.name,
-      seller: seller.companyName || seller.name
-    });
-    
     try {
-      // Generate contract templates with detailed logging
-      console.log('📄 Starting customer template generation...');
-      const customerTemplate = await PDFGenerator.generateContract('customer', winningBid, project, customer, seller);
-      console.log('✅ Customer template generated successfully:', {
-        public_id: customerTemplate.public_id,
-        url: customerTemplate.secure_url,
-        bytes: customerTemplate.bytes
-      });
-      
-      console.log('📄 Starting seller template generation...');
-      const sellerTemplate = await PDFGenerator.generateContract('seller', winningBid, project, customer, seller);
-      console.log('✅ Seller template generated successfully:', {
-        public_id: sellerTemplate.public_id,
-        url: sellerTemplate.secure_url,
-        bytes: sellerTemplate.bytes
-      });
+      // ✅ GENERATE PDFs
+      const customerTemplate = await PDFGenerator.generateContract(
+        'customer', winningBid, project, customer, seller
+      );
 
-      // Create contract record
+      const sellerTemplate = await PDFGenerator.generateContract(
+        'seller', winningBid, project, customer, seller
+      );
+
+      // ✅ CREATE CONTRACT
       const contract = new Contract({
         bid: winningBid._id,
         project: project._id,
@@ -1247,8 +817,7 @@ async initializeContractForWinner(project, winningBid, results) {
         status: 'pending-customer',
         currentStep: 1,
         autoGenerated: true,
-        
-        // Store templates
+
         customerTemplate: {
           public_id: customerTemplate.public_id,
           url: customerTemplate.secure_url,
@@ -1263,8 +832,7 @@ async initializeContractForWinner(project, winningBid, results) {
           bytes: sellerTemplate.bytes,
           generatedAt: new Date()
         },
-        
-        // Contract terms
+
         terms: new Map([
           ['projectTitle', project.title],
           ['projectDescription', project.description],
@@ -1277,19 +845,15 @@ async initializeContractForWinner(project, winningBid, results) {
           ['customerEmail', customer.email],
           ['sellerEmail', seller.email]
         ]),
-        
+
         createdAt: new Date(),
         updatedAt: new Date()
       });
 
       await contract.save();
-      console.log(`✅ Contract initialized: ${contract._id} for project ${project._id}`);
-      
-      if (results) {
-        results.contractsCreated++;
-      }
+      if (results) results.contractsCreated++;
 
-      // Create notifications
+      // ✅ WINNER NOTICES
       await this.createNotice(
         `Contract Ready - ${project.title}`,
         `Your bid won! Wait for customer to upload signed contract first.`,
@@ -1313,14 +877,26 @@ async initializeContractForWinner(project, winningBid, results) {
         'info'
       );
 
-      console.log(`📢 All notifications sent for contract ${contract._id}`);
+      // ✅ WINNER EMAILS
+      if (customer.email) {
+        await EmailService.sendContractInitializedCustomer(customer.email, project.title);
+      }
+
+      if (seller.email) {
+        await EmailService.sendContractInitializedSeller(seller.email, project.title);
+      }
+
+     
+
+      // ✅ ✅ FINAL ROUND LOSING SELLERS NOTIFICATION
+      await this.notifyLosingFinalRoundSellers(project, winningBid);
+
       return contract;
 
     } catch (pdfError) {
-      console.error('❌ PDF generation error:', pdfError);
-      console.log('🔄 Creating contract without templates...');
-      
-      // Create contract even if PDF generation fails
+     
+
+      // ✅ CREATE CONTRACT WITHOUT PDF
       const contract = new Contract({
         bid: winningBid._id,
         project: project._id,
@@ -1330,150 +906,51 @@ async initializeContractForWinner(project, winningBid, results) {
         status: 'pending-customer',
         currentStep: 1,
         autoGenerated: true,
-        
-        // Contract terms
-        terms: new Map([
-          ['projectTitle', project.title],
-          ['projectDescription', project.description],
-          ['contractValue', (winningBid.round2Bid?.amount || winningBid.amount).toString()],
-          ['startDate', project.timeline.startDate.toISOString()],
-          ['endDate', project.timeline.endDate.toISOString()],
-          ['category', project.category],
-          ['customerName', customer.name],
-          ['sellerName', seller.companyName || seller.name],
-          ['customerEmail', customer.email],
-          ['sellerEmail', seller.email]
-        ]),
-        
         createdAt: new Date(),
         updatedAt: new Date()
       });
 
       await contract.save();
-      console.log(`✅ Contract initialized (without templates): ${contract._id}`);
-      
-      if (results) {
-        results.contractsCreated++;
+      if (results) results.contractsCreated++;
+
+      // ✅ STILL NOTIFY WINNER
+      await this.createNotice(
+        `Contract Ready - ${project.title}`,
+        `Your bid won! Contract created but template failed. Contact support if needed.`,
+        'seller',
+        'warning',
+        winningBid.seller._id
+      );
+
+      await this.createNotice(
+        `Contract Ready - ${project.title}`,
+        `Winner selected but contract template failed. Please try again.`,
+        'customer',
+        'warning',
+        project.customer._id
+      );
+
+      if (customer.email) {
+        await EmailService.sendContractInitializedCustomer(customer.email, project.title);
       }
+
+      if (seller.email) {
+        await EmailService.sendContractInitializedSeller(seller.email, project.title);
+      }
+
+      // ✅ ✅ STILL NOTIFY LOSING SELLERS
+      await this.notifyLosingFinalRoundSellers(project, winningBid);
 
       return contract;
     }
 
   } catch (error) {
-    console.error('❌ Contract initialization error:', error);
-    console.error(error.stack);
-    
-    // Even if contract creation fails, don't break the whole process
-    console.log('⚠️ Continuing without contract initialization');
+
     return null;
   }
 }
-    // ==================== PROJECT COMPLETION ====================
-    async completeProjects(results, now) {
-        try {
-            const projectsToComplete = await Project.find({
-                status: 'contract-approved',
-                'timeline.endDate': { $lte: now }
-            }).populate('customer').populate('selectedBid');
 
-            console.log(`🏁 Found ${projectsToComplete.length} projects to complete`);
 
-            for (const project of projectsToComplete) {
-                try {
-                    // Update project status
-                    project.status = 'completed';
-                    project.completedAt = now;
-                    await project.save();
-
-                    // Update winning bid
-                    await Bid.findByIdAndUpdate(project.selectedBid, {
-                        status: 'completed',
-                        completedAt: now
-                    });
-
-                    // Generate completion certificate
-                    await this.generateCompletionCertificate(project, results);
-
-                    results.projectsCompleted++;
-                    console.log(`✅ Project completed: ${project.title}`);
-
-                    // Notify parties
-                    await this.createNotice(
-                        `Project Completed - ${project.title}`,
-                        `Your project has been completed successfully! Download completion certificate.`,
-                        'customer',
-                        'success',
-                        project.customer._id
-                    );
-
-                    const winningBid = await Bid.findById(project.selectedBid).populate('seller');
-                    if (winningBid && winningBid.seller) {
-                        await this.createNotice(
-                            `Project Completed - ${project.title}`,
-                            `Congratulations! Project completed successfully. Download your certificate.`,
-                            'seller',
-                            'success',
-                            winningBid.seller._id
-                        );
-                    }
-
-                } catch (error) {
-                    console.error(`❌ Error completing ${project.title}:`, error.message);
-                    results.validationErrors++;
-                }
-            }
-        } catch (error) {
-            console.error('❌ Project completion error:', error);
-        }
-    }
-
-    async generateCompletionCertificate(project, results) {
-        try {
-            const winningBid = await Bid.findById(project.selectedBid)
-                .populate('seller')
-                .populate('customer');
-                
-            const customer = await User.findById(project.customer);
-
-            if (!winningBid || !customer) {
-                throw new Error('Winning bid or customer not found');
-            }
-
-            // Generate certificate
-            const certificate = await PDFGenerator.generateContract(
-                'certificate', 
-                winningBid, 
-                project, 
-                customer, 
-                winningBid.seller
-            );
-
-            // Update bid with certificate
-            winningBid.certificateGenerated = true;
-            winningBid.certificateUrl = certificate.secure_url;
-            winningBid.certificatePublicId = certificate.public_id;
-            winningBid.certificateGeneratedAt = new Date();
-            await winningBid.save();
-
-            // Update contract if exists
-            const contract = await Contract.findOne({ project: project._id });
-            if (contract) {
-                contract.finalContract = {
-                    public_id: certificate.public_id,
-                    url: certificate.secure_url,
-                    filename: `completion_certificate_${project._id}.pdf`,
-                    generatedAt: new Date()
-                };
-                await contract.save();
-            }
-
-            results.certificatesGenerated++;
-            console.log(`📜 Certificate generated for: ${project.title}`);
-
-        } catch (error) {
-            console.error('❌ Certificate generation error:', error);
-        }
-    }
 
     // ==================== CLEANUP EXPIRED PROJECTS ====================
     async cleanupExpiredProjects(results, now) {
@@ -1493,17 +970,17 @@ async initializeContractForWinner(project, winningBid, results) {
                     await project.save();
                     
                     results.expiredProjects++;
-                    console.log(`🗑️ Archived expired project: ${project.title}`);
+                  
                 } catch (error) {
-                    console.error(`❌ Error archiving ${project.title}:`, error.message);
+                
                     results.validationErrors++;
                 }
             }
         } catch (error) {
-            console.error('❌ Cleanup error:', error);
+          
         }
     }
-
+     
     // ==================== NOTIFICATION SYSTEM ====================
     async createNotice(title, content, audience, type, specificUser = null) {
         try {
@@ -1520,42 +997,35 @@ async initializeContractForWinner(project, winningBid, results) {
                 updatedAt: new Date()
             });
             await notice.save();
-            console.log(`📢 Notice created: ${title} for ${audience}`);
+           
         } catch (error) {
-            console.error('❌ Notice creation error:', error);
+           
         }
     }
 
     // ==================== DEBUGGING METHOD ====================
     async debugRoundIssues() {
-        console.log('🔍 DEBUGGING ROUND ISSUES');
+    
         
         const projects = await Project.find({
             'biddingRounds.currentRound': { $in: [1, 1.5, 2] }
         }).select('title status biddingRounds round1Selections');
         
         projects.forEach(project => {
-            console.log(`📋 Project: ${project.title}`);
-            console.log(`   Status: ${project.status}`);
-            console.log(`   Current Round: ${project.biddingRounds.currentRound}`);
-            console.log(`   Round1 Status: ${project.biddingRounds.round1.status}`);
-            console.log(`   Round2 Status: ${project.biddingRounds.round2.status}`);
-            console.log(`   Top 3 Count: ${project.round1Selections?.top3?.length || 0}`);
-            console.log(`   Waiting Queue: ${project.round1Selections?.waitingQueue?.length || 0}`);
-            console.log('---');
+        
         });
     }
 
     // ==================== MANUAL TRIGGER FOR TESTING ====================
     async manualUpdate(projectId = null) {
         try {
-            console.log('🔄 === MANUAL AUTOMATION TRIGGERED ===');
+    
             
             // Debug current state
             await this.debugRoundIssues();
             
             if (projectId) {
-                console.log(`🔧 Processing specific project: ${projectId}`);
+                
                 const project = await Project.findById(projectId);
                 if (project) {
                     // Force bid end date to past for immediate testing
@@ -1567,7 +1037,7 @@ async initializeContractForWinner(project, winningBid, results) {
                         },
                         { runValidators: false }
                     );
-                    console.log(`🔧 Set bid end date to past for: ${project.title}`);
+                  
                 }
             }
             
@@ -1578,7 +1048,7 @@ async initializeContractForWinner(project, winningBid, results) {
                 data: result
             };
         } catch (error) {
-            console.error('❌ Manual automation error:', error);
+          
             return {
                 success: false,
                 message: 'Automation failed',
@@ -1590,7 +1060,7 @@ async initializeContractForWinner(project, winningBid, results) {
     // ==================== START AUTOMATION SERVICE ====================
     start() {
         if (this.isRunning) {
-            console.log('⚠️ Status automation service already running');
+            
             return;
         }
         
@@ -1601,17 +1071,16 @@ async initializeContractForWinner(project, winningBid, results) {
                     await this.updateAllProjectStatuses();
                 }
             } catch (error) {
-                console.error('❌ Scheduled automation error:', error);
+            
             }
         });
 
-        console.log('🚀 STATUS AUTOMATION SERVICE STARTED (runs every 2 minutes)');
         this.isRunning = true;
     }
 
     stop() {
         this.isRunning = false;
-        console.log('🛑 Status automation service stopped');
+       
     }
 }
 

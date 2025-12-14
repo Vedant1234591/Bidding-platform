@@ -3,115 +3,326 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Submission - Admin</title>
+    <title>Contact Submission - Admin - Propload</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2f6c7b;
+            --secondary: #e9e2b3;
+            --accent: #e74c3c;
+            --light: #f3f4f6;
+            --success: #10b981;
+        }
+
+        body {
+            background: #f9fafb;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        /* Layout to work with sideNav */
+        .content-area {
+            margin-left: 280px;
+            transition: margin-left 0.25s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .content-area {
+                margin-left: 0;
+            }
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, var(--primary), #224855);
+            border-radius: 16px;
+            padding: 16px 18px;
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .page-header::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top left, rgba(233, 226, 179, 0.4), transparent 60%);
+            opacity: 0.8;
+        }
+
+        .page-header-inner {
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-header h1 {
+            font-size: 1.35rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .page-header p {
+            font-size: 0.85rem;
+            margin-bottom: 0;
+            opacity: 0.95;
+        }
+
+        .page-header .btn {
+            border-radius: 999px;
+            font-size: 0.85rem;
+        }
+
+        .card {
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 4px 12px rgba(148, 163, 184, 0.2);
+        }
+
+        .card-header {
+            border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+            background: #f9fafb;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .card-title i {
+            color: var(--primary);
+        }
+
+        .contact-label {
+            font-weight: 600;
+            color: #4b5563;
+            font-size: 0.9rem;
+        }
+
+        .contact-value {
+            font-size: 0.9rem;
+            color: #111827;
+        }
+
+        .badge-status {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .message-box {
+            background: #f3f4f6;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.9rem;
+            border: 1px solid #e5e7eb;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            border-radius: 999px;
+        }
+
+        .btn-primary:hover {
+            background-color: #224855;
+            border-color: #224855;
+        }
+
+        .btn-outline-secondary {
+            border-radius: 999px;
+        }
+
+        .btn-outline-danger {
+            border-radius: 999px;
+        }
+
+        textarea.form-control {
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        select.form-select,
+        input.form-control {
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                padding: 14px 14px;
+            }
+            .page-header h1 {
+                font-size: 1.1rem;
+            }
+            .page-header p {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
 </head>
 <body>
+    <!-- Admin Sidebar -->
+    <%- include('../admin/sideNav', { active: 'contact-submissions' }) %>
 
-
-    <div class="container-fluid py-4">
-        <div class="row">
-            <div class="col-12">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h1 class="h3">Contact Submission Details</h1>
-                    <a href="/admin/contact-submissions" class="btn btn-outline-secondary">
-                        <i class="fas fa-arrow-left"></i> Back to List
-                    </a>
-                </div>
-
-
-                <div class="row">
-                    <!-- Submission Details -->
+    <!-- Main Content -->
+    <main class="content-area py-3 py-md-4 px-3 px-md-4">
+        <div class="container-fluid">
+            <!-- Header -->
+            <div class="page-header mb-4">
+                <div class="row align-items-center page-header-inner gy-2">
                     <div class="col-md-8">
-                        <div class="card mb-4">
-                            <div class="card-header">
-                                <h5 class="card-title mb-0">Contact Information</h5>
+                        <h1>
+                            <i class="fas fa-envelope-open-text me-2"></i>
+                            Contact Submission Details
+                        </h1>
+                        <p>View and manage this enquiry from your contact form.</p>
+                    </div>
+                    <div class="col-md-4 text-md-end text-start">
+                        <a href="/admin/contact-submissions" class="btn btn-outline-light">
+                            <i class="fas fa-arrow-left me-1"></i> Back to List
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Row -->
+            <div class="row g-4">
+                <!-- Submission Details -->
+                <div class="col-12 col-lg-8">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-user-circle"></i>
+                                Contact Information
+                            </h5>
+                            <div>
+                                <% if (submission.status) { %>
+                                    <span class="badge bg-secondary badge-status text-uppercase">
+                                        <%= submission.status.replace('_', ' ') %>
+                                    </span>
+                                <% } %>
                             </div>
-                            <div class="card-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>Name:</strong> <%= submission.name %>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>Email:</strong> 
-                                        <a href="mailto:<%= submission.email %>"><%= submission.email %></a>
-                                    </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-2">
+                                    <span class="contact-label">Name:</span><br>
+                                    <span class="contact-value"><%= submission.name %></span>
                                 </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>Phone:</strong> 
+                                <div class="col-md-6 mb-2">
+                                    <span class="contact-label">Email:</span><br>
+                                    <a class="contact-value text-decoration-none" href="mailto:<%= submission.email %>">
+                                        <i class="fas fa-envelope me-1 text-muted"></i><%= submission.email %>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-2">
+                                    <span class="contact-label">Phone:</span><br>
+                                    <span class="contact-value">
                                         <%= submission.phone || 'Not provided' %>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>Submitted:</strong> 
+                                    </span>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <span class="contact-label">Submitted:</span><br>
+                                    <span class="contact-value">
+                                        <i class="far fa-clock me-1 text-muted"></i>
                                         <%= submission.createdAt.toLocaleString() %>
-                                    </div>
+                                    </span>
                                 </div>
-                                <div class="mb-3">
-                                    <strong>Subject:</strong>
-                                    <p class="mt-1"><%= submission.subject %></p>
-                                </div>
-                                <div class="mb-3">
-                                    <strong>Message:</strong>
-                                    <div class="mt-2 p-3 bg-light rounded">
-                                        <%= submission.message.replace(/\n/g, '<br>') %>
-                                    </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <span class="contact-label">Subject:</span>
+                                <p class="mt-1 contact-value"><%= submission.subject %></p>
+                            </div>
+
+                            <div class="mb-2">
+                                <span class="contact-label">Message:</span>
+                                <div class="mt-2 message-box">
+                                    <%- submission.message.replace(/\n/g, '<br>') %>
                                 </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Admin Actions -->
-                    <div class="col-md-4">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="card-title mb-0">Admin Actions</h5>
-                            </div>
-                            <div class="card-body">
-                                <form action="/admin/contact-submissions/<%= submission._id %>/update" method="POST">
-                                    <div class="mb-3">
-                                        <label class="form-label">Status</label>
-                                        <select name="status" class="form-select">
-                                            <option value="new" <%= submission.status === 'new' ? 'selected' : '' %>>New</option>
-                                            <option value="in_progress" <%= submission.status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
-                                            <option value="resolved" <%= submission.status === 'resolved' ? 'selected' : '' %>>Resolved</option>
-                                            <option value="closed" <%= submission.status === 'closed' ? 'selected' : '' %>>Closed</option>
-                                        </select>
-                                    </div>
+                <!-- Admin Actions -->
+                <div class="col-12 col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-tools"></i>
+                                Admin Actions
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form action="/admin/contact-submissions/<%= submission._id %>/update" method="POST">
+                                <div class="mb-3">
+                                    <label class="form-label">Status</label>
+                                    <select name="status" class="form-select form-select-sm">
+                                        <option value="new" <%= submission.status === 'new' ? 'selected' : '' %>>New</option>
+                                        <option value="in_progress" <%= submission.status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
+                                        <option value="resolved" <%= submission.status === 'resolved' ? 'selected' : '' %>>Resolved</option>
+                                        <option value="closed" <%= submission.status === 'closed' ? 'selected' : '' %>>Closed</option>
+                                    </select>
+                                </div>
 
-                                    <div class="mb-3">
-                                        <label class="form-label">Responded</label>
-                                        <select name="responded" class="form-select">
-                                            <option value="false" <%= !submission.responded ? 'selected' : '' %>>No</option>
-                                            <option value="true" <%= submission.responded ? 'selected' : '' %>>Yes</option>
-                                        </select>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Responded</label>
+                                    <select name="responded" class="form-select form-select-sm">
+                                        <option value="false" <%= !submission.responded ? 'selected' : '' %>>No</option>
+                                        <option value="true" <%= submission.responded ? 'selected' : '' %>>Yes</option>
+                                    </select>
+                                </div>
 
-                                    <div class="mb-3">
-                                        <label class="form-label">Admin Notes</label>
-                                        <textarea name="adminNotes" class="form-control" rows="4" 
-                                                  placeholder="Add internal notes here..."><%= submission.adminNotes || '' %></textarea>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Admin Notes</label>
+                                    <textarea
+                                        name="adminNotes"
+                                        class="form-control"
+                                        rows="4"
+                                        placeholder="Add internal notes here..."
+                                    ><%= submission.adminNotes || '' %></textarea>
+                                </div>
 
-                                    <div class="d-grid gap-2">
-                                        <button type="submit" class="btn btn-primary">Update Submission</button>
-                                        <button type="button" class="btn btn-outline-danger" 
-                                                onclick="confirmDelete('<%= submission._id %>')">
-                                            Delete Submission
-                                        </button>
-                                    </div>
-                                </form>
+                                <div class="d-grid gap-2 mt-3">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i> Update Submission
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-danger"
+                                        onclick="confirmDelete('<%= submission._id %>')"
+                                    >
+                                        <i class="fas fa-trash-alt me-1"></i> Delete Submission
+                                    </button>
+                                </div>
+                            </form>
 
-                                <!-- Hidden delete form -->
-                                <form id="deleteForm" action="/admin/contact-submissions/<%= submission._id %>/delete" method="POST" style="display: none;"></form>
-                            </div>
+                            <!-- Hidden delete form -->
+                            <form
+                                id="deleteForm"
+                                action="/admin/contact-submissions/<%= submission._id %>/delete"
+                                method="POST"
+                                style="display:none;"
+                            ></form>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
         function confirmDelete(id) {

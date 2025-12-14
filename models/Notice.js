@@ -11,7 +11,7 @@ const noticeSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ["info", "warning", "maintenance", "update", "urgent"],
+    enum: ["info", "warning", "maintenance", "success", "update", "urgent", "error"],
     default: "info",
   },
   targetAudience: [{

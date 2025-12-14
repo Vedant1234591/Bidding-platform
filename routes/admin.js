@@ -1,6 +1,11 @@
 const express = require("express");
-const router = express.Router();
-const adminController = require("../controllers/adminController");
+const router = express.Router();const User = require('../models/User');
+const Seller = require('../models/Seller');
+const Project = require('../models/Project');
+const Bid = require('../models/Bid');
+const Contract = require('../models/Contract');
+const Notice = require('../models/Notice');
+const adminController = require("../controllers/adminController");const mongoose = require('mongoose');
 const blogController = require("../controllers/blogController");const contactController = require('../controllers/contactController');
 const { ensureAuthenticated, ensureAdmin } = require("../middleware/auth");
 
@@ -26,6 +31,11 @@ router.get('/all-users', adminController.getAllUsers);
 router.get('/users/:userId', adminController.getUserDetails);
 router.post('/users/:userId/toggle-status', adminController.toggleUserStatus);
 router.post('/users/:userId/update-role', adminController.updateUserRole);
+// middleware that ensures user is admin (replace with your actual middleware)
+
+// Admin document download routes
+router.get('/users/:userId/documents/:docType', adminController.downloadUserDocument);
+
 
 // Project Management - ENHANCED with verification workflow
 router.get('/all-projects', adminController.getAllProjects);

@@ -8,6 +8,7 @@ const Contact = require("./models/Contact");
 const Feedback = require("./models/Feedback");
 const connectDB = require("./config/database");
 
+const Notice = require('./models/Notice');
 
 
 const blogController = require('./controllers/blogController');const flash = require("express-flash");
@@ -173,36 +174,208 @@ app.post("/feedback", async (req, res) => {
 // Show all feedbacks page
 // Show all feedbacks page
 
-app.post("/contact-us", async  (req, res) => {
+// app.post("/contact-us", async  (req, res) => {
+//   try {
+//     const { name, email, phone, subject, message } = req.body;
+
+//     // Validate required fields
+//     if (!name || !email || !subject || !message) {
+//       req.flash('error', 'Please fill all required fields');
+//       return res.redirect('/auth/contact-us');
+//     }
+
+//     // Create new contact submission
+//     const contact = new Contact({
+//       name: name.trim(),
+//       email: email.trim(),
+//       phone: phone ? phone.trim() : '',
+//       subject: subject.trim(),
+//       message: message.trim()
+//     });
+
+//     await contact.save();
+
+//     req.flash('success', 'Thank you for your message! We will get back to you soon.');
+//     res.redirect('/');
+
+//   } catch (error) {
+//     console.error('Error submitting contact form:', error);
+//     req.flash('error', 'There was an error submitting your message. Please try again.');
+//     res.redirect('/auth/contact-us');
+//   }
+// });
+// top of file
+
+const emailService = require('./services/emailServices');
+// top of file
+// top of file
+
+// simple auth middleware (reuse your existing one if present)
+function ensureAuthenticated(req, res, next) {
+  if (req.session && req.session.userId) return next();
+  req.flash('error', 'Please log in to access support.');
+  return res.redirect('/auth/login');
+}
+
+// GET /support
+app.get('/support', ensureAuthenticated, async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const user = await User.findById(userId).lean();
+
+    if (!user) {
+      req.flash('error', 'User not found. Please login again.');
+      return res.redirect('/auth/login');
+    }
+
+    // pass 'profile' because your sidebars expect it
+    // pass 'active' so active menu highlights work
+    return res.render('support', {
+      user,                // used in the page header and form
+      profile: user,       // used by sideNav partials for avatar/name
+      active: 'support',   // so the sidebar highlights Support
+      flash: req.flash()
+    });
+  } catch (err) {
+    console.error('GET /support error:', err);
+    req.flash('error', 'Something went wrong.');
+    return res.redirect('/');
+  }
+});
+
+// POST /support
+app.post('/support', ensureAuthenticated, async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const { subject, message } = req.body;
+    if (!subject || !message) {
+      req.flash('error', 'Please fill subject and message.');
+      return res.redirect('/support');
+    }
+
+    const user = await User.findById(userId).lean();
+    if (!user) {
+      req.flash('error', 'User not found.');
+      return res.redirect('/auth/login');
+    }
+
+    // save contact
+    const contact = await Contact.create({
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      subject: subject.trim(),
+      message: message.trim(),
+      // optionally store userRef: user._id if Contact schema supports it
+      userRef: user._id
+    });
+
+    // create plain-text notice
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL;
+    const plainText = `Role: ${user.role || 'N/A'}
+Name: ${user.name}
+Email: ${user.email}
+Phone: ${user.phone || 'N/A'}
+Subject: ${subject.trim()}
+Message:
+${message.trim()}
+UserId: ${user._id}`;
+
+    await Notice.create({
+      title: `Support Request from ${user.role || 'user'}: ${subject.trim()}`,
+      content: plainText,
+      type: 'info',
+      priority: 'high',
+      targetAudience: ['admin'],
+      specificEmail: adminEmail || null,
+      isActive: true
+    });
+
+    // send email to admin (fire-and-forget)
+    if (adminEmail) {
+      emailService.sendAdminSupportSubmission(adminEmail, {
+        name: user.name, email: user.email, phone: user.phone,
+        subject: subject.trim(), message: message.trim(), role: user.role, userId: user._id
+      }).catch(err => console.error('Error sending admin support email:', err));
+    }
+
+    req.flash('success', 'Your support request has been submitted. Our team will get back to you shortly.');
+    return res.redirect('/support');
+  } catch (err) {
+    console.error('POST /support error:', err);
+    req.flash('error', 'Could not submit support request. Please try again.');
+    return res.redirect('/support');
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+app.post("/contact-us", async (req, res) => {
   try {
     const { name, email, phone, subject, message } = req.body;
 
-    // Validate required fields
     if (!name || !email || !subject || !message) {
-      req.flash('error', 'Please fill all required fields');
-      return res.redirect('/auth/contact-us');
+      req.flash("error", "Please fill all required fields");
+      return res.redirect("/auth/contact-us");
     }
 
-    // Create new contact submission
-    const contact = new Contact({
+    // Save contact form entry
+    const contact = await Contact.create({
       name: name.trim(),
       email: email.trim(),
-      phone: phone ? phone.trim() : '',
+      phone: phone?.trim() || "",
       subject: subject.trim(),
       message: message.trim()
     });
 
-    await contact.save();
+    // Create admin notice
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL;
 
-    req.flash('success', 'Thank you for your message! We will get back to you soon.');
-    res.redirect('/');
+    await Notice.create({
+title: `New Contact Submission: ${subject}`,
+content: 
+  `Name: ${name}
+Email: ${email}
+${phone ? `Phone: ${phone}\n` : ""}
+Message: ${message}`,
+type: "info",
+priority: "high",
+targetAudience: ["admin"],
+specificEmail: adminEmail || null,
+isActive: true
+    });
 
-  } catch (error) {
-    console.error('Error submitting contact form:', error);
-    req.flash('error', 'There was an error submitting your message. Please try again.');
-    res.redirect('/auth/contact-us');
+    // Send email to admin
+    if (adminEmail) {
+      emailService.sendAdminContactSubmission(adminEmail, contact)
+        .catch(err => console.error("Error sending contact email to admin:", err));
+    }
+
+    // Flash message for the user
+    req.flash("success", "Thank you! Your message has been sent successfully.you will get a reply in 24 hrs via emnail");
+    return res.redirect("/auth/contact-us");
+
+  } catch (err) {
+    console.error("Error in contact form:", err);
+    req.flash("error", "Something went wrong. Please try again.");
+    return res.redirect("/auth/contact-us");
   }
 });
+
+
+
+
 const User = require('./models/User'); // adjust path
 
 app.use(async (req, res, next) => {
@@ -1433,6 +1606,4 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log("🚀 Automatic bidding system initialized");
-  console.log("⏰ Auto-processing enabled on every request");
 });

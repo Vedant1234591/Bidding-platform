@@ -417,6 +417,70 @@ const uploadBidAttachments = multer({
     files: 5
   }
 });
+// In your upload configuration file, add this export:
+const uploadProjectUpdates = multer({
+  storage: new CloudinaryStorage({
+    cloudinary: cloudinary,
+    params: async (req, file) => {
+      const projectId = req.params.id || 'unknown-project';
+      
+      let folder = 'propload/projects';
+      const resource_type = file.mimetype.startsWith('image/') ? 'image' : 'raw';
+      
+      if (file.fieldname === 'projectImage') {
+        folder = `propload/projects/${projectId}/featured`;
+      } else if (file.fieldname === 'documents') {
+        folder = `propload/projects/${projectId}/documents`;
+      }
+      
+      const timestamp = Date.now();
+      const random = Math.random().toString(36).substring(2, 15);
+      const originalName = file.originalname.split('.')[0].replace(/[^a-zA-Z0-9]/g, '_');
+      const public_id = `${originalName}_${timestamp}_${random}`;
+      
+      const params = {
+        folder,
+        public_id,
+        resource_type,
+      };
+      
+      if (resource_type === 'image') {
+        params.format = 'webp';
+        params.transformation = [
+          { width: 1200, height: 800, crop: 'limit' },
+          { quality: 'auto' }
+        ];
+      }
+      
+      return params;
+    }
+  }),
+  fileFilter: (req, file, cb) => {
+    // Accept images, PDFs, and Word documents
+    const allowedTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only images, PDFs, and Word documents are allowed.'), false);
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+    files: 15
+  }
+});
+
+
 
 // ==========================
 // Exports
@@ -426,6 +490,7 @@ module.exports = {
   uploadImages,
   uploadDocuments,
   uploadSingle,
+   uploadProjectUpdates,
   uploadProfileImage,
   uploadContracts,
   uploadBidAttachments

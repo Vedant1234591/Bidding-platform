@@ -11,12 +11,20 @@ router.get("/about", authController.getAbout);
 router.get("/contact-us", authController.getContact);
 
 //otp for login
-router.get("/login-otp", authController.getLogin_otp);
-router.post("/send-otp", authController.postSend_otp);
-router.get("/verify-otp", authController.getVerify_otp);
-router.post("/verify-otp", authController.postVerify_otp);
+router.get('/login-otp', authController.getLogin_otp);          // shows email form
+router.post('/send-otp', authController.postSend_otp);         // sends OTP
+router.get('/verify-otp', authController.getVerify_otp);       // verify page
+router.post('/verify-otp', authController.postVerify_otp);     // verify OTP
+router.post('/resend-login-otp', authController.postResend_loginOtp); // resend OTP
 
 
+
+// register OTP verify pages
+router.get('/register-verify', authController.getRegisterVerify);
+router.post('/register-verify', authController.postRegisterVerify);
+
+// resend OTP for registration
+router.post('/register-resend-otp', authController.postResendRegisterOtp);
 
 router.post("/login", authController.postLogin);
 router.get("/register", authController.getRegister);

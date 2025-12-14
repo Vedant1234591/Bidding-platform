@@ -6,180 +6,287 @@
     <title>Contract Status - Propload</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+      body {
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      /* HEADER ROW */
+      .contract-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      /* STEPS */
+      .steps-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .step-circle {
+        width: 2.5rem;
+        height: 2.5rem;
+      }
+
+      .step-title {
+        font-size: 0.75rem;
+      }
+
+      .step-desc {
+        font-size: 0.75rem;
+      }
+
+      /* MOBILE ADJUSTMENTS */
+      @media (max-width: 768px) {
+        .contract-container {
+          padding-top: 1.25rem;
+          padding-bottom: 2.25rem;
+        }
+
+        .contract-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .steps-wrapper {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .step-circle {
+          width: 2.2rem;
+          height: 2.2rem;
+          font-size: 0.8rem;
+        }
+
+        .step-title {
+          font-size: 0.72rem;
+        }
+
+        .step-desc {
+          font-size: 0.7rem;
+        }
+      }
+
+      /* VERY SMALL PHONES */
+      @media (max-width: 420px) {
+        .contract-title {
+          font-size: 1.15rem;
+        }
+
+        .back-btn {
+          padding: 0.4rem 0.8rem;
+          font-size: 0.7rem;
+        }
+
+        .section-heading {
+          font-size: 0.95rem;
+        }
+      }
+    </style>
 </head>
 <body class="bg-gray-50">
 
-  
   <%- include('./sideNav') %>
 
-    <div class="max-w-4xl mx-auto px-4 py-8">
-        <%- include('../partials/flash-messages') %>
+  <div class="max-w-4xl mx-auto px-3 sm:px-4 py-6 sm:py-8 contract-container">
+    <%- include('../partials/flash-messages') %>
 
-        <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <div class="bg-white shadow rounded-lg p-4 sm:p-6 mb-6">
 
-            <!-- HEADER -->
-            <div class="flex justify-between items-start mb-6">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-900">Contract Status</h1>
-                    <p class="text-gray-600">Project: <%= project.title %></p>
+      <!-- HEADER -->
+      <div class="contract-header mb-6">
+        <div>
+          <h1 class="contract-title text-xl sm:text-2xl md:text-3xl font-bold text-gray-900">
+            Contract Status
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-600 mt-1 break-words">
+            Project: <%= project.title %>
+          </p>
+        </div>
+        <a href="/customer/project/<%= project._id %>" 
+           class="back-btn bg-gray-600 text-white text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg hover:bg-gray-700 inline-flex items-center gap-2">
+          <i class="fas fa-arrow-left text-xs"></i>
+          <span>Back to Project</span>
+        </a>
+      </div>
+
+      <!-- PROGRESS STEPS -->
+      <div class="mb-8">
+        <div class="steps-wrapper">
+
+          <% const steps = [
+              { number: 1, title: 'Download Template', description: 'Download and sign contract' },
+              { number: 2, title: 'Upload Signed', description: 'Upload signed contract' },
+              { number: 3, title: 'Seller Uploads', description: 'Seller uploads their signed contract' },
+              { number: 4, title: 'Admin Approval', description: 'Admin verifies documents' },
+              { number: 5, title: 'Completed', description: 'Contract fully executed' }
+          ]; %>
+
+          <% steps.forEach((step, index) => { %>
+            <div class="flex flex-col items-center flex-1 min-w-[110px] mb-2">
+              <div class="step-circle rounded-full 
+                          <%= currentStep >= step.number ? 'bg-green-500' : 'bg-gray-300' %>
+                          text-white flex items-center justify-center mb-2">
+                <span class="text-sm">
+                  <%= currentStep >= step.number ? '✓' : step.number %>
+                </span>
+              </div>
+              <p class="step-title font-medium text-gray-700 text-center">
+                <%= step.title %>
+              </p>
+              <p class="step-desc text-gray-500 text-center hidden md:block">
+                <%= step.description %>
+              </p>
+
+              <% if (index < steps.length - 1) { %>
+                <div class="hidden md:block w-full h-1 mt-4 
+                            <%= currentStep > step.number ? 'bg-green-500' : 'bg-gray-300' %>">
                 </div>
-                <a href="/customer/project/<%= project._id %>" 
-                   class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700">
-                    Back to Project
-                </a>
+              <% } %>
             </div>
-
-            <!-- PROGRESS STEPS -->
-            <div class="mb-8">
-                <div class="flex items-center justify-between">
-
-                    <% const steps = [
-                        { number: 1, title: 'Download Template', description: 'Download and sign contract' },
-                        { number: 2, title: 'Upload Signed', description: 'Upload signed contract' },
-                        { number: 3, title: 'Seller Uploads', description: 'Seller uploads their signed contract' },
-                        { number: 4, title: 'Admin Approval', description: 'Admin verifies documents' },
-                        { number: 5, title: 'Completed', description: 'Contract fully executed' }
-                    ]; %>
-
-                    <% steps.forEach((step, index) => { %>
-                        <div class="flex flex-col items-center flex-1">
-                            <div class="w-10 h-10 rounded-full 
-                                <%= currentStep >= step.number ? 'bg-green-500' : 'bg-gray-300' %>
-                                text-white flex items-center justify-center mb-2">
-                                <%= currentStep >= step.number ? '✓' : step.number %>
-                            </div>
-                            <p class="text-xs font-medium text-gray-700 text-center"><%= step.title %></p>
-                            <p class="text-xs text-gray-500 text-center hidden md:block"><%= step.description %></p>
-
-                            <% if (index < steps.length - 1) { %>
-                                <div class="hidden md:block w-full h-1 mt-4 
-                                    <%= currentStep > step.number ? 'bg-green-500' : 'bg-gray-300' %>">
-                                </div>
-                            <% } %>
-                        </div>
-                    <% }); %>
-
-                </div>
-            </div>
-
-            <!-- CURRENT STATUS BOX -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
-                <h2 class="text-lg font-semibold text-blue-800 mb-2">Current Status</h2>
-
-                <p class="text-blue-700">
-                    <% if (!contract) { %>
-                        Contract is being prepared. Please check back soon.
-                    <% } else if (contract.status === 'pending-customer') { %>
-                        <strong>Step 1:</strong> Download the contract template and upload your signed contract.
-                    <% } else if (contract.status === 'pending-seller') { %>
-                        <strong>Step 2:</strong> Waiting for seller to upload their contract.
-                    <% } else if (contract.status === 'pending-admin') { %>
-                        <strong>Step 3:</strong> Waiting for admin approval.
-                    <% } else if (contract.status === 'completed') { %>
-                        <strong>Completed:</strong> Contract fully executed.
-                    <% } else if (contract.status === 'correcting') { %>
-                        <strong>Correction Required:</strong> <%= contract.currentRejection?.reason || 'Corrections required.' %>
-                    <% } %>
-                </p>
-
-                <% if (contract?.status === 'correcting' && contract.currentRejection) { %>
-                    <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
-                        <p class="text-sm text-red-700">
-                            <strong>Time Remaining:</strong> <%= contract.getRemainingCorrectionTime ? contract.getRemainingCorrectionTime() : '' %>
-                        </p>
-                    </div>
-                <% } %>
-            </div>
-
-            <!-- DOCUMENT DOWNLOAD SECTION -->
-            <div class="grid md:grid-cols-2 gap-6">
-
-                <!-- CUSTOMER DOCUMENTS -->
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Your Documents</h3>
-
-                  
-
-                    <!-- CUSTOMER SIGNED CONTRACT DOWNLOAD -->
-                    <% 
-                        const selectedBidId = project.selectedBid?._id || project.selectedBid; 
-                    %>
-
-                    <% if (contract?.customerSignedContract?.url && selectedBidId) { %>
-                        <a href="/customer/download-customer-contract/<%= selectedBidId %>" 
-                           class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 inline-block mb-2">
-                            <i class="fas fa-download mr-2"></i> Download Your Contract
-                        </a>
-                    <% } %>
-                </div>
-
-                <!-- SELLER DOCUMENTS -->
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Seller Documents</h3>
-
-                    <% if (contract?.sellerSignedContract) { %>
-                        <div class="mb-4">
-                            <h4 class="font-medium text-gray-700 mb-2">Seller's Signed Contract</h4>
-                            <a href="/customer/download-seller-contract/<%= selectedBidId %>" 
-                               class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 inline-flex items-center">
-                                <i class="fas fa-download mr-2"></i> Download Seller Contract
-                            </a>
-                            <p class="text-sm text-gray-500 mt-1">
-                                Uploaded: <%= moment(contract.sellerSignedContract.uploadedAt).format('MMM D, YYYY h:mm A') %>
-                            </p>
-                        </div>
-                    <% } else { %>
-                        <div class="text-center py-4">
-                            <i class="fas fa-clock text-gray-400 text-2xl mb-2"></i>
-                            <p class="text-gray-600">Seller's contract not yet uploaded</p>
-                        </div>
-                    <% } %>
-
-                 
-                </div>
-            </div>
-
-            <!-- UPLOAD SECTION -->
-            <% if (contract && (contract.status === 'pending-customer' ||
-                 (contract.status === 'correcting' && contract.currentRejection?.partyRequired === 'customer'))) { %>
-
-            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mt-6">
-                <h3 class="text-lg font-semibold text-yellow-800 mb-4">
-                    Upload <%= contract.status === 'correcting' ? 'Corrected' : 'Signed' %> Contract
-                </h3>
-
-                <form action="/customer/upload-customer-contract"
-                      method="POST" enctype="multipart/form-data" class="space-y-4">
-
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <input type="hidden" name="bidId" value="<%= selectedBidId %>">
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Upload File
-                        </label>
-                        <input type="file" name="contract" required
-                               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                               class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100">
-                        <p class="text-xs text-gray-500 mt-1">
-                            Allowed: PDF, DOC, DOCX, JPG, PNG (Max 10MB)
-                        </p>
-                    </div>
-
-                    <button type="submit"
-                        class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 font-semibold">
-                        <i class="fas fa-upload mr-2"></i>
-                        Upload Contract
-                    </button>
-                </form>
-            </div>
-
-            <% } %>
+          <% }); %>
 
         </div>
-    </div>
+      </div>
 
-  
+      <!-- CURRENT STATUS BOX -->
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6 mb-6">
+        <h2 class="section-heading text-base sm:text-lg font-semibold text-blue-800 mb-2">
+          Current Status
+        </h2>
+
+        <p class="text-xs sm:text-sm text-blue-700 leading-relaxed">
+          <% if (!contract) { %>
+              Contract is being prepared. Please check back soon.
+          <% } else if (contract.status === 'pending-customer') { %>
+              <strong>Step 1:</strong> Download the contract template and upload your signed contract.
+          <% } else if (contract.status === 'pending-seller') { %>
+              <strong>Step 2:</strong> Waiting for seller to upload their contract.
+          <% } else if (contract.status === 'pending-admin') { %>
+              <strong>Step 3:</strong> Waiting for admin approval.
+          <% } else if (contract.status === 'completed') { %>
+              <strong>Completed:</strong> Contract fully executed.
+          <% } else if (contract.status === 'correcting') { %>
+              <strong>Correction Required:</strong> <%= contract.currentRejection?.reason || 'Corrections required.' %>
+          <% } %>
+        </p>
+
+        <% if (contract?.status === 'correcting' && contract.currentRejection) { %>
+          <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
+            <p class="text-xs sm:text-sm text-red-700">
+              <strong>Time Remaining:</strong>
+              <%= contract.getRemainingCorrectionTime ? contract.getRemainingCorrectionTime() : '' %>
+            </p>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- DOCUMENT DOWNLOAD SECTION -->
+      <div class="grid md:grid-cols-2 gap-4 sm:gap-6">
+
+        <!-- CUSTOMER DOCUMENTS -->
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 sm:p-6">
+          <h3 class="section-heading text-base sm:text-lg font-semibold text-gray-900 mb-4">
+            Your Documents
+          </h3>
+
+          <% 
+            const selectedBidId = project.selectedBid?._id || project.selectedBid; 
+          %>
+
+          <% if (contract?.customerSignedContract?.url && selectedBidId) { %>
+            <a href="/customer/download-customer-contract/<%= selectedBidId %>" 
+               class="bg-blue-600 text-white text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 inline-flex items-center gap-2">
+              <i class="fas fa-download text-xs"></i>
+              <span>Download Your Contract</span>
+            </a>
+          <% } else { %>
+            <p class="text-xs sm:text-sm text-gray-600">
+              No signed contract uploaded by you yet.
+            </p>
+          <% } %>
+        </div>
+
+        <!-- SELLER DOCUMENTS -->
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 sm:p-6">
+          <h3 class="section-heading text-base sm:text-lg font-semibold text-gray-900 mb-4">
+            Seller Documents
+          </h3>
+
+          <% if (contract?.sellerSignedContract) { %>
+            <div class="mb-3 sm:mb-4">
+              <h4 class="font-medium text-gray-700 mb-2 text-sm sm:text-base">
+                Seller's Signed Contract
+              </h4>
+              <a href="/customer/download-seller-contract/<%= selectedBidId %>" 
+                 class="bg-green-600 text-white text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 inline-flex items-center gap-2 mb-1">
+                <i class="fas fa-download text-xs"></i>
+                <span>Download Seller Contract</span>
+              </a>
+              <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                Uploaded: <%= moment(contract.sellerSignedContract.uploadedAt).format('MMM D, YYYY h:mm A') %>
+              </p>
+            </div>
+          <% } else { %>
+            <div class="text-center py-4">
+              <i class="fas fa-clock text-gray-400 text-2xl mb-2"></i>
+              <p class="text-xs sm:text-sm text-gray-600">Seller's contract not yet uploaded</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- UPLOAD SECTION -->
+      <% if (contract && (contract.status === 'pending-customer' ||
+           (contract.status === 'correcting' && contract.currentRejection?.partyRequired === 'customer'))) { %>
+
+      <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 sm:p-6 mt-6">
+        <h3 class="section-heading text-base sm:text-lg font-semibold text-yellow-800 mb-4">
+          Upload <%= contract.status === 'correcting' ? 'Corrected' : 'Signed' %> Contract
+        </h3>
+
+        <form action="/customer/upload-customer-contract"
+              method="POST" enctype="multipart/form-data" class="space-y-4">
+
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="bidId" value="<%= selectedBidId %>">
+
+          <div>
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
+              Upload File
+            </label>
+            <input type="file" name="contract" required
+                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                   class="w-full text-xs sm:text-sm text-gray-500
+                          file:mr-2 sm:file:mr-4 file:py-2 file:px-3 sm:file:px-4
+                          file:rounded-lg file:border-0 file:text-xs sm:file:text-sm
+                          file:font-semibold file:bg-yellow-50 file:text-yellow-700
+                          hover:file:bg-yellow-100">
+            <p class="text-[0.65rem] sm:text-xs text-gray-500 mt-1">
+              Allowed: PDF, DOC, DOCX, JPG, PNG (Max 10MB)
+            </p>
+          </div>
+
+          <button type="submit"
+                  class="bg-green-600 text-white text-xs sm:text-sm px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg hover:bg-green-700 font-semibold inline-flex items-center gap-2">
+            <i class="fas fa-upload text-xs"></i>
+            <span>Upload Contract</span>
+          </button>
+        </form>
+      </div>
+
+      <% } %>
+
+    </div>
+  </div>
 
 </body>
 </html>

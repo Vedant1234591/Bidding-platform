@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Verify Registration - Propload</title>
+    <link rel="icon" type="image/png" href="/images/landing/Vector.jpeg">
+
+    <!-- Bootstrap & FontAwesome -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <!-- Tailwind (keeps look consistent) -->
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
+      rel="stylesheet"
+    />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      .bg-propload { background-color: #e9e2b3; }
+      .bg-propload:hover { background-color: #dcd39e; }
+
+      /* MOBILE: phone-style centered card */
+      .mobile-shell {
+        max-width: 420px;
+        width: 100%;
+      }
+
+      /* DESKTOP (md and above): behave like your login layout */
+      @media (min-width: 768px) {
+        body { background-color: #ffffff; }
+        .main-wrapper { min-height: calc(100vh - 80px); }
+        .mobile-shell { max-width: 1100px; display: flex; flex-direction: row; align-items: center; gap: 2rem; }
+        .login-illustration { width: 50%; display: flex; justify-content: center; }
+        .login-card-wrapper { width: 50%; max-width: 480px; }
+        .login-illustration img { width: 100%; max-width: 480px; height: auto; object-fit: contain; }
+      }
+      .card-glow { box-shadow: 0 6px 30px rgba(18,38,63,0.06); }
+    </style>
+  </head>
+
+  <body class="bg-white min-h-screen flex flex-col">
+    <!-- Header -->
+    <div class="shadow-sm w-full">
+      <%- include('../partials/landingHeader') %>
+    </div>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex items-center justify-center py-6 px-4 main-wrapper">
+      <div class="mobile-shell w-full">
+        <!-- Illustration (mobile shows a small top image because of CSS) -->
+        <div class="login-illustration mb-4 md:mb-0">
+          <img
+            src="/images/login/login.webp"
+            alt="Construction Illustration"
+            class="w-full h-28 sm:h-32 object-contain rounded-md shadow-sm md:h-auto"
+          />
+        </div>
+
+        <!-- Card / Form -->
+        <div class="login-card-wrapper mx-auto">
+          <div class="bg-white p-5 sm:p-8 rounded-2xl border border-gray-100 shadow-md card-glow">
+            <div class="flex items-center justify-between mb-3">
+              <div class="d-flex align-items-center">
+                <img src="/images/landing/Vector.jpeg" alt="logo" class="w-10 h-10 rounded-md object-cover me-3" />
+                <h3 class="text-lg font-semibold text-gray-800">Verify Your Email</h3>
+              </div>
+              <!-- Back button -->
+              <a href="/auth/register?role=customer" class="text-sm text-gray-600 hover:underline">
+                <i class="fa fa-arrow-left me-1"></i> Back
+              </a>
+            </div>
+
+            <p class="text-sm text-gray-600 mb-4">Enter the 6-digit code sent to <strong><%= email %></strong></p>
+
+            <%- include('../partials/flash-messages') %>
+
+            <!-- Verify form -->
+            <form id="verifyForm" action="/auth/register-verify" method="POST" class="space-y-4">
+              <input type="hidden" name="email" value="<%= email %>" />
+              <div>
+                <label for="otp" class="block text-gray-700 font-medium mb-1 text-sm">One-time code</label>
+                <input id="otp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-200 outline-none text-sm"
+                  placeholder="Enter 6-digit code" autocomplete="one-time-code" required />
+                <small class="text-muted">Check spam/junk folder if you don't see the email.</small>
+              </div>
+
+              <button type="submit" class="w-full bg-propload text-gray-800 font-semibold py-2.5 rounded-md hover:shadow-md transition">
+                Verify & Complete Registration
+              </button>
+            </form>
+
+            <!-- OR separator -->
+            <div class="flex items-center justify-center my-4">
+              <div class="border-t border-gray-300 w-1/4"></div>
+              <span class="px-3 text-gray-500 text-xs">or</span>
+              <div class="border-t border-gray-300 w-1/4"></div>
+            </div>
+
+            <!-- Resend + countdown (separate form, not nested) -->
+            <div class="d-flex justify-content-between align-items-center">
+              <form id="resendForm" action="/auth/register-resend-otp" method="POST" class="d-inline">
+                <input type="hidden" name="email" value="<%= email %>" />
+                <!-- server can provide pending.lastSent (ms) via 'pending' variable -->
+                <button id="resendBtn" type="submit" class="btn btn-outline-secondary" data-last-sent="<%= (pending && pending.lastSent) ? pending.lastSent : '' %>">
+                  <i class="fa fa-paper-plane me-2"></i> Resend OTP
+                </button>
+              </form>
+
+              <div class="text-sm text-gray-600">
+                You can resend in <span id="countdown" class="fw-bold">00:00</span>
+              </div>
+            </div>
+
+            <!-- Small note about troubleshooting -->
+            <div class="mt-3 text-center text-xs text-gray-500">
+              If you still don't receive the OTP, wait a minute and try again.
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  (function () {
+    const COOLDOWN = 60; // seconds
+    // Email should be normalized server-side and passed to the template as `email`
+    const email = "<%= email %>";
+    const storageKey = 'propload:register:resend_ts:' + email; // stores allowedAt (ms)
+    const resendBtn = document.getElementById('resendBtn');
+    const countdownEl = document.getElementById('countdown');
+    const resendForm = document.getElementById('resendForm');
+
+    // If server provided pending.lastSent (ms), it will be present in data-last-sent attribute
+    const serverLastSentAttr = resendBtn ? resendBtn.getAttribute('data-last-sent') : null;
+    const serverLastSent = serverLastSentAttr ? parseInt(serverLastSentAttr, 10) : null;
+
+    function nowMs() { return Date.now(); }
+
+    // Read allowedAt (timestamp when next resend is allowed) from localStorage
+    function readAllowedAtFromLocal() {
+      try {
+        const v = localStorage.getItem(storageKey);
+        return v ? parseInt(v, 10) : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function writeAllowedAtToLocal(ts) {
+      try { localStorage.setItem(storageKey, String(ts)); } catch (e) {}
+    }
+
+    // Compute the authoritative allowedAt:
+    // - local storage may contain a value set by previous actions in this browser
+    // - serverLastSent is authoritative if provided (we use serverLastSent + COOLDOWN)
+    function getAuthoritativeAllowedAt() {
+      const local = readAllowedAtFromLocal() || 0;
+      const serverAllowed = (serverLastSent && !isNaN(serverLastSent)) ? (serverLastSent + COOLDOWN * 1000) : 0;
+      // pick the later timestamp (strictest)
+      return Math.max(local, serverAllowed, 0);
+    }
+
+    function setAuthoritativeAllowedAt(ts) {
+      // store to local for future page loads
+      writeAllowedAtToLocal(ts);
+    }
+
+    function formatCountdown(ms) {
+      const secs = Math.max(0, Math.ceil(ms / 1000));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      return mm + ':' + ss;
+    }
+
+    // UI update loop
+    let loopTimer = null;
+    function startLoop() {
+      if (loopTimer) return;
+      loopTimer = setInterval(() => {
+        const allowedAt = getAuthoritativeAllowedAt();
+        const diff = allowedAt - nowMs();
+        if (diff <= 0) {
+          countdownEl.textContent = "00:00";
+          if (resendBtn) {
+            resendBtn.disabled = false;
+            resendBtn.classList.remove('opacity-50','cursor-not-allowed');
+          }
+        } else {
+          countdownEl.textContent = formatCountdown(diff);
+          if (resendBtn) {
+            resendBtn.disabled = true;
+            resendBtn.classList.add('opacity-50','cursor-not-allowed');
+          }
+        }
+      }, 500);
+    }
+
+    // Stop timer if needed
+    function stopLoop() {
+      if (loopTimer) {
+        clearInterval(loopTimer);
+        loopTimer = null;
+      }
+    }
+
+    // When user clicks resend:
+    // - Client-side: set local allowedAt immediately to now + COOLDOWN to block double-click
+    // - Allow form to submit; server also enforces cooldown and updates pending.lastSent
+    if (resendForm) {
+      resendForm.addEventListener('submit', function (e) {
+        const allowedAt = getAuthoritativeAllowedAt();
+        if (nowMs() < allowedAt) {
+          // Block the submit (client-side) and update UI remaining time
+          e.preventDefault();
+          const diff = allowedAt - nowMs();
+          countdownEl.textContent = formatCountdown(diff);
+          return false;
+        }
+        // Set local allowedAt immediately for UX to avoid double clicks
+        const nextAllowed = nowMs() + COOLDOWN * 1000;
+        setAuthoritativeAllowedAt(nextAllowed);
+        // let form submit to server (server will also set pending.lastSent)
+        // no preventDefault()
+      });
+    }
+
+    // On load: if serverLastSent exists and is later than local stored allowedAt, update local store
+    (function syncFromServerIfNeeded() {
+      if (!serverLastSent || isNaN(serverLastSent)) return;
+      const serverAllowedAt = serverLastSent + COOLDOWN * 1000;
+      const localAllowedAt = readAllowedAtFromLocal() || 0;
+      if (serverAllowedAt > localAllowedAt) {
+        // update local to match server (keeps client in-sync after redirects)
+        writeAllowedAtToLocal(serverAllowedAt);
+      }
+    })();
+
+    // Kick off the UI loop
+    startLoop();
+
+    // Focus OTP
+    const otpInput = document.getElementById('otp');
+    if (otpInput) otpInput.focus();
+
+    // Cleanup when navigating away (optional)
+    window.addEventListener('beforeunload', () => stopLoop());
+  })();
+</script>
+
+  </body>
+</html>

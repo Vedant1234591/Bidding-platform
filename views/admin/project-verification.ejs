@@ -7,141 +7,187 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <style>
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.3s ease-out;
+        }
+    </style>
 </head>
-<body class="bg-gray-50">
-    <%- include('../partials/header1') %>
+<body class="bg-gray-50 min-h-screen">
 
-    <div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
         <%- include('../partials/flash-messages1') %>
 
-        <div class="bg-white shadow rounded-lg p-6">
-            <div class="flex justify-between items-start mb-6">
+        <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6">
+            <!-- Page Header -->
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-4 mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900">Verify Project</h1>
-                    <p class="text-gray-600">Review project details before approval</p>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Verify Project</h1>
+                    <p class="text-sm sm:text-base text-gray-600">Review project details before approval</p>
                 </div>
-                <a href="/admin/all-projects" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center">
-                    <i class="fas fa-arrow-left mr-2"></i>Back to Projects
-                </a>
+                <div class="flex md:justify-end">
+                    <a href="/admin/all-projects"
+                       class="inline-flex items-center justify-center w-full sm:w-auto bg-gray-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-gray-700 text-sm sm:text-base">
+                        <i class="fas fa-arrow-left mr-2"></i>
+                        Back to Projects
+                    </a>
+                </div>
             </div>
 
             <!-- Project Status Overview -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 class="text-xl font-semibold text-blue-900"><%= project.title %></h2>
-                        <p class="text-blue-700">Submitted by: <%= project.customer.name %> on <%= moment(project.createdAt).format('MMM D, YYYY h:mm A') %></p>
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4 mb-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="space-y-1">
+                        <h2 class="text-lg sm:text-xl font-semibold text-blue-900 break-words"><%= project.title %></h2>
+                        <p class="text-xs sm:text-sm text-blue-700">
+                            Submitted by: <span class="font-medium"><%= project.customer.name %></span>
+                            on <%= moment(project.createdAt).format('MMM D, YYYY h:mm A') %>
+                        </p>
                     </div>
-                    <div class="text-right">
-                        <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm font-medium">
-                            <i class="fas fa-clock mr-1"></i>Pending Verification
+                    <div class="flex sm:justify-end">
+                        <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs sm:text-sm font-medium inline-flex items-center">
+                            <i class="fas fa-clock mr-1"></i> Pending Verification
                         </span>
                     </div>
                 </div>
             </div>
 
             <!-- Project Details -->
-            <div class="grid md:grid-cols-2 gap-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
                 <!-- Basic Information -->
-                <div class="bg-gray-50 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <div class="bg-gray-50 rounded-lg p-4 sm:p-5">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                         <i class="fas fa-info-circle mr-2 text-blue-600"></i>
                         Project Information
                     </h3>
                     
                     <div class="space-y-3">
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Category</label>
-                            <p class="text-gray-900 capitalize"><%= project.category.replace('-', ' ') %></p>
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Category</label>
+                            <p class="text-sm sm:text-base text-gray-900 capitalize break-words">
+                                <%= project.category.replace('-', ' ') %>
+                            </p>
                         </div>
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Customer</label>
-                            <p class="text-gray-900"><%= project.customer.name %></p>
-                            <p class="text-sm text-gray-600"><%= project.customer.email %></p>
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Customer</label>
+                            <p class="text-sm sm:text-base text-gray-900 break-words"><%= project.customer.name %></p>
+                            <p class="text-xs sm:text-sm text-gray-600 break-words"><%= project.customer.email %></p>
                         </div>
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Description</label>
-                            <p class="text-gray-900 whitespace-pre-wrap"><%= project.description %></p>
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Description</label>
+                            <p class="text-sm sm:text-base text-gray-900 whitespace-pre-wrap break-words">
+                                <%= project.description %>
+                            </p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Bidding & Timeline -->
-                <div class="bg-gray-50 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <div class="bg-gray-50 rounded-lg p-4 sm:p-5">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                         <i class="fas fa-calendar-alt mr-2 text-green-600"></i>
                         Bidding Details
                     </h3>
                     
                     <div class="space-y-3">
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Starting Bid</label>
-                            <p class="text-gray-900">$<%= project.bidSettings.startingBid.toLocaleString() %></p>
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Starting Bid</label>
+                            <p class="text-sm sm:text-base text-gray-900">
+                                $<%= project.bidSettings.startingBid.toLocaleString() %>
+                            </p>
                         </div>
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Bid End Date</label>
-                            <p class="text-gray-900"><%= moment(project.bidSettings.bidEndDate).format('MMM D, YYYY h:mm A') %></p>
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Bid End Date</label>
+                            <p class="text-sm sm:text-base text-gray-900">
+                                <%= moment(project.bidSettings.bidEndDate).format('MMM D, YYYY h:mm A') %>
+                            </p>
                         </div>
                         <div>
-                            <label class="text-sm font-medium text-gray-500">Project Timeline</label>
-                            <p class="text-gray-900">
+                            <label class="text-xs sm:text-sm font-medium text-gray-500">Project Timeline</label>
+                            <p class="text-sm sm:text-base text-gray-900">
                                 <%= moment(project.timeline.startDate).format('MMM D, YYYY') %> 
                                 to 
                                 <%= moment(project.timeline.endDate).format('MMM D, YYYY') %>
                             </p>
-                            <p class="text-sm text-gray-600"><%= project.timeline.duration %> days</p>
+                            <p class="text-xs sm:text-sm text-gray-600">
+                                <%= project.timeline.duration %> days
+                            </p>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Location & Contact -->
-            <div class="grid md:grid-cols-2 gap-6 mb-6">
-                <div class="bg-gray-50 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
+                <div class="bg-gray-50 rounded-lg p-4 sm:p-5">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                         <i class="fas fa-map-marker-alt mr-2 text-red-600"></i>
                         Location
                     </h3>
                     
-                    <div class="space-y-2">
-                        <p class="text-gray-900"><%= project.location.address %></p>
-                        <p class="text-gray-900"><%= project.location.city %>, <%= project.location.state %> <%= project.location.zipCode %></p>
+                    <div class="space-y-1 sm:space-y-2">
+                        <p class="text-sm sm:text-base text-gray-900 break-words">
+                            <%= project.location.address %>
+                        </p>
+                        <p class="text-sm sm:text-base text-gray-900 break-words">
+                            <%= project.location.city %>, <%= project.location.state %> <%= project.location.zipCode %>
+                        </p>
                     </div>
                 </div>
 
-                <div class="bg-gray-50 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <div class="bg-gray-50 rounded-lg p-4 sm:p-5">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                         <i class="fas fa-phone-alt mr-2 text-purple-600"></i>
                         Contact Information
                     </h3>
                     
-                    <div class="space-y-2">
-                        <p class="text-gray-900"><%= project.contact.phone %></p>
-                        <p class="text-gray-900"><%= project.contact.email || project.customer.email %></p>
+                    <div class="space-y-1 sm:space-y-2">
+                        <p class="text-sm sm:text-base text-gray-900 break-words">
+                            <%= project.contact.phone %>
+                        </p>
+                        <p class="text-sm sm:text-base text-gray-900 break-words">
+                            <%= project.contact.email || project.customer.email %>
+                        </p>
                     </div>
                 </div>
             </div>
 
             <!-- Requirements & Specifications -->
-            <div class="bg-gray-50 rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <div class="bg-gray-50 rounded-lg p-4 sm:p-5 mb-6">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                     <i class="fas fa-clipboard-list mr-2 text-orange-600"></i>
                     Project Requirements
                 </h3>
                 
                 <div class="mb-4">
-                    <label class="text-sm font-medium text-gray-500">Requirements</label>
-                    <p class="text-gray-900 whitespace-pre-wrap"><%= project.requirements %></p>
+                    <label class="text-xs sm:text-sm font-medium text-gray-500">Requirements</label>
+                    <p class="text-sm sm:text-base text-gray-900 whitespace-pre-wrap break-words">
+                        <%= project.requirements %>
+                    </p>
                 </div>
 
                 <% if (project.specifications && project.specifications.size > 0) { %>
                 <div>
-                    <label class="text-sm font-medium text-gray-500">Specifications</label>
-                    <div class="bg-white rounded-lg p-4 mt-2">
+                    <label class="text-xs sm:text-sm font-medium text-gray-500">Specifications</label>
+                    <div class="bg-white rounded-lg p-3 sm:p-4 mt-2">
                         <% Array.from(project.specifications.entries()).forEach(([key, value]) => { %>
-                        <div class="flex justify-between py-2 border-b border-gray-200 last:border-b-0">
-                            <span class="text-sm font-medium text-gray-600 capitalize"><%= key %></span>
-                            <span class="text-sm text-gray-900"><%= value %></span>
+                        <div class="flex flex-col sm:flex-row sm:justify-between py-2 border-b border-gray-200 last:border-b-0">
+                            <span class="text-xs sm:text-sm font-medium text-gray-600 capitalize break-words">
+                                <%= key %>
+                            </span>
+                            <span class="text-xs sm:text-sm text-gray-900 break-words sm:mt-0 mt-1">
+                                <%= value %>
+                            </span>
                         </div>
                         <% }) %>
                     </div>
@@ -151,74 +197,178 @@
 
             <!-- Media Attachments -->
             <% if (project.images && project.images.length > 0) { %>
-            <div class="bg-gray-50 rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <div class="bg-gray-50 rounded-lg p-4 sm:p-5 mb-6">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
                     <i class="fas fa-images mr-2 text-indigo-600"></i>
                     Project Images (<%= project.images.length %>)
                 </h3>
                 
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
                     <% project.images.forEach(image => { %>
                     <div class="border rounded-lg overflow-hidden">
-                        <img src="<%= image.url %>" alt="<%= image.filename %>" class="w-full h-24 object-cover">
+                        <img src="<%= image.url %>" alt="<%= image.filename %>"
+                             class="w-full h-24 sm:h-28 md:h-32 object-cover">
                     </div>
                     <% }) %>
                 </div>
             </div>
             <% } %>
-<% if(project.adminStatus != "approved") { %>
-            <!-- Verification Actions -->
-            <div class="bg-white border border-gray-200 rounded-lg p-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Verification Decision</h3>
-                <p class="text-gray-600 mb-6">Approve this project to make it visible to sellers for bidding, or reject it with remarks for the customer to address.</p>
+
+            <!-- Documents Section -->
+            <% if (project.documents && project.documents.length > 0) { %>
+            <div class="bg-gray-50 rounded-lg p-4 sm:p-5 mb-6">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
+                    <i class="fas fa-file-alt mr-2 text-green-600"></i>
+                    Project Documents (<%= project.documents.length %>)
+                </h3>
                 
-                <div class="grid md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <% project.documents.forEach((doc, index) => { 
+                        // Determine file type icon
+                        let fileIcon = 'fa-file-alt';
+                        let fileColor = 'text-gray-600';
+                        
+                        if (doc.format === 'pdf' || doc.originalName && doc.originalName.toLowerCase().endsWith('.pdf')) {
+                            fileIcon = 'fa-file-pdf';
+                            fileColor = 'text-red-600';
+                        } else if (doc.format === 'doc' || doc.format === 'docx' || 
+                                  (doc.originalName && (doc.originalName.toLowerCase().endsWith('.doc') || 
+                                   doc.originalName.toLowerCase().endsWith('.docx')))) {
+                            fileIcon = 'fa-file-word';
+                            fileColor = 'text-blue-600';
+                        } else if (doc.format && ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(doc.format.toLowerCase())) {
+                            fileIcon = 'fa-file-image';
+                            fileColor = 'text-green-600';
+                        }
+                        
+                        // Format file size
+                        const fileSize = doc.bytes ? (doc.bytes / 1024).toFixed(1) + ' KB' : 'Unknown size';
+                        
+                        // Generate filename for download
+                        const downloadFilename = doc.originalName || doc.filename || `document_${index}${doc.fileExtension ? '.' + doc.fileExtension : ''}`;
+                        // Generate download URL with fl_attachment
+                        let downloadUrl = doc.url;
+                        if (doc.downloadUrl) {
+                            downloadUrl = doc.downloadUrl;
+                        } else if (downloadFilename) {
+                            // Add fl_attachment transformation for download
+                            downloadUrl = doc.url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(downloadFilename)}/`);
+                        }
+                    %>
+                    <div class="bg-white border border-gray-200 rounded-lg p-3 sm:p-4 hover:shadow-md transition-shadow duration-200">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start space-x-3 sm:space-x-4">
+                                <div class="<%= fileColor %> text-lg sm:text-xl mt-1">
+                                    <i class="fas <%= fileIcon %>"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="text-sm sm:text-base font-medium text-gray-900 truncate" title="<%= doc.originalName || doc.filename || 'Document ' + (index+1) %>">
+                                        <%= doc.originalName || doc.filename || 'Document ' + (index+1) %>
+                                    </h4>
+                                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                                        <span class="text-xs text-gray-500">
+                                            <%= fileSize %>
+                                        </span>
+                                        <span class="text-xs text-gray-500">•</span>
+                                        <span class="text-xs text-gray-500">
+                                            Uploaded: <%= doc.uploadedAt ? moment(doc.uploadedAt).format('MMM D, YYYY') : 'Unknown' %>
+                                        </span>
+                                        <% if (doc.format || doc.fileExtension) { %>
+                                        <span class="text-xs text-gray-500">•</span>
+                                        <span class="text-xs text-gray-500 uppercase">
+                                            <%= doc.format || doc.fileExtension %>
+                                        </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-wrap gap-2 mt-2 sm:mt-0">
+                                <!-- Preview Button (for images and PDFs) -->
+                              
+                                
+                                <!-- Download Button with force download -->
+                                <button onclick="forceDownload('<%= doc.url %>', '<%= downloadFilename %>')" 
+                                        class="force-download-btn inline-flex items-center justify-center px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-md text-xs sm:text-sm transition duration-200"
+                                        title="Download <%= downloadFilename %>">
+                                    <i class="fas fa-download mr-1.5"></i>
+                                    <span class="hidden sm:inline">Download</span>
+                                    <span class="inline sm:hidden">DL</span>
+                                </button>
+                                
+                                <!-- Direct Link Copy -->
+                               
+                            </div>
+                        </div>
+                    </div>
+                    <% }) %>
+                </div>
+            </div>
+            <% } %>
+
+            <% if (project.adminStatus != "approved") { %>
+            <!-- Verification Actions -->
+            <div class="bg-white border border-gray-200 rounded-lg p-4 sm:p-5 md:p-6">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4">
+                    Verification Decision
+                </h3>
+                <p class="text-xs sm:text-sm md:text-base text-gray-600 mb-4 sm:mb-6">
+                    Approve this project to make it visible to sellers for bidding, or reject it with remarks for the customer to address.
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <!-- Approve Form -->
-                    <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-                        <h4 class="font-semibold text-green-800 mb-2 flex items-center">
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-3 sm:p-4">
+                        <h4 class="text-sm sm:text-base font-semibold text-green-800 mb-2 flex items-center">
                             <i class="fas fa-check-circle mr-2"></i>
                             Approve Project
                         </h4>
-                        <p class="text-green-700 text-sm mb-4">
+                        <p class="text-xs sm:text-sm text-green-700 mb-3 sm:mb-4">
                             Project will become active and visible to all sellers. Round 1 bidding will start immediately.
                         </p>
-                        <form action="/admin/projects/<%= project._id %>/approve" method="POST">
+                        <form action="/admin/projects/<%= project._id %>/approve" method="POST" class="space-y-3">
                             <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                            <div class="mb-3">
-                                <label for="approveRemarks" class="block text-sm font-medium text-gray-700 mb-1">Remarks (Optional)</label>
-                                <textarea id="approveRemarks" name="remarks" rows="3" 
-                                          class="w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm"
+                            <div>
+                                <label for="approveRemarks" class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                                    Remarks (Optional)
+                                </label>
+                                <textarea id="approveRemarks" name="remarks" rows="3"
+                                          class="w-full border border-gray-300 rounded-md shadow-sm p-2 text-xs sm:text-sm"
                                           placeholder="Add any positive remarks or notes for the customer..."></textarea>
                             </div>
-                            <button type="submit" 
-                                    class="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition duration-300 flex items-center justify-center"
+                            <button type="submit"
+                                    class="w-full inline-flex items-center justify-center bg-green-600 text-white px-3 sm:px-4 py-2 rounded-md hover:bg-green-700 transition duration-300 text-sm sm:text-base text-center"
                                     onclick="return confirm('Approve this project and start Round 1 bidding?')">
-                                <i class="fas fa-check mr-2"></i>Approve Project & Start Bidding
+                                <i class="fas fa-check mr-2"></i>
+                                Approve Project & Start Bidding
                             </button>
                         </form>
                     </div>
 
                     <!-- Reject Form -->
-                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-                        <h4 class="font-semibold text-red-800 mb-2 flex items-center">
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4">
+                        <h4 class="text-sm sm:text-base font-semibold text-red-800 mb-2 flex items-center">
                             <i class="fas fa-times-circle mr-2"></i>
                             Reject Project
                         </h4>
-                        <p class="text-red-700 text-sm mb-4">
+                        <p class="text-xs sm:text-sm text-red-700 mb-3 sm:mb-4">
                             Project will be marked as defected and returned to customer for edits and resubmission.
                         </p>
-                        <form action="/admin/projects/<%= project._id %>/reject" method="POST">
+                        <form action="/admin/projects/<%= project._id %>/reject" method="POST" class="space-y-3">
                             <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                            <div class="mb-3">
-                                <label for="rejectRemarks" class="block text-sm font-medium text-gray-700 mb-1">Remarks (Required)</label>
+                            <div>
+                                <label for="rejectRemarks" class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                                    Remarks (Required)
+                                </label>
                                 <textarea id="rejectRemarks" name="remarks" rows="3" required
-                                          class="w-full border border-gray-300 rounded-md shadow-sm p-2 text-sm"
+                                          class="w-full border border-gray-300 rounded-md shadow-sm p-2 text-xs sm:text-sm"
                                           placeholder="Explain why the project is being rejected and what needs to be corrected..."></textarea>
                             </div>
-                            <button type="submit" 
-                                    class="w-full bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300 flex items-center justify-center"
+                            <button type="submit"
+                                    class="w-full inline-flex items-center justify-center bg-red-600 text-white px-3 sm:px-4 py-2 rounded-md hover:bg-red-700 transition duration-300 text-sm sm:text-base text-center"
                                     onclick="return confirm('Reject this project and mark it as defected?')">
-                                <i class="fas fa-times mr-2"></i>Reject Project
+                                <i class="fas fa-times mr-2"></i>
+                                Reject Project
                             </button>
                         </form>
                     </div>
@@ -229,6 +379,72 @@
     </div>
 
     <script>
+        // Force download with proper filename
+        function forceDownload(url, filename) {
+            // Show loading indicator
+            const button = event.target.closest('button');
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i><span>Downloading...</span>';
+            button.disabled = true;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(blobUrl);
+                    document.body.removeChild(a);
+                    
+                    // Restore button
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                    
+                    // Show success toast
+                    showToast('File downloaded successfully!', 'green');
+                })
+                .catch(error => {
+                    console.error('Download failed:', error);
+                    
+                    // Restore button
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                    
+                    // Fallback: Try direct download with Cloudinary transformation
+                    const fallbackUrl = url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(filename)}/`);
+                    const fallbackLink = document.createElement('a');
+                    fallbackLink.href = fallbackUrl;
+                    fallbackLink.target = '_blank';
+                    document.body.appendChild(fallbackLink);
+                    fallbackLink.click();
+                    document.body.removeChild(fallbackLink);
+                    
+                    showToast('Downloading file...', 'blue');
+                });
+        }
+        
+        // Show toast message
+        function showToast(message, color = 'green') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 bg-${color}-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-up`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
         // Auto-hide flash messages after 5 seconds
         setTimeout(() => {
             const flashMessages = document.querySelectorAll('.alert');
@@ -244,14 +460,26 @@
             const rejectForm = document.querySelector('form[action*="reject"]');
             const rejectTextarea = document.getElementById('rejectRemarks');
             
-            rejectForm.addEventListener('submit', function(e) {
-                if (!rejectTextarea.value.trim()) {
-                    e.preventDefault();
-                    alert('Please provide rejection remarks to help the customer understand what needs to be corrected.');
-                    rejectTextarea.focus();
-                }
-            });
+            if (rejectForm && rejectTextarea) {
+                rejectForm.addEventListener('submit', function(e) {
+                    if (!rejectTextarea.value.trim()) {
+                        e.preventDefault();
+                        alert('Please provide rejection remarks to help the customer understand what needs to be corrected.');
+                        rejectTextarea.focus();
+                    }
+                });
+            }
         });
+
+        // Copy URL to clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                showToast('Link copied to clipboard!', 'green');
+            }).catch(function(err) {
+                console.error('Failed to copy: ', err);
+                showToast('Failed to copy link. Please try again.', 'red');
+            });
+        }
     </script>
 </body>
 </html>

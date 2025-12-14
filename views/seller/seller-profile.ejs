@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller Profile - Propload</title>
+
+  <!-- Tailwind & Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+    }
+
+    body {
+      background: #f3f4f6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main.content-area {
+      width: 100%;
+      margin-left: 0;
+      padding: 1.25rem 0.75rem;
+      transition: margin-left .25s ease;
+    }
+
+    @media (min-width: 640px) {
+      main.content-area {
+        padding: 1.5rem 1.25rem;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      main.content-area {
+        margin-left: 280px;
+        padding: 2rem;
+      }
+    }
+
+    .profile-card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(15,23,42,0.04);
+    }
+
+    .profile-photo {
+      width: 108px;
+      height: 108px;
+      border-radius: 9999px;
+      object-fit: cover;
+      border: 4px solid #fff;
+      box-shadow: 0 4px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    .muted { color: var(--muted); }
+    
+    .document-preview {
+      max-height: 200px;
+      object-fit: contain;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+    }
+    
+    .download-btn {
+      transition: all 0.2s ease;
+    }
+    
+    .download-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(47, 108, 123, 0.2);
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Sidebar -->
+  <%- include('./sideNav', { currentPage: 'seller-profile' }) %>
+
+  <!-- Main Content -->
+  <main class="content-area">
+    <div class="max-w-6xl mx-auto">
+
+      <%- include('../partials/flash-messages') %>
+
+      <!-- HEADER -->
+      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 px-1 sm:px-0">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">
+            Seller Profile
+          </h1>
+          <p class="text-sm sm:text-base text-gray-600 mt-1 max-w-xl">
+            View and manage your seller account details, business information, and documents.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="/seller/my-bids"
+             class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white shadow"
+             style="background-color: var(--propload-secondary);">
+            <i class="fas fa-gavel text-[11px] sm:text-xs"></i> My Bids
+          </a>
+          <a href="/seller/find-bids"
+             class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white shadow border border-gray-200 text-[var(--propload-secondary)]">
+            <i class="fas fa-search text-[11px] sm:text-xs"></i> Find Projects
+          </a>
+        </div>
+      </div>
+
+      <!-- GRID LAYOUT -->
+      <div class="grid gap-6 lg:grid-cols-3">
+
+        <!-- LEFT COLUMN: User Overview + Profile Photo + Additional Details -->
+        <div class="space-y-6 lg:col-span-1">
+
+          <!-- User Overview & Photo -->
+          <div class="profile-card px-4 py-5 sm:p-6">
+            <div class="flex flex-col items-center text-center">
+              <!-- Profile Photo -->
+              <div class="mb-3 sm:mb-4">
+                <% if (user.profileImage && user.profileImage.url && user.profileImage.url !== '/images/default-avatar.png') { %>
+                  <img src="<%= user.profileImage.url %>" alt="Profile Photo" class="profile-photo" />
+                <% } else { %>
+                  <div class="profile-photo bg-gray-100 flex items-center justify-center">
+                    <i class="fas fa-user text-gray-400 text-3xl sm:text-4xl"></i>
+                  </div>
+                <% } %>
+              </div>
+
+              <!-- Basic user details -->
+              <h2 class="text-base sm:text-lg md:text-xl font-semibold text-gray-900">
+                <%= user.name %>
+              </h2>
+              <p class="text-xs sm:text-sm text-gray-600 mt-1 break-all">
+                <%= user.email %>
+              </p>
+              <p class="text-xs sm:text-sm text-gray-600">
+                <%= user.phone %>
+              </p>
+
+              <span class="mt-2 inline-flex items-center px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-[var(--propload-primary)] text-[var(--propload-secondary)]">
+                <i class="fas fa-briefcase mr-1 text-[9px]"></i>
+                Seller Account
+              </span>
+
+              <!-- Upload Photo Form -->
+              <form
+                action="/seller/profile/upload-photo"
+                method="POST"
+                enctype="multipart/form-data"
+                class="mt-4 sm:mt-5 w-full flex flex-col items-center gap-3"
+              >
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input
+                  type="file"
+                  name="profileImage"
+                  accept="image/*"
+                  required
+                  class="block w-full text-[11px] sm:text-xs text-gray-500
+                         file:mr-3 file:py-2 file:px-3
+                         file:rounded-full file:border-0
+                         file:text-[11px] file:font-semibold
+                         file:bg-[var(--propload-secondary)] file:text-white
+                         hover:file:bg-opacity-90"
+                />
+                <button
+                  type="submit"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[11px] sm:text-xs font-semibold text-white shadow"
+                  style="background-color: var(--propload-secondary);"
+                >
+                  <i class="fas fa-upload text-[9px]"></i>
+                  Update Profile Photo
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Additional Details -->
+          <div class="profile-card px-4 py-5 sm:p-6">
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-4 flex items-center">
+              <i class="fas fa-list-check mr-2 text-[var(--propload-secondary)]"></i>
+              Additional Details
+            </h3>
+
+            <div class="grid grid-cols-1 gap-6 text-xs sm:text-sm">
+              <div>
+                <h4 class="font-semibold text-gray-800 mb-2">Personal Details</h4>
+                <% if (seller.PersonalDetails && seller.PersonalDetails.length > 0) { %>
+                  <ul class="list-disc list-inside text-gray-700 space-y-1">
+                    <% seller.PersonalDetails.forEach(function(item) { %>
+                      <li><%= item %></li>
+                    <% }) %>
+                  </ul>
+                <% } else { %>
+                  <p class="text-gray-500 italic">No personal details added.</p>
+                <% } %>
+              </div>
+
+              <div>
+                <h4 class="font-semibold text-gray-800 mb-2">Business Details</h4>
+                <% if (seller.BusinessDetails && seller.BusinessDetails.length > 0) { %>
+                  <ul class="list-disc list-inside text-gray-700 space-y-1">
+                    <% seller.BusinessDetails.forEach(function(item) { %>
+                      <li><%= item %></li>
+                    <% }) %>
+                  </ul>
+                <% } else { %>
+                  <p class="text-gray-500 italic">No business details added.</p>
+                <% } %>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Business Summary + Offices + Tax + Documents -->
+        <div class="space-y-6 lg:col-span-2">
+
+          <!-- Business Summary -->
+          <div class="profile-card px-4 py-5 sm:p-6">
+            <h3 class="text-sm sm:text-base md:text-lg font-semibold text-gray-900 mb-4 flex items-center">
+              <i class="fas fa-building mr-2 text-[var(--propload-secondary)]"></i>
+              Business Summary
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 text-xs sm:text-sm">
+              <div class="space-y-2">
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Business Name</span>
+                  <span class="font-semibold text-gray-900 text-right truncate max-w-[60%]">
+                    <%= seller.BusinessName || user.companyName || 'Not provided' %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Business Type</span>
+                  <span class="font-semibold text-gray-900 text-right truncate max-w-[60%]">
+                    <%= seller.BusinessType || 'Not provided' %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Admin Verified</span>
+                  <span class="font-semibold text-right">
+                    <% if (seller.adminVerified) { %>
+                      <span class="text-green-600 text-xs sm:text-sm">
+                        <i class="fas fa-check-circle mr-1"></i>Verified
+                      </span>
+                    <% } else { %>
+                      <span class="text-yellow-600 text-xs sm:text-sm">
+                        <i class="fas fa-clock mr-1"></i>Pending
+                      </span>
+                    <% } %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Account Status</span>
+                  <span class="font-semibold text-right">
+                    <% if (user.isActive) { %>
+                      <span class="text-green-600 text-xs sm:text-sm">Active</span>
+                    <% } else { %>
+                      <span class="text-red-600 text-xs sm:text-sm">Inactive</span>
+                    <% } %>
+                  </span>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Company Name</span>
+                  <span class="font-semibold text-gray-900 text-right truncate max-w-[60%]">
+                    <%= user.companyName || seller.BusinessName || 'Not provided' %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Tax ID</span>
+                  <span class="font-semibold text-gray-900 text-right truncate max-w-[60%]">
+                    <%= user.taxId || 'Not provided' %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Profile Type</span>
+                  <span class="font-semibold text-gray-900 text-right capitalize">
+                    <%= user.profileType || 'Not set' %>
+                  </span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="muted">Member Since</span>
+                  <span class="font-semibold text-gray-900 text-right">
+                    <%= user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A' %>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Office Locations & Tax Assessments -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- Office Locations -->
+            <div class="profile-card px-4 py-5 sm:p-6">
+              <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-building-user mr-2 text-[var(--propload-secondary)]"></i>
+                Office Locations
+              </h3>
+
+              <% if (seller.officeLocations && seller.officeLocations.length > 0) { %>
+                <div class="space-y-4 text-xs sm:text-sm">
+                  <% seller.officeLocations.forEach(function(office, idx) { %>
+                    <div class="border border-gray-200 rounded-lg p-3 sm:p-4">
+                      <div class="flex justify-between items-center mb-3">
+                        <span class="font-semibold text-gray-900 truncate max-w-[70%]">
+                          <%= office.officeName || ('Office ' + (idx + 1)) %>
+                        </span>
+                        <% if (office.primary) { %>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] bg-green-100 text-green-700 flex items-center">
+                            <i class="fas fa-check-circle mr-1"></i>Primary
+                          </span>
+                        <% } %>
+                      </div>
+                      
+                      <!-- Address Details -->
+                      <div class="mb-3">
+                        <% if (office.address) { %>
+                          <div class="text-gray-700 space-y-1">
+                            <% if (office.address.fullAddress) { %>
+                              <p class="mb-1"><%= office.address.fullAddress %></p>
+                            <% } %>
+                            
+                            <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+                              <% if (office.address.city) { %>
+                                <div class="flex justify-between">
+                                  <span class="muted text-[10px]">City:</span>
+                                  <span class="font-medium"><%= office.address.city %></span>
+                                </div>
+                              <% } %>
+                              
+                              <% if (office.address.district) { %>
+                                <div class="flex justify-between">
+                                  <span class="muted text-[10px]">District:</span>
+                                  <span class="font-medium"><%= office.address.district %></span>
+                                </div>
+                              <% } %>
+                              
+                              <% if (office.address.state) { %>
+                                <div class="flex justify-between">
+                                  <span class="muted text-[10px]">State:</span>
+                                  <span class="font-medium"><%= office.address.state %></span>
+                                </div>
+                              <% } %>
+                              
+                              <% if (office.address.pinCode) { %>
+                                <div class="flex justify-between">
+                                  <span class="muted text-[10px]">Pincode:</span>
+                                  <span class="font-medium text-blue-600"><%= office.address.pinCode %></span>
+                                </div>
+                              <% } %>
+                            </div>
+                          </div>
+                        <% } else { %>
+                          <span class="text-gray-400 italic">No address details</span>
+                        <% } %>
+                      </div>
+                      
+                      <!-- GSTIN and Acknowledgment -->
+                      <div class="border-t border-gray-200 pt-3 mt-3">
+                        <% if (office.gstin) { %>
+                          <div class="flex justify-between mb-2">
+                            <span class="muted">GSTIN:</span>
+                            <span class="font-mono font-semibold text-[11px]"><%= office.gstin %></span>
+                          </div>
+                        <% } %>
+                        
+                        <% if (office.acknowledgment) { %>
+                          <div class="flex justify-between">
+                            <span class="muted">Acknowledgement:</span>
+                            <span class="font-semibold text-blue-600 text-[11px]"><%= office.acknowledgment %></span>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <p class="text-xs sm:text-sm text-gray-500 italic">No office locations added.</p>
+              <% } %>
+            </div>
+
+            <!-- Tax Assessments -->
+            <div class="profile-card px-4 py-5 sm:p-6">
+              <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-file-invoice-dollar mr-2 text-[var(--propload-secondary)]"></i>
+                Tax Assessments
+              </h3>
+
+              <% if (seller.taxAssessments && seller.taxAssessments.length > 0) { %>
+                <div class="space-y-4 text-xs sm:text-sm">
+                  <% seller.taxAssessments.forEach(function(tax, idx) { %>
+                    <div class="border border-gray-200 rounded-lg p-3 sm:p-4">
+                      <div class="flex justify-between mb-2">
+                        <span class="muted">PAN</span>
+                        <span class="font-mono font-semibold truncate max-w-[60%]"><%= tax.pan || 'N/A' %></span>
+                      </div>
+                      <div class="flex justify-between mb-2">
+                        <span class="muted">ITR Type</span>
+                        <span class="font-semibold"><%= tax.itrType || 'N/A' %></span>
+                      </div>
+                      <div class="flex justify-between mb-2">
+                        <span class="muted">Assessment Year</span>
+                        <span class="font-semibold"><%= tax.assessmentYear || 'N/A' %></span>
+                      </div>
+                      <div class="flex justify-between mb-2">
+                        <span class="muted">Acknowledgment No.</span>
+                        <span class="font-semibold text-blue-600"><%= tax.ackNumber || 'N/A' %></span>
+                      </div>
+                   
+                      
+                      <!-- Tax Documents Download -->
+                      <% if (tax.documents && tax.documents.length > 0) { %>
+                        <div class="mt-3 pt-3 border-t border-gray-200">
+                          <p class="text-[11px] text-gray-600 mb-2">
+                            <i class="fas fa-paperclip mr-1"></i>Tax Documents: <%= tax.documents.length %> file(s)
+                          </p>
+                          <div class="flex flex-wrap gap-2">
+                            <% tax.documents.forEach(function(doc, docIdx) { %><a href="/seller/profile/documents/<%= seller._id %>/tax?taxIndex=<%= idx %>&docIndex=<%= docIdx %>" 
+   class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] rounded-lg transition-colors download-btn">
+                                <i class="fas fa-download"></i>
+                                Tax Doc <%= docIdx + 1 %>
+                              </a>
+                            <% }) %>
+                          </div>
+                        </div>
+                      <% } else { %>
+                        <p class="mt-2 text-[11px] text-gray-500 italic">No tax documents uploaded.</p>
+                      <% } %>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <p class="text-xs sm:text-sm text-gray-500 italic">No tax assessment data added.</p>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- DOCUMENTS SECTION -->
+          <section
+            id="documents"
+            class="rounded-2xl bg-gradient-to-br from-gray-50 via-white to-gray-50 shadow-sm border border-gray-200/60 px-4 py-6 sm:p-8 md:p-10 transition-all duration-300"
+          >
+            <!-- Header -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 md:mb-8 border-b border-gray-200 pb-4 md:pb-5">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <div class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--propload-primary)]/10">
+                    <i class="fas fa-file-alt text-[var(--propload-primary)] text-xs sm:text-sm"></i>
+                  </div>
+                  <h2 class="text-lg md:text-xl font-semibold text-secondary tracking-tight">
+                    Uploaded Documents
+                  </h2>
+                </div>
+                <p class="text-gray-500 text-xs sm:text-[13px] font-medium">
+                  Manage your officially submitted KYC documents used to verify your identity and business.
+                </p>
+              </div>
+
+         
+            </div>
+
+            <!-- Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+
+              <!-- Aadhaar Card -->
+              <div
+                class="group bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md hover:-translate-y-[2px] transition-all duration-200"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--propload-primary)]/10 flex items-center justify-center">
+                      <i class="fas fa-id-card text-[var(--propload-primary)] text-sm"></i>
+                    </div>
+                    <div>
+                      <h3 class="font-semibold text-secondary text-sm sm:text-base leading-tight">
+                        Aadhaar
+                      </h3>
+                      <p class="text-[11px] sm:text-xs text-gray-500">
+                        Government-issued identity proof
+                      </p>
+                    </div>
+                  </div>
+
+                  <% if (seller?.Aadhaar?.secure_url) { %>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] sm:text-[11px] font-semibold border border-emerald-100">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Uploaded
+                    </span>
+                  <% } else { %>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-[10px] sm:text-[11px] font-semibold border border-gray-200">
+                      <i class="fas fa-exclamation-circle text-[9px] sm:text-[10px]"></i>
+                      Not uploaded
+                    </span>
+                  <% } %>
+                </div>
+
+                <% if (seller?.Aadhaar?.secure_url) { 
+                     const aadhaarUrl = seller.Aadhaar.secure_url;
+                     const isPdf = aadhaarUrl.toLowerCase().endsWith('.pdf');
+                %>
+                  <div class="mt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            
+                    <!-- Actions -->
+                    <div class="w-full md:w-1/3 flex md:flex-col gap-2 justify-end">
+                    <a
+  href="/seller/profile/documents/<%= seller._id %>/aadhaar"
+  class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium bg-[var(--propload-secondary)] text-blue rounded-lg px-3 py-2.5 shadow-sm hover:shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-150 download-btn"
+>
+  <i class="fas fa-download"></i>
+  <span>Download</span>
+</a>
+
+                  
+                    </div>
+                  </div>
+                <% } else { %>
+                  <div class="mt-4 bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="text-xs sm:text-sm text-gray-500">
+                      You haven't uploaded your Aadhaar card yet. This is required for identity verification.
+                    </p>
+                  
+                  </div>
+                <% } %>
+              </div>
+
+              <!-- PAN Card -->
+              <div
+                class="group bg-white/90 backdrop-blur-sm border border-gray-200 rounded-2xl p-4 sm:p-5 md:p-6 shadow-sm hover:shadow-md hover:-translate-y-[2px] transition-all duration-200"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--propload-primary)]/10 flex items-center justify-center">
+                      <i class="fas fa-id-badge text-[var(--propload-primary)] text-sm"></i>
+                    </div>
+                    <div>
+                      <h3 class="font-semibold text-secondary text-sm sm:text-base leading-tight">
+                        PAN Card
+                      </h3>
+                      <p class="text-[11px] sm:text-xs text-gray-500">
+                        Permanent Account Number for tax purposes
+                      </p>
+                    </div>
+                  </div>
+
+                  <% if (seller?.Pancard?.secure_url) { %>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] sm:text-[11px] font-semibold border border-emerald-100">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Uploaded
+                    </span>
+                  <% } else { %>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 text-[10px] sm:text-[11px] font-semibold border border-gray-200">
+                      <i class="fas fa-exclamation-circle text-[9px] sm:text-[10px]"></i>
+                      Not uploaded
+                    </span>
+                  <% } %>
+                </div>
+
+                <% if (seller?.Pancard?.secure_url) { 
+                     const panUrl = seller.Pancard.secure_url;
+                     const isPdf = panUrl.toLowerCase().endsWith('.pdf');
+                %>
+                  <div class="mt-3 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    
+                    <!-- Actions -->
+                    <div class="w-full md:w-1/3 flex md:flex-col gap-2 justify-end">
+             <a
+  href="/seller/profile/documents/<%= seller._id %>/pan"
+  class="flex-1 md:flex-none inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium bg-[var(--propload-secondary)] text-blue rounded-lg px-3 py-2.5 shadow-sm hover:shadow-md hover:opacity-95 active:scale-[0.98] transition-all duration-150 download-btn"
+>
+  <i class="fas fa-download"></i>
+  <span>Download</span>
+</a>
+                    </div>
+                  </div>
+                <% } else { %>
+                  <div class="mt-4 bg-gray-50 border border-dashed border-gray-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="text-xs sm:text-sm text-gray-500">
+                      Your PAN card is not uploaded yet. This is required for payouts and tax compliance.
+                    </p>
+                  
+                  </div>
+                <% } %>
+              </div>
+
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+  
+  <script>
+    // Add click event for download buttons to show feedback
+    document.addEventListener('DOMContentLoaded', function() {
+      const downloadButtons = document.querySelectorAll('.download-btn');
+      
+      downloadButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+          // Show loading state
+          const originalText = this.innerHTML;
+          this.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Preparing download...';
+          this.disabled = true;
+          
+          // Reset after 2 seconds if still on page
+          setTimeout(() => {
+            this.innerHTML = originalText;
+            this.disabled = false;
+          }, 2000);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

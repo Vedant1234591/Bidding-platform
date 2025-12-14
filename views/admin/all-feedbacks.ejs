@@ -1,188 +1,322 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Feedbacks - Propload</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .btn-primary-custom {
-            background-color: #40788e;
-            color: white;
-            border: none;
-        }
-        .btn-primary-custom:hover {
-            background-color: #2f5e6b;
-            color: white;
-        }
-        .feedback-card {
-            transition: all 0.3s ease;
-            border: 1px solid #e9ecef;
-        }
-        .feedback-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(47, 108, 123, 0.15);
-        }
-        .rating-stars {
-            color: #ffc107;
-        }
-        .user-avatar {
-            width: 50px;
-            height: 50px;
-            background-color: #40788e;
-            color: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.2rem;
-            font-weight: bold;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Feedbacks - Propload</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    rel="stylesheet"
+  >
+
+  <style>
+    :root {
+      --primary: #2f6c7b;
+      --secondary: #e9e2b3;
+      --accent: #e74c3c;
+      --light: #f3f4f6;
+      --success: #10b981;
+    }
+
+    body {
+      background: #f9fafb;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* Layout with sideNav */
+    .content-area {
+      margin-left: 280px;
+      transition: margin-left 0.25s ease;
+    }
+
+    @media (max-width: 1024px) {
+      .content-area {
+        margin-left: 0;
+      }
+    }
+
+    .page-header {
+      background: linear-gradient(135deg, var(--primary), #224855);
+      border-radius: 16px;
+      padding: 18px 20px;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .page-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(233, 226, 179, 0.4), transparent 60%);
+      opacity: 0.8;
+    }
+
+    .page-header-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .page-header p {
+      font-size: 0.9rem;
+      margin-bottom: 0;
+      opacity: 0.95;
+    }
+
+    .btn-primary-custom {
+      background-color: #40788e;
+      color: white;
+      border: none;
+      border-radius: 999px;
+    }
+    .btn-primary-custom:hover {
+      background-color: #2f5e6b;
+      color: white;
+    }
+
+    .feedback-card {
+      transition: all 0.3s ease;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 4px 12px rgba(148, 163, 184, 0.2);
+    }
+    .feedback-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(47, 108, 123, 0.25);
+    }
+
+    .rating-stars {
+      color: #ffc107;
+    }
+
+    .user-avatar {
+      width: 50px;
+      height: 50px;
+      background-color: #40788e;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .stats-card {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 4px 12px rgba(148, 163, 184, 0.2);
+    }
+
+    .stats-card .card-body {
+      padding: 16px 18px;
+    }
+
+    .stats-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    .stats-card p {
+      font-size: 0.85rem;
+      margin-bottom: 0;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    @media (max-width: 768px) {
+      .page-header {
+        padding: 16px 16px;
+      }
+      .page-header h1 {
+        font-size: 1.3rem;
+      }
+      .page-header p {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
 </head>
 <body>
+  <!-- Admin Sidebar -->
+  <%- include('../admin/sideNav', { active: 'feedbacks' }) %>
 
+  <!-- Main Content -->
+  <main class="content-area py-3 py-md-4 px-3 px-md-4">
+    <div class="container-fluid">
 
-    <div class="container py-5 mt-5">
-   
-<div class="text-center mb-5">
-    <p class="text-uppercase text-muted mb-2" style="letter-spacing: 1px">
-      What Our Users Say
-    </p>
-    <h2 class="fw-bold" style="color: #2f6c7b; font-size: 2.8rem">
-      Latest User Feedback
-    </h2>
-    <p class="text-muted">Hear from our valued customers and professionals</p>
-  </div>
-        <!-- Feedback Statistics -->
-        <div class="row mb-5">
-            <div class="col-md-3">
-                <div class="card text-center border-0 shadow-sm">
-                    <div class="card-body">
-                        <h3 class="text-primary"><%= feedbacks.length %></h3>
-                        <p class="text-muted mb-0">Total Feedbacks</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-center border-0 shadow-sm">
-                    <div class="card-body">
-                        <h3 class="text-warning">
-                            <% 
-                                const avgRating = feedbacks.length > 0 ? 
-                                (feedbacks.reduce((sum, f) => sum + f.rating, 0) / feedbacks.length).toFixed(1) : 0; 
-                            %>
-                            <%= avgRating %>
-                        </h3>
-                        <p class="text-muted mb-0">Average Rating</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-center border-0 shadow-sm">
-                    <div class="card-body">
-                        <h3 class="text-success">
-                            <%= feedbacks.filter(f => f.rating >= 4).length %>
-                        </h3>
-                        <p class="text-muted mb-0">Positive Feedbacks</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-center border-0 shadow-sm">
-                    <div class="card-body">
-                        <h3 class="text-info">
-                            <%= new Set(feedbacks.map(f => f.userType)).size %>
-                        </h3>
-                        <p class="text-muted mb-0">User Types</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Feedback Grid -->
-        <div class="row g-4">
-            <% if (feedbacks && feedbacks.length > 0) { %>
-                <% feedbacks.forEach(feedback => { %>
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 feedback-card border-0 shadow-sm">
-                        <div class="card-body d-flex flex-column">
-                            <!-- Rating -->
-                            <div class="rating-stars mb-3" style="font-size: 1.1rem;">
-                                <% for(let i = 1; i <= 5; i++) { %>
-                                    <i class="fas fa-star<%= i <= feedback.rating ? '' : '-half-alt' %>"></i>
-                                <% } %>
-                                <small class="text-muted ms-2">(<%= feedback.rating %>/5)</small>
-                            </div>
-
-                            <!-- Message -->
-                            <div class="mb-4 flex-grow-1">
-                                <p class="text-muted fst-italic">
-                                    "<%= feedback.message.length > 120 ? feedback.message.substring(0, 120) + '...' : feedback.message %>"
-                                </p>
-                            </div>
-
-                            <!-- Subject -->
-                            <div class="mb-3">
-                                <h6 class="fw-semibold" style="color: #2f6c7b;">
-                                    <%= feedback.subject %>
-                                </h6>
-                            </div>
-
-                            <!-- User Info -->
-                            <div class="d-flex align-items-center mt-auto">
-                                <div class="user-avatar me-3">
-                                    <%= feedback.name.charAt(0).toUpperCase() %>
-                                </div>
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-1 fw-semibold"><%= feedback.name %></h6>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <span class="badge bg-secondary text-capitalize">
-                                            <%= feedback.userType %>
-                                        </span>
-                                        <span class="badge bg-light text-dark text-capitalize">
-                                            <%= feedback.category %>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Date -->
-                            <div class="mt-3 pt-3 border-top">
-                                <small class="text-muted">
-                                    <i class="fas fa-calendar me-1"></i>
-                                    <%= feedback.formattedDate %>
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <% }) %>
-            <% } else { %>
-                <div class="col-12 text-center py-5">
-                    <div class="text-muted">
-                        <i class="fas fa-comments fa-4x mb-4" style="color: #e9e2b3;"></i>
-                        <h3 class="mb-3">No Feedback Yet</h3>
-                        <p class="mb-4 lead">Be the first to share your experience with Propload!</p>
-                        <a href="/feedback" class="btn btn-primary-custom btn-lg">
-                            <i class="fas fa-pencil-alt me-2"></i>Share Your Feedback
-                        </a>
-                    </div>
-                </div>
-            <% } %>
-        </div>
-
-        <!-- Back to Home -->
-        <div class="text-center mt-5">
-            <a href="/" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left me-2"></i>Back to Home
+      <!-- Header -->
+      <div class="page-header mb-4">
+        <div class="row align-items-center page-header-inner gy-2">
+          <div class="col-md-8">
+            <h1>
+              <i class="fas fa-comments me-2"></i>
+              All User Feedbacks
+            </h1>
+            <p>Review what users are saying about Propload across all roles and categories.</p>
+          </div>
+          <div class="col-md-4 text-md-end text-start">
+            <a href="/" class="btn btn-outline-light rounded-pill">
+              <i class="fas fa-arrow-left me-2"></i>Back to Home
             </a>
+          </div>
         </div>
+      </div>
+
+      <!-- Section Title (centered, like original) -->
+      <div class="text-center mb-4">
+        <p class="text-uppercase text-muted mb-2" style="letter-spacing: 1px">
+          What Our Users Say
+        </p>
+        <h2 class="fw-bold" style="color: #2f6c7b; font-size: 2rem">
+          Latest User Feedback
+        </h2>
+        <p class="text-muted mb-0">Hear from our valued customers and professionals</p>
+      </div>
+
+      <!-- Feedback Statistics -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card stats-card text-center">
+            <div class="card-body">
+              <h3 class="text-primary mb-1"><%= feedbacks.length %></h3>
+              <p class="mb-0">Total Feedbacks</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stats-card text-center">
+            <div class="card-body">
+              <h3 class="text-warning mb-1">
+                <% 
+                  const avgRating = feedbacks.length > 0 ? 
+                  (feedbacks.reduce((sum, f) => sum + f.rating, 0) / feedbacks.length).toFixed(1) : 0; 
+                %>
+                <%= avgRating %>
+              </h3>
+              <p class="mb-0">Average Rating</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stats-card text-center">
+            <div class="card-body">
+              <h3 class="text-success mb-1">
+                <%= feedbacks.filter(f => f.rating >= 4).length %>
+              </h3>
+              <p class="mb-0">Positive Feedbacks</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stats-card text-center">
+            <div class="card-body">
+              <h3 class="text-info mb-1">
+                <%= new Set(feedbacks.map(f => f.userType)).size %>
+              </h3>
+              <p class="mb-0">User Types</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback Grid -->
+      <div class="row g-4">
+        <% if (feedbacks && feedbacks.length > 0) { %>
+          <% feedbacks.forEach(feedback => { %>
+            <div class="col-lg-4 col-md-6">
+              <div class="card h-100 feedback-card">
+                <div class="card-body d-flex flex-column">
+                  <!-- Rating -->
+                  <div class="rating-stars mb-3" style="font-size: 1.1rem;">
+                    <% for(let i = 1; i <= 5; i++) { %>
+                      <% if (i <= feedback.rating) { %>
+                        <i class="fas fa-star"></i>
+                      <% } else { %>
+                        <i class="far fa-star"></i>
+                      <% } %>
+                    <% } %>
+                    <small class="text-muted ms-2">(<%= feedback.rating %>/5)</small>
+                  </div>
+
+                  <!-- Message -->
+                  <div class="mb-4 flex-grow-1">
+                    <p class="text-muted fst-italic mb-0">
+                      "<%= feedback.message.length > 120 ? feedback.message.substring(0, 120) + '...' : feedback.message %>"
+                    </p>
+                  </div>
+
+                  <!-- Subject -->
+                  <div class="mb-3">
+                    <h6 class="fw-semibold mb-0" style="color: #2f6c7b;">
+                      <%= feedback.subject %>
+                    </h6>
+                  </div>
+
+                  <!-- User Info -->
+                  <div class="d-flex align-items-center mt-auto">
+                    <div class="user-avatar me-3">
+                      <%= feedback.name.charAt(0).toUpperCase() %>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h6 class="mb-1 fw-semibold"><%= feedback.name %></h6>
+                      <div class="d-flex flex-wrap gap-1">
+                        <span class="badge bg-secondary text-capitalize">
+                          <%= feedback.userType %>
+                        </span>
+                        <span class="badge bg-light text-dark text-capitalize">
+                          <%= feedback.category %>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Date -->
+                  <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted">
+                      <i class="fas fa-calendar me-1"></i>
+                      <%= feedback.formattedDate %>
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <div class="col-12 text-center py-5">
+            <div class="text-muted">
+              <i class="fas fa-comments fa-4x mb-4" style="color: #e9e2b3;"></i>
+              <h3 class="mb-3">No Feedback Yet</h3>
+           
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Back to Home (kept, but inside admin layout) -->
+      <div class="text-center mt-5">
+        <a href="/" class="btn btn-outline-secondary rounded-pill">
+          <i class="fas fa-arrow-left me-2"></i>Back to Home
+        </a>
+      </div>
     </div>
+  </main>
 
-   
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

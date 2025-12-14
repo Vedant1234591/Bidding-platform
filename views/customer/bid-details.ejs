@@ -8,183 +8,223 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
 </head>
-<body class="bg-gray-50">
+<body class="bg-gray-50 text-gray-900 text-sm md:text-base">
   <%- include('./sideNav') %>
 
+  <!-- Main wrapper shifts when sidebar appears on md+ -->
   <div class="ml-0 md:ml-64 transition-all duration-300">
-    <div class="max-w-4xl mx-auto px-4 py-8">
-      <!-- Header -->
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <h1 class="text-3xl font-bold text-gray-900">Bid Details</h1>
-        <p class="text-gray-600 mt-2">Project: <%= project && project.title ? project.title : 'N/A' %></p>
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
 
-        
+      <!-- Header -->
+      <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6 mb-4 sm:mb-6">
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Bid Details</h1>
+        <p class="text-gray-600 mt-1 sm:mt-2 text-sm sm:text-base">
+          Project:
+          <span class="font-medium">
+            <%= project && project.title ? project.title : 'N/A' %>
+          </span>
+        </p>
       </div>
 
       <!-- Guard: ensure bid exists -->
       <% if (!bid) { %>
-        <div class="bg-white shadow rounded-lg p-6 text-center">
-          <p class="text-red-600 font-semibold">Bid not found or has been removed.</p>
-          <a href="/customer/my-projects" class="mt-4 inline-block bg-gray-200 px-4 py-2 rounded">Back</a>
+        <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6 text-center">
+          <p class="text-red-600 font-semibold text-sm sm:text-base">
+            Bid not found or has been removed.
+          </p>
+          <a href="/customer/my-projects"
+             class="mt-4 inline-block bg-gray-200 px-4 py-2 rounded text-xs sm:text-sm hover:bg-gray-300 transition">
+            Back
+          </a>
         </div>
       <% } else { %>
 
       <!-- Bidder Information -->
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-          <i class="fas fa-user-tie text-blue-500 mr-2"></i> Bidder Information
+      <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6 mb-4 sm:mb-6">
+        <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
+          <i class="fas fa-user-tie text-blue-500 mr-2 text-base sm:text-lg"></i>
+          Bidder Information
         </h2>
 
-        <div class="grid md:grid-cols-2 gap-6">
+        <div class="grid gap-4 sm:gap-6 md:grid-cols-2">
           <div>
             <% const seller = bid.seller || {}; %>
-            <p class="text-lg font-semibold"><%= seller.companyName || seller.name || 'Unknown Seller' %></p>
+            <p class="text-base sm:text-lg font-semibold">
+              <%= seller.companyName || seller.name || 'Unknown Seller' %>
+            </p>
 
             <% if (seller.rating != null) { %>
-              <p class="text-yellow-600 flex items-center">
-                <i class="fas fa-star"></i>
-                <span class="ml-1"><%= (typeof seller.rating === 'number') ? seller.rating.toFixed(1) : seller.rating %> Rating</span>
+              <p class="text-yellow-600 flex items-center mt-1 text-sm sm:text-base">
+                <i class="fas fa-star text-xs sm:text-sm"></i>
+                <span class="ml-1">
+                  <%= (typeof seller.rating === 'number') ? seller.rating.toFixed(1) : seller.rating %> Rating
+                </span>
               </p>
             <% } %>
 
             <% if (seller.yearsOfExperience) { %>
-              <p class="text-gray-600 flex items-center">
-                <i class="fas fa-briefcase text-blue-500 mr-1"></i>
+              <p class="text-gray-600 flex items-center mt-1 text-sm sm:text-base">
+                <i class="fas fa-briefcase text-blue-500 mr-1 text-xs sm:text-sm"></i>
                 <%= seller.yearsOfExperience %> years experience
               </p>
             <% } %>
 
             <% if (seller.specialization) { %>
-              <p class="text-gray-600 flex items-center">
-                <i class="fas fa-tag text-purple-500 mr-1"></i>
+              <p class="text-gray-600 flex items-center mt-1 text-sm sm:text-base">
+                <i class="fas fa-tag text-purple-500 mr-1 text-xs sm:text-sm"></i>
                 <span class="capitalize"><%= seller.specialization %></span>
               </p>
             <% } %>
           </div>
 
-          <div class="text-right">
-            <p class="text-3xl font-bold text-green-600">
-              $<%= bid.amount != null ? Number(bid.amount).toLocaleString() : '0' %>
-            </p>
-            <p class="text-sm text-gray-500">Bid Amount</p>
-            <p class="text-xs text-gray-400 mt-1">
-              Submitted: <%= bid.createdAt ? moment(bid.createdAt).format('MMM D, YYYY h:mm A') : 'N/A' %>
+          <div class="text-right flex flex-col items-end justify-between space-y-1">
+            <div>
+              <p class="text-2xl sm:text-3xl font-bold text-green-600">
+                $<%= bid.amount != null ? Number(bid.amount).toLocaleString() : '0' %>
+              </p>
+              <p class="text-xs sm:text-sm text-gray-500">Bid Amount</p>
+            </div>
+            <p class="text-[10px] sm:text-xs text-gray-400 mt-1">
+              Submitted:
+              <%= bid.createdAt ? moment(bid.createdAt).format('MMM D, YYYY h:mm A') : 'N/A' %>
             </p>
           </div>
         </div>
       </div>
 
       <!-- Proposal -->
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-          <i class="fas fa-file-alt text-green-500 mr-2"></i> Proposal
+      <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6 mb-4 sm:mb-6">
+        <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
+          <i class="fas fa-file-alt text-green-500 mr-2 text-base sm:text-lg"></i>
+          Proposal
         </h2>
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <p class="text-gray-700 whitespace-pre-wrap"><%= bid.proposal ? bid.proposal : 'No proposal provided.' %></p>
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 sm:p-4">
+          <p class="text-gray-700 whitespace-pre-wrap text-sm sm:text-base">
+            <%= bid.proposal ? bid.proposal : 'No proposal provided.' %>
+          </p>
         </div>
-        <p class="text-sm text-gray-500 mt-2 text-right">
+        <p class="text-xs sm:text-sm text-gray-500 mt-2 text-right">
           <%= bid.proposal ? bid.proposal.length : 0 %> characters
         </p>
       </div>
 
       <!-- Agreement Responses -->
-    <!-- Agreement Responses -->
-<!-- place where you render Agreement Responses -->
-<div class="bg-white shadow rounded-lg p-6">
-  <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-    <i class="fas fa-file-contract text-indigo-500 mr-2"></i>
-    Agreement Responses
-  </h2>
+      <div class="bg-white shadow rounded-lg p-4 sm:p-5 md:p-6">
+        <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center">
+          <i class="fas fa-file-contract text-indigo-500 mr-2 text-base sm:text-lg"></i>
+          Agreement Responses
+        </h2>
 
-  <% 
-    const clauses = (agreements && Array.isArray(agreements.clauses)) ? agreements.clauses : [];
-    const responseMapLocal = typeof responseMap !== 'undefined' ? responseMap : {};
-  %>
+        <%
+          const clauses = (agreements && Array.isArray(agreements.clauses)) ? agreements.clauses : [];
+          const responseMapLocal = typeof responseMap !== 'undefined' ? responseMap : {};
+        %>
 
-  <div class="space-y-4">
-    <% if (clauses.length > 0) { %>
-      <% clauses.forEach(function(clause) { 
-           const resp = responseMapLocal[String(clause._id)] || null;
-      %>
-        <div class="border border-gray-200 rounded-lg p-4 <%= clause.required ? 'bg-blue-50 border-blue-200' : '' %>">
-          <div class="flex justify-between items-start">
-            <div class="flex-1">
-              <h3 class="font-semibold text-gray-900 flex items-center">
-                <%= clause.clauseNumber %>. <%= clause.title %>
-                <% if (clause.required) { %>
-                  <span class="ml-2 px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Required</span>
+        <div class="space-y-3 sm:space-y-4">
+          <% if (clauses.length > 0) { %>
+            <% clauses.forEach(function(clause) {
+                 const resp = responseMapLocal[String(clause._id)] || null;
+            %>
+              <div class="border border-gray-200 rounded-lg p-3 sm:p-4 <%= clause.required ? 'bg-blue-50 border-blue-200' : '' %>">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
+                  <div class="flex-1">
+                    <h3 class="font-semibold text-gray-900 text-sm sm:text-base flex flex-wrap items-center">
+                      <span>
+                        <%= clause.clauseNumber %>. <%= clause.title %>
+                      </span>
+                      <% if (clause.required) { %>
+                        <span class="ml-2 mt-1 sm:mt-0 px-2 py-0.5 bg-red-100 text-red-800 text-[10px] sm:text-xs rounded-full">
+                          Required
+                        </span>
+                      <% } %>
+                    </h3>
+                    <p class="text-gray-600 mt-1 text-xs sm:text-sm">
+                      <%= clause.description %>
+                    </p>
+                  </div>
+
+                  <span class="px-3 py-1 rounded-full text-[11px] sm:text-sm font-medium inline-flex items-center self-start
+                    <%= resp && resp.agreed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %>">
+                    <% if (resp && resp.agreed) { %>
+                      <i class="fas fa-check mr-1 text-xs"></i>
+                      AGREED
+                    <% } else { %>
+                      <i class="fas fa-times mr-1 text-xs"></i>
+                      DISAGREED
+                    <% } %>
+                  </span>
+                </div>
+
+                <% if (resp && !resp.agreed && resp.remarks) { %>
+                  <div class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2 sm:p-3">
+                    <p class="text-xs sm:text-sm text-yellow-700">
+                      <strong>Remarks:</strong> <%= resp.remarks %>
+                    </p>
+                  </div>
                 <% } %>
-              </h3>
-              <p class="text-gray-600 mt-1 text-sm"><%= clause.description %></p>
-            </div>
-
-            <span class="px-3 py-1 rounded-full text-sm font-medium <%= resp && resp.agreed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' %> flex items-center">
-              <% if (resp && resp.agreed) { %>
-                <i class="fas fa-check mr-1"></i>
-                AGREED
-              <% } else { %>
-                <i class="fas fa-times mr-1"></i>
-                DISAGREED
-              <% } %>
-            </span>
-          </div>
-
-          <% if (resp && !resp.agreed && resp.remarks) { %>
-            <div class="mt-2 bg-yellow-50 border border-yellow-200 rounded p-3">
-              <p class="text-sm text-yellow-700"><strong>Remarks:</strong> <%= resp.remarks %></p>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <div class="text-center py-6 sm:py-8 text-gray-500">
+              <i class="fas fa-file-contract text-3xl sm:text-4xl mb-2"></i>
+              <p class="text-sm sm:text-base">No agreement responses available.</p>
             </div>
           <% } %>
         </div>
-      <% }); %>
-    <% } else { %>
-      <div class="text-center py-8 text-gray-500">
-        <i class="fas fa-file-contract text-4xl mb-2"></i>
-        <p>No agreement responses available.</p>
       </div>
-    <% } %>
-  </div>
-</div>
 
       <!-- Action Buttons -->
-      <div class="mt-6 flex justify-between">
-        <a href="/customer/project/<%= project && project._id ? project._id : '' %>/round1-selection" 
-           class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition duration-300 flex items-center">
-          <i class="fas fa-arrow-left mr-2"></i> Back to Selection
+      <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row justify-between gap-3 sm:gap-4">
+        <a href="/customer/project/<%= project && project._id ? project._id : '' %>/round1-selection"
+           class="w-full sm:w-auto text-center bg-gray-300 text-gray-700 px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg hover:bg-gray-400 transition duration-300 flex items-center justify-center text-sm sm:text-base">
+          <i class="fas fa-arrow-left mr-2 text-xs sm:text-sm"></i>
+          Back to Selection
         </a>
 
         <% if (bid.selectionStatus === 'selected-round1') { %>
-          <button onclick="defectBid('<%= bid._id %>')" 
-                  class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition duration-300 flex items-center">
-            <i class="fas fa-times mr-2"></i> Mark as Defected
+          <button onclick="defectBid('<%= bid._id %>')"
+                  class="w-full sm:w-auto bg-red-600 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg hover:bg-red-700 transition duration-300 flex items-center justify-center text-sm sm:text-base">
+            <i class="fas fa-times mr-2 text-xs sm:text-sm"></i>
+            Mark as Defected
           </button>
         <% } else { %>
-          <div></div>
+          <div class="hidden sm:block"></div>
         <% } %>
       </div>
 
       <!-- Defect Modal -->
-      <div id="defectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-lg p-6 w-11/12 max-w-md">
-          <h2 class="text-xl font-semibold mb-4 flex items-center text-red-600">
-            <i class="fas fa-exclamation-triangle mr-2"></i> Mark Bid as Defected
+      <div id="defectModal"
+           class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg w-11/12 sm:w-10/12 max-w-md max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+          <h2 class="text-lg sm:text-xl font-semibold mb-3 sm:mb-4 flex items-center text-red-600">
+            <i class="fas fa-exclamation-triangle mr-2 text-base sm:text-lg"></i>
+            Mark Bid as Defected
           </h2>
-          <form action="/customer/project/<%= project && project._id ? project._id : '' %>/bid/<%= bid._id %>/defect" method="POST">
+          <form action="/customer/project/<%= project && project._id ? project._id : '' %>/bid/<%= bid._id %>/defect"
+                method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-2">Defect Remarks *</label>
-              <textarea name="remarks" rows="4" required 
-                        class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-red-500 focus:border-red-500"
+
+            <div class="mb-3 sm:mb-4">
+              <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
+                Defect Remarks *
+              </label>
+              <textarea name="remarks" rows="4" required
+                        class="w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-red-500 focus:border-red-500 text-sm"
                         placeholder="Explain why this bid is being marked as defected. The seller will have 24 hours to address these concerns and resubmit..."></textarea>
-              <p class="text-xs text-gray-500 mt-1">
+              <p class="text-[11px] sm:text-xs text-gray-500 mt-1">
                 The seller will receive these remarks and have 24 hours to resubmit. If they don't resubmit in time, they will be automatically replaced.
               </p>
             </div>
-            <div class="flex justify-end space-x-3">
-              <button type="button" onclick="closeDefectModal()" 
-                      class="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400">Cancel</button>
-              <button type="submit" 
-                      class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 flex items-center">
-                <i class="fas fa-times mr-2"></i> Mark as Defected
+
+            <div class="flex flex-col sm:flex-row justify-end gap-2 sm:space-x-3">
+              <button type="button" onclick="closeDefectModal()"
+                      class="w-full sm:w-auto bg-gray-300 text-gray-700 px-3 sm:px-4 py-2 rounded-md hover:bg-gray-400 text-sm">
+                Cancel
+              </button>
+              <button type="submit"
+                      class="w-full sm:w-auto bg-red-600 text-white px-3 sm:px-4 py-2 rounded-md hover:bg-red-700 flex items-center justify-center text-sm">
+                <i class="fas fa-times mr-2 text-xs sm:text-sm"></i>
+                Mark as Defected
               </button>
             </div>
           </form>
@@ -206,9 +246,9 @@
     // Auto-refresh for real-time status updates
     setInterval(() => {
       const hasActiveBids = document.querySelectorAll('[data-needs-refresh="true"]').length > 0;
-      const isBiddingPage = window.location.pathname.includes('/bid') || 
-                           window.location.pathname.includes('/round') ||
-                           window.location.pathname.includes('/project/');
+      const isBiddingPage = window.location.pathname.includes('/bid') ||
+                            window.location.pathname.includes('/round') ||
+                            window.location.pathname.includes('/project/');
       if (hasActiveBids || isBiddingPage) {
         console.log('Auto-refreshing for status updates...');
         location.reload();

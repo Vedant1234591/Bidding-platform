@@ -3,919 +3,981 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Third Party Inspector</title>
+    <title>Create Third Party Inspector - Admin - Propload</title>
+
+    <!-- Bootstrap & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     <style>
         :root {
-            --primary: #2c3e50;
-            --secondary: #3498db;
+            /* Propload admin theme */
+            --primary: #2f6c7b;
+            --secondary: #e9e2b3;
             --accent: #e74c3c;
-            --light: #ecf0f1;
-            --success: #27ae60;
+            --light: #f3f4f6;
+            --success: #10b981;
         }
-        
+
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f9fafb;
             min-height: 100vh;
-            padding: 20px 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
-        
+
+        /* Admin layout (same pattern as other page) */
+        .content-area {
+            margin-left: 280px;
+            transition: margin-left 0.25s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .content-area {
+                margin-left: 0;
+            }
+        }
+
         .form-container {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            padding: 30px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+            padding: 20px 16px 24px;
             margin-bottom: 30px;
+            border: 1px solid rgba(0, 0, 0, 0.04);
         }
-        
+
+        @media (min-width: 768px) {
+            .form-container {
+                padding: 24px 24px 28px;
+            }
+        }
+
         .form-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            background: linear-gradient(135deg, var(--primary), #224855);
             color: white;
-            padding: 25px;
-            border-radius: 15px 15px 0 0;
-            margin: -30px -30px 30px -30px;
+            padding: 18px 18px 20px;
+            border-radius: 12px;
+            margin: -4px -4px 20px -4px;
             position: relative;
             overflow: hidden;
         }
-        
+
         .form-header::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23000000" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-            background-size: cover;
+            inset: 0;
+            background: radial-gradient(circle at top left, rgba(233, 226, 179, 0.4), transparent 60%);
+            opacity: 0.7;
         }
-        
+
+        .form-header > .row {
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-header h1 {
+            font-size: 1.3rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .form-header p {
+            font-size: 0.9rem;
+        }
+
+        @media (min-width: 768px) {
+            .form-header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        .form-header .badge {
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
         .form-section {
             background: white;
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 25px;
-            border-left: 5px solid var(--secondary);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-            transition: transform 0.3s;
+            border-radius: 12px;
+            padding: 16px 16px 18px;
+            margin-bottom: 18px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-        
+
         .form-section:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
         }
-        
+
         .section-title {
             color: var(--primary);
             font-weight: 600;
-            border-bottom: 2px solid var(--light);
-            padding-bottom: 10px;
-            margin-bottom: 20px;
+            border-bottom: 1px solid var(--light);
+            padding-bottom: 6px;
+            margin-bottom: 14px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            font-size: 0.95rem;
         }
-        
+
         .section-title i {
-            color: var(--secondary);
+            color: var(--primary);
         }
-        
+
         .form-label {
             font-weight: 500;
-            color: #555;
-            margin-bottom: 8px;
+            color: #4b5563;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
         }
-        
+
         .required::after {
             content: ' *';
             color: var(--accent);
         }
-        
+
         .image-upload-container {
-            border: 2px dashed #ddd;
-            border-radius: 10px;
-            padding: 20px;
+            border: 1px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 14px;
             text-align: center;
-            background: #f8f9fa;
+            background: #f9fafb;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.2s;
         }
-        
+
         .image-upload-container:hover {
-            border-color: var(--secondary);
-            background: #e3f2fd;
+            border-color: var(--primary);
+            background: #eef2ff;
         }
-        
+
         .image-preview {
-            width: 150px;
-            height: 150px;
-            border-radius: 10px;
+            width: 130px;
+            height: 130px;
+            border-radius: 12px;
             object-fit: cover;
-            border: 3px solid #eee;
+            border: 2px solid #e5e7eb;
             display: none;
+            margin-bottom: 8px;
         }
-        
+
         .btn-submit {
-            background: linear-gradient(135deg, var(--success), #2ecc71);
+            background: var(--primary);
             color: white;
-            padding: 15px 50px;
+            padding: 10px 28px;
             border: none;
-            border-radius: 50px;
+            border-radius: 999px;
             font-weight: 600;
-            font-size: 1.1rem;
-            transition: all 0.3s;
-            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(47, 76, 86, 0.28);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        
+
         .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.6);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(47, 76, 86, 0.35);
+            background: #224855;
         }
-        
+
         .btn-cancel {
-            background: #95a5a6;
+            background: #9ca3af;
             color: white;
-            padding: 15px 40px;
-            border-radius: 50px;
+            padding: 10px 22px;
+            border-radius: 999px;
             border: none;
+            font-weight: 500;
+            font-size: 0.9rem;
         }
-        
+
+        .btn-cancel:hover {
+            background: #6b7280;
+        }
+
         .form-tabs {
             position: sticky;
             top: 0;
-            z-index: 100;
+            z-index: 40;
             background: white;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            margin-bottom: 22px;
+            padding: 4px;
+            overflow-x: auto;
+            white-space: nowrap;
         }
-        
+
+        .form-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+        .form-tabs::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 999px;
+        }
+
         .tab-btn {
-            padding: 15px 25px;
             border: none;
-            background: none;
+            background: transparent;
             font-weight: 500;
-            color: #666;
-            transition: all 0.3s;
-            border-bottom: 3px solid transparent;
+            color: #6b7280;
+            transition: all 0.2s;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
         }
-        
+
+        .tab-btn i {
+            font-size: 0.85rem;
+        }
+
         .tab-btn.active {
-            color: var(--secondary);
-            border-bottom: 3px solid var(--secondary);
-            background: #e3f2fd;
+            color: #111827;
+            background: var(--secondary);
         }
-        
+
         .tab-btn:hover:not(.active) {
             color: var(--primary);
-            background: #f8f9fa;
+            background: #f3f4f6;
         }
-        
+
         .form-tab {
             display: none;
-            animation: fadeIn 0.5s;
+            animation: fadeIn 0.3s;
         }
-        
+
         .form-tab.active {
             display: block;
         }
-        
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        
+
         .multi-select {
-            min-height: 100px;
+            min-height: 80px;
             resize: vertical;
         }
-        
-        .file-upload-label {
-            display: block;
-            padding: 10px;
-            background: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            cursor: pointer;
-            text-align: center;
-            color: #666;
-            transition: all 0.3s;
-        }
-        
-        .file-upload-label:hover {
-            background: #e3f2fd;
-            border-color: var(--secondary);
-            color: var(--secondary);
-        }
-        
-        .progress-container {
-            display: none;
-            margin: 10px 0;
-        }
-        
-        .progress-bar {
-            height: 8px;
-            background: linear-gradient(90deg, #3498db, #2ecc71);
-            border-radius: 4px;
-            transition: width 0.3s;
-        }
-        
+
         .char-count {
-            font-size: 0.8rem;
-            color: #666;
+            font-size: 0.75rem;
+            color: #6b7280;
             text-align: right;
-            margin-top: 5px;
+            margin-top: 4px;
         }
-        
+
         .step-indicator {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 30px;
+            margin-bottom: 18px;
             position: relative;
+            gap: 6px;
         }
-        
+
         .step-indicator::before {
             content: '';
             position: absolute;
             top: 50%;
-            left: 0;
-            right: 0;
+            left: 10%;
+            right: 10%;
             height: 2px;
-            background: #eee;
+            background: #e5e7eb;
             z-index: 1;
         }
-        
+
         .step {
-            width: 40px;
-            height: 40px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
-            background: #eee;
+            background: #e5e7eb;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            color: #666;
+            font-weight: 600;
+            color: #6b7280;
             position: relative;
             z-index: 2;
-            transition: all 0.3s;
+            transition: all 0.2s;
+            font-size: 0.8rem;
         }
-        
+
         .step.active {
-            background: var(--secondary);
+            background: var(--primary);
             color: white;
-            transform: scale(1.1);
+            transform: scale(1.05);
         }
-        
+
         .step.completed {
             background: var(--success);
             color: white;
         }
-        
+
         .form-footer {
-            border-top: 2px solid #eee;
-            padding-top: 20px;
-            margin-top: 30px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 14px;
+            margin-top: 18px;
             text-align: center;
         }
-        
+
         .toggle-section {
-            margin-bottom: 15px;
+            margin-bottom: 10px;
         }
-        
+
         .toggle-header {
-            background: #f8f9fa;
-            padding: 12px 15px;
-            border-radius: 8px;
+            background: #f9fafb;
+            padding: 9px 12px;
+            border-radius: 10px;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-weight: 500;
             color: var(--primary);
-            border: 1px solid #eee;
-            transition: all 0.3s;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s;
+            font-size: 0.9rem;
         }
-        
+
         .toggle-header:hover {
-            background: #e3f2fd;
-            border-color: var(--secondary);
+            background: #eef2ff;
+            border-color: var(--primary);
         }
-        
+
         .toggle-content {
             display: none;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            margin-top: 10px;
-            border: 1px solid #eee;
+            padding: 14px 14px 10px;
+            background: #f9fafb;
+            border-radius: 10px;
+            margin-top: 8px;
+            border: 1px solid #e5e7eb;
         }
-        
+
         .toggle-content.active {
             display: block;
-            animation: slideDown 0.3s;
+            animation: slideDown 0.2s;
         }
-        
+
         @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        
+
         /* Validation styles */
         .is-invalid {
             border-color: #e74c3c !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23e74c3c'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23e74c3c' stroke='none'/%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right calc(.375em + .1875rem) center;
-            background-size: calc(.75em + .375rem) calc(.75em + .375rem);
         }
-        
+
         .is-invalid:focus {
             border-color: #e74c3c !important;
-            box-shadow: 0 0 0 0.25rem rgba(231, 76, 60, 0.25) !important;
+            box-shadow: 0 0 0 0.15rem rgba(231, 76, 60, 0.25) !important;
         }
-        
+
         .invalid-feedback {
             display: block;
             width: 100%;
             margin-top: .25rem;
-            font-size: .875em;
+            font-size: .8rem;
             color: #e74c3c;
+        }
+
+        /* Small screens tweaks */
+        @media (max-width: 576px) {
+            .form-header h1 {
+                font-size: 1.1rem;
+            }
+            .form-header p {
+                font-size: 0.8rem;
+            }
+            .step {
+                width: 26px;
+                height: 26px;
+                font-size: 0.7rem;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-xxl-10">
-                <div class="form-container">
-                    <!-- Form Header -->
-                    <div class="form-header">
-                        <div class="row align-items-center">
-                            <div class="col-md-8">
-                                <h1><i class="fas fa-user-plus"></i> Register Third Party Inspector</h1>
-                                <p class="mb-0">Complete the form below to register as an authorized inspection team</p>
-                            </div>
-                            <div class="col-md-4 text-end">
-                                <div class="badge bg-light text-dark p-3">
-                                    <i class="fas fa-id-card"></i>
-                                    <div class="fs-5">ID: TP-<span id="autoId">001</span></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Admin Sidebar (same style as other admin pages) -->
+    <%- include('../admin/sideNav', { active: 'users' }) %>
 
-                    <!-- Progress Indicator -->
-                    <div class="step-indicator">
-                        <div class="step active" data-step="1">1</div>
-                        <div class="step" data-step="2">2</div>
-                        <div class="step" data-step="3">3</div>
-                        <div class="step" data-step="4">4</div>
-                        <div class="step" data-step="5">5</div>
-                    </div>
-
-                    <!-- Form Tabs -->
-                    <div class="form-tabs d-flex flex-wrap">
-                        <button class="tab-btn active" data-tab="basic">
-                            <i class="fas fa-user me-2"></i>Basic Info
-                        </button>
-                        <button class="tab-btn" data-tab="professional">
-                            <i class="fas fa-briefcase me-2"></i>Professional
-                        </button>
-                        <button class="tab-btn" data-tab="address">
-                            <i class="fas fa-map-marker-alt me-2"></i>Address
-                        </button>
-                        <button class="tab-btn" data-tab="documents">
-                            <i class="fas fa-file-contract me-2"></i>Documents
-                        </button>
-                        <button class="tab-btn" data-tab="financial">
-                            <i class="fas fa-rupee-sign me-2"></i>Financial
-                        </button>
-                    </div>
-
-                    <!-- Form Body -->
-                    <form action="/create" method="POST" id="inspectorForm">
-                        
-                        <!-- Basic Information Tab -->
-                        <div class="form-tab active" id="basic-tab">
-                            <div class="row">
-                                <div class="col-md-4 mb-4">
-                                    <div class="image-upload-container" onclick="document.getElementById('profileImage').click()">
-                                        <input type="text" id="profileImageUrl" name="profileImage" hidden>
-                                        <img id="profilePreview" class="image-preview" alt="Profile Preview">
-                                        <div id="uploadPlaceholder">
-                                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
-                                            <p class="mb-1">Click to upload profile photo</p>
-                                            <small class="text-muted">JPG, PNG up to 5MB</small>
-                                        </div>
-                                        <input type="text" id="profileImage" class="form-control mt-3" placeholder="Or enter image URL">
-                                    </div>
-                                    <div class="progress-container mt-2">
-                                        <div class="progress-bar" style="width: 0%"></div>
-                                    </div>
-                                </div>
-
+    <!-- Main content area -->
+    <main class="content-area px-3 px-md-4 py-3 py-md-4">
+        <div class="container-fluid">
+            <div class="row justify-content-center">
+                <div class="col-12 col-xl-10 col-xxl-9">
+                    <div class="form-container">
+                        <!-- Form Header -->
+                        <div class="form-header mb-3">
+                            <div class="row align-items-center gy-2">
                                 <div class="col-md-8">
-                                    <div class="row">
-                                        <div class="col-md-2 mb-3">
-                                            <label class="form-label required">Title</label>
-                                            <select class="form-select" name="title" required>
-                                                <option value="">Select Title</option>
-                                                <option value="Mr.">Mr.</option>
-                                                <option value="Ms.">Ms.</option>
-                                                <option value="Mrs.">Mrs.</option>
-                                                <option value="Dr.">Dr.</option>
-                                                <option value="Prof.">Prof.</option>
-                                                <option value="Er.">Er.</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-10 mb-3">
-                                            <label class="form-label required">Full Name</label>
-                                            <input type="text" class="form-control" name="name" required>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Type</label>
-                                            <select class="form-select" name="type" required onchange="toggleCompanyFields()">
-                                                <option value="">Select Type</option>
-                                                <option value="Individual Engineer">Individual Engineer</option>
-                                                <option value="Company">Company</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Email</label>
-                                            <input type="email" class="form-control" name="email" required>
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Phone</label>
-                                            <input type="tel" class="form-control" name="phone" required>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Alternate Phone</label>
-                                            <input type="tel" class="form-control" name="alternatePhone">
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">WhatsApp Number</label>
-                                            <input type="tel" class="form-control" name="whatsappNumber">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Status</label>
-                                            <select class="form-select" name="status">
-                                                <option value="Active">Active</option>
-                                                <option value="Inactive">Inactive</option>
-                                                <option value="Suspended">Suspended</option>
-                                                <option value="Verified">Verified</option>
-                                            </select>
-                                        </div>
-                                    </div>
+                                    <h1 class="mb-1">
+                                        <i class="fas fa-user-plus me-2"></i>
+                                        Register Third Party Inspector
+                                    </h1>
+                                    <p class="mb-0">Complete the form below to register as an authorized inspection team</p>
                                 </div>
-                            </div>
-
-                            <!-- Company Fields -->
-                            <div id="companyFields" style="display: none;">
-                                <div class="form-section">
-                                    <h5 class="section-title"><i class="fas fa-building"></i> Company Information</h5>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Company Name</label>
-                                            <input type="text" class="form-control" name="companyName">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Company Registration No.</label>
-                                            <input type="text" class="form-control" name="companyRegNo">
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Year Established</label>
-                                            <input type="number" class="form-control" name="yearEstablished" min="1900" max="2024">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Company Strength</label>
-                                            <input type="number" class="form-control" name="companyStrength" min="1">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Company Logo URL</label>
-                                            <input type="text" class="form-control" name="companyLogo" placeholder="https://example.com/logo.png">
+                                <div class="col-md-4 text-md-end text-start mt-2 mt-md-0">
+                                    <div class="badge bg-light text-dark p-2 px-3 d-inline-flex align-items-center gap-2">
+                                        <i class="fas fa-id-card"></i>
+                                        <div class="small">
+                                            ID: TP-<span id="autoId">001</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Professional Information Tab -->
-                        <div class="form-tab" id="professional-tab">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label required">Experience (Years)</label>
-                                    <input type="number" class="form-control" name="experience" min="0" required>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label required">Specialization</label>
-                                    <textarea class="form-control multi-select" name="specialization" placeholder="Enter comma-separated values (e.g., Structural, Electrical, Plumbing)" required></textarea>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Qualification</label>
-                                    <input type="text" class="form-control" name="qualification" placeholder="e.g., B.Tech Civil">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">University</label>
-                                    <input type="text" class="form-control" name="university">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Year of Passing</label>
-                                    <input type="number" class="form-control" name="yearOfPassing" min="1900" max="2024">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Projects Completed</label>
-                                    <input type="number" class="form-control" name="projectsCompleted" min="0">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Additional Qualifications</label>
-                                    <textarea class="form-control multi-select" name="additionalQualifications" placeholder="M.Tech, PhD, etc."></textarea>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Areas of Expertise</label>
-                                    <textarea class="form-control multi-select" name="areasOfExpertise" placeholder="High-rise buildings, Bridges, Industrial plants"></textarea>
-                                </div>
-                            </div>
-
-                            <!-- Toggleable Sections -->
-                            <div class="toggle-section">
-                                <div class="toggle-header" onclick="toggleSection('certifications')">
-                                    <span>Certifications</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </div>
-                                <div class="toggle-content" id="certifications">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Certifications</label>
-                                            <textarea class="form-control multi-select" name="certifications" placeholder="ISO 9001, NABL, etc."></textarea>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Certifications Valid Until</label>
-                                            <input type="date" class="form-control" name="certificationsValidUpto">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="toggle-section">
-                                <div class="toggle-header" onclick="toggleSection('licensing')">
-                                    <span>Licensing & Registration</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </div>
-                                <div class="toggle-content" id="licensing">
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">License Number</label>
-                                            <input type="text" class="form-control" name="licenseNo">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">License Authority</label>
-                                            <input type="text" class="form-control" name="licenseAuthority">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">License Valid Until</label>
-                                            <input type="date" class="form-control" name="licenseValidUpto">
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Registration Number</label>
-                                            <input type="text" class="form-control" name="registrationNo">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Registration Council</label>
-                                            <input type="text" class="form-control" name="registrationCouncil">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="toggle-section">
-                                <div class="toggle-header" onclick="toggleSection('equipment')">
-                                    <span>Equipment & Resources</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </div>
-                                <div class="toggle-content" id="equipment">
-                                    <div class="row">
-                                        <div class="col-md-12 mb-3">
-                                            <label class="form-label">Equipment Available</label>
-                                            <textarea class="form-control multi-select" name="equipmentAvailable" placeholder="Concrete tester, Ultrasonic tester, etc."></textarea>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="hasTestingLab" id="hasTestingLab" value="true">
-                                                <label class="form-check-label" for="hasTestingLab">
-                                                    Has Testing Laboratory
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Lab Accreditation</label>
-                                            <input type="text" class="form-control" name="labAccreditation">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Vehicles Available</label>
-                                            <input type="number" class="form-control" name="vehiclesAvailable" min="0">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- Progress Indicator -->
+                        <div class="step-indicator">
+                            <div class="step active" data-step="1">1</div>
+                            <div class="step" data-step="2">2</div>
+                            <div class="step" data-step="3">3</div>
+                            <div class="step" data-step="4">4</div>
+                            <div class="step" data-step="5">5</div>
                         </div>
 
-                        <!-- Address Information Tab -->
-                        <div class="form-tab" id="address-tab">
-                            <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label class="form-label required">Office Address</label>
-                                    <textarea class="form-control" name="officeAddress" rows="3" required></textarea>
-                                    <div class="char-count">0/500 characters</div>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label class="form-label">Correspondence Address</label>
-                                    <textarea class="form-control" name="correspondenceAddress" rows="2"></textarea>
-                                    <div class="form-check mt-2">
-                                        <input class="form-check-input" type="checkbox" id="sameAsOffice" onchange="copyAddress()">
-                                        <label class="form-check-label" for="sameAsOffice">
-                                            Same as Office Address
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-3 mb-3">
-                                    <label class="form-label required">Pincode</label>
-                                    <input type="text" class="form-control" name="pincode" required>
-                                </div>
-                                <div class="col-md-3 mb-3">
-                                    <label class="form-label required">City</label>
-                                    <input type="text" class="form-control" name="city" required>
-                                </div>
-                                <div class="col-md-3 mb-3">
-                                    <label class="form-label required">District</label>
-                                    <input type="text" class="form-control" name="district" required>
-                                </div>
-                                <div class="col-md-3 mb-3">
-                                    <label class="form-label required">State</label>
-                                    <input type="text" class="form-control" name="state" required>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Country</label>
-                                    <input type="text" class="form-control" name="country" value="India">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Service Area (Cities/Districts)</label>
-                                    <textarea class="form-control multi-select" name="serviceArea" placeholder="Mumbai, Pune, Thane"></textarea>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label class="form-label">Preferred Project Type</label>
-                                    <div class="row">
-                                        <div class="col-md-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Residential">
-                                                <label class="form-check-label">Residential</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Commercial">
-                                                <label class="form-check-label">Commercial</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Industrial">
-                                                <label class="form-check-label">Industrial</label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Infrastructure">
-                                                <label class="form-check-label">Infrastructure</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- Form Tabs -->
+                        <div class="form-tabs d-flex flex-nowrap">
+                            <button class="tab-btn active" data-tab="basic">
+                                <i class="fas fa-user me-2"></i>Basic Info
+                            </button>
+                            <button class="tab-btn" data-tab="professional">
+                                <i class="fas fa-briefcase me-2"></i>Professional
+                            </button>
+                            <button class="tab-btn" data-tab="address">
+                                <i class="fas fa-map-marker-alt me-2"></i>Address
+                            </button>
+                            <button class="tab-btn" data-tab="documents">
+                                <i class="fas fa-file-contract me-2"></i>Documents
+                            </button>
+                            <button class="tab-btn" data-tab="financial">
+                                <i class="fas fa-rupee-sign me-2"></i>Financial
+                            </button>
                         </div>
 
-                        <!-- Documents Tab -->
-                        <div class="form-tab" id="documents-tab">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Resume/CV URL</label>
-                                    <input type="text" class="form-control" name="resumeUrl" placeholder="https://example.com/resume.pdf">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Degree Certificate URL</label>
-                                    <input type="text" class="form-control" name="degreeCertificateUrl" placeholder="https://example.com/degree.pdf">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">License Copy URL</label>
-                                    <input type="text" class="form-control" name="licenseCopyUrl" placeholder="https://example.com/license.pdf">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">PAN Card URL</label>
-                                    <input type="text" class="form-control" name="panCardUrl" placeholder="https://example.com/pan.pdf">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">GST Certificate URL</label>
-                                    <input type="text" class="form-control" name="gstCertificateUrl" placeholder="https://example.com/gst.pdf">
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Company Registration URL</label>
-                                    <input type="text" class="form-control" name="companyRegistrationUrl" placeholder="https://example.com/company-reg.pdf">
-                                </div>
-                            </div>
-
-                            <div class="toggle-section">
-                                <div class="toggle-header" onclick="toggleSection('insurance')">
-                                    <span>Insurance Details</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </div>
-                                <div class="toggle-content" id="insurance">
-                                    <div class="row">
-                                        <div class="col-md-3 mb-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="hasInsurance" id="hasInsurance" value="true">
-                                                <label class="form-check-label" for="hasInsurance">
-                                                    Has Insurance
-                                                </label>
+                        <!-- Form Body -->
+                        <form action="/create" method="POST" id="inspectorForm">
+                            <!-- Basic Information Tab -->
+                            <div class="form-tab active" id="basic-tab">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <div class="image-upload-container" onclick="document.getElementById('profileImage').focus()">
+                                            <input type="text" id="profileImageUrl" name="profileImage" hidden>
+                                            <img id="profilePreview" class="image-preview" alt="Profile Preview">
+                                            <div id="uploadPlaceholder">
+                                                <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+                                                <p class="mb-1 small">Click to upload profile photo</p>
+                                                <small class="text-muted">JPG, PNG up to 5MB or paste URL below</small>
                                             </div>
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label class="form-label">Insurance Company</label>
-                                            <input type="text" class="form-control" name="insuranceCompany">
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label class="form-label">Policy Number</label>
-                                            <input type="text" class="form-control" name="insurancePolicyNo">
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label class="form-label">Insurance Copy URL</label>
-                                            <input type="text" class="form-control" name="insuranceCopyUrl" placeholder="https://example.com/insurance.pdf">
+                                            <input type="text" id="profileImage" class="form-control form-control-sm mt-2" placeholder="Enter image URL">
                                         </div>
                                     </div>
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Insurance Valid Until</label>
-                                            <input type="date" class="form-control" name="insuranceValidUpto">
+
+                                    <div class="col-md-8">
+                                        <div class="row">
+                                            <div class="col-4 col-md-2 mb-3">
+                                                <label class="form-label required">Title</label>
+                                                <select class="form-select form-select-sm" name="title" required>
+                                                    <option value="">Select</option>
+                                                    <option value="Mr.">Mr.</option>
+                                                    <option value="Ms.">Ms.</option>
+                                                    <option value="Mrs.">Mrs.</option>
+                                                    <option value="Dr.">Dr.</option>
+                                                    <option value="Prof.">Prof.</option>
+                                                    <option value="Er.">Er.</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-8 col-md-10 mb-3">
+                                                <label class="form-label required">Full Name</label>
+                                                <input type="text" class="form-control form-control-sm" name="name" required>
+                                            </div>
                                         </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Insurance Amount (₹)</label>
-                                            <input type="number" class="form-control" name="insuranceAmount" min="0">
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Type</label>
+                                                <select class="form-select form-select-sm" name="type" required onchange="toggleCompanyFields()">
+                                                    <option value="">Select Type</option>
+                                                    <option value="Individual Engineer">Individual Engineer</option>
+                                                    <option value="Company">Company</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Email</label>
+                                                <input type="email" class="form-control form-control-sm" name="email" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Phone</label>
+                                                <input type="tel" class="form-control form-control-sm" name="phone" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Alternate Phone</label>
+                                                <input type="tel" class="form-control form-control-sm" name="alternatePhone">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">WhatsApp Number</label>
+                                                <input type="tel" class="form-control form-control-sm" name="whatsappNumber">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Status</label>
+                                                <select class="form-select form-select-sm" name="status">
+                                                    <option value="Active">Active</option>
+                                                    <option value="Inactive">Inactive</option>
+                                                    <option value="Suspended">Suspended</option>
+                                                    <option value="Verified">Verified</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Company Fields -->
+                                <div id="companyFields" style="display: none;">
+                                    <div class="form-section mt-2">
+                                        <h5 class="section-title">
+                                            <i class="fas fa-building"></i> Company Information
+                                        </h5>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Company Name</label>
+                                                <input type="text" class="form-control form-control-sm" name="companyName">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Company Registration No.</label>
+                                                <input type="text" class="form-control form-control-sm" name="companyRegNo">
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Year Established</label>
+                                                <input type="number" class="form-control form-control-sm" name="yearEstablished" min="1900" max="2024">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Company Strength</label>
+                                                <input type="number" class="form-control form-control-sm" name="companyStrength" min="1">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Company Logo URL</label>
+                                                <input type="text" class="form-control form-control-sm" name="companyLogo" placeholder="https://example.com/logo.png">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">Website</label>
-                                    <input type="url" class="form-control" name="website" placeholder="https://example.com">
+                            <!-- Professional Information Tab -->
+                            <div class="form-tab" id="professional-tab">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Experience (Years)</label>
+                                        <input type="number" class="form-control form-control-sm" name="experience" min="0" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label required">Specialization</label>
+                                        <textarea class="form-control form-control-sm multi-select" name="specialization" placeholder="Enter comma-separated values (e.g., Structural, Electrical, Plumbing)" required></textarea>
+                                    </div>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">LinkedIn Profile</label>
-                                    <input type="url" class="form-control" name="linkedinProfile" placeholder="https://linkedin.com/in/username">
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- Financial Information Tab -->
-                        <div class="form-tab" id="financial-tab">
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Bank Name</label>
-                                    <input type="text" class="form-control" name="bankName">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Qualification</label>
+                                        <input type="text" class="form-control form-control-sm" name="qualification" placeholder="e.g., B.Tech Civil">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">University</label>
+                                        <input type="text" class="form-control form-control-sm" name="university">
+                                    </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Account Number</label>
-                                    <input type="text" class="form-control" name="accountNumber">
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Year of Passing</label>
+                                        <input type="number" class="form-control form-control-sm" name="yearOfPassing" min="1900" max="2024">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Projects Completed</label>
+                                        <input type="number" class="form-control form-control-sm" name="projectsCompleted" min="0">
+                                    </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">IFSC Code</label>
-                                    <input type="text" class="form-control" name="ifscCode">
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Additional Qualifications</label>
+                                        <textarea class="form-control form-control-sm multi-select" name="additionalQualifications" placeholder="M.Tech, PhD, etc."></textarea>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Areas of Expertise</label>
+                                        <textarea class="form-control form-control-sm multi-select" name="areasOfExpertise" placeholder="High-rise buildings, Bridges, Industrial plants"></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Toggleable Sections -->
+                                <div class="toggle-section">
+                                    <div class="toggle-header" onclick="toggleSection('certifications')">
+                                        <span>Certifications</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </div>
+                                    <div class="toggle-content" id="certifications">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Certifications</label>
+                                                <textarea class="form-control form-control-sm multi-select" name="certifications" placeholder="ISO 9001, NABL, etc."></textarea>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Certifications Valid Until</label>
+                                                <input type="date" class="form-control form-control-sm" name="certificationsValidUpto">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="toggle-section">
+                                    <div class="toggle-header" onclick="toggleSection('licensing')">
+                                        <span>Licensing & Registration</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </div>
+                                    <div class="toggle-content" id="licensing">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">License Number</label>
+                                                <input type="text" class="form-control form-control-sm" name="licenseNo">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">License Authority</label>
+                                                <input type="text" class="form-control form-control-sm" name="licenseAuthority">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">License Valid Until</label>
+                                                <input type="date" class="form-control form-control-sm" name="licenseValidUpto">
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Registration Number</label>
+                                                <input type="text" class="form-control form-control-sm" name="registrationNo">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Registration Council</label>
+                                                <input type="text" class="form-control form-control-sm" name="registrationCouncil">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="toggle-section">
+                                    <div class="toggle-header" onclick="toggleSection('equipment')">
+                                        <span>Equipment & Resources</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </div>
+                                    <div class="toggle-content" id="equipment">
+                                        <div class="row">
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label">Equipment Available</label>
+                                                <textarea class="form-control form-control-sm multi-select" name="equipmentAvailable" placeholder="Concrete tester, Ultrasonic tester, etc."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="hasTestingLab" id="hasTestingLab" value="true">
+                                                    <label class="form-check-label" for="hasTestingLab">
+                                                        Has Testing Laboratory
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Lab Accreditation</label>
+                                                <input type="text" class="form-control form-control-sm" name="labAccreditation">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Vehicles Available</label>
+                                                <input type="number" class="form-control form-control-sm" name="vehiclesAvailable" min="0">
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">GST Number</label>
-                                    <input type="text" class="form-control" name="gstNo">
+                            <!-- Address Information Tab -->
+                            <div class="form-tab" id="address-tab">
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label required">Office Address</label>
+                                        <textarea class="form-control form-control-sm" name="officeAddress" rows="3" required></textarea>
+                                        <div class="char-count">0/500 characters</div>
+                                    </div>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label">PAN Number</label>
-                                    <input type="text" class="form-control" name="panNo">
+
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Correspondence Address</label>
+                                        <textarea class="form-control form-control-sm" name="correspondenceAddress" rows="2"></textarea>
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" id="sameAsOffice" onchange="copyAddress()">
+                                            <label class="form-check-label" for="sameAsOffice">
+                                                Same as Office Address
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">Pincode</label>
+                                        <input type="text" class="form-control form-control-sm" name="pincode" required>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">City</label>
+                                        <input type="text" class="form-control form-control-sm" name="city" required>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">District</label>
+                                        <input type="text" class="form-control form-control-sm" name="district" required>
+                                    </div>
+                                    <div class="col-md-3 mb-3">
+                                        <label class="form-label required">State</label>
+                                        <input type="text" class="form-control form-control-sm" name="state" required>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Country</label>
+                                        <input type="text" class="form-control form-control-sm" name="country" value="India">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Service Area (Cities/Districts)</label>
+                                        <textarea class="form-control form-control-sm multi-select" name="serviceArea" placeholder="Mumbai, Pune, Thane"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-12 mb-2">
+                                        <label class="form-label">Preferred Project Type</label>
+                                        <div class="row g-2">
+                                            <div class="col-6 col-md-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Residential">
+                                                    <label class="form-check-label small">Residential</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Commercial">
+                                                    <label class="form-check-label small">Commercial</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Industrial">
+                                                    <label class="form-check-label small">Industrial</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-6 col-md-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="preferredProjectType" value="Infrastructure">
+                                                    <label class="form-check-label small">Infrastructure</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Hourly Rate (₹)</label>
-                                    <input type="number" class="form-control" name="hourlyRate" min="0">
+                            <!-- Documents Tab -->
+                            <div class="form-tab" id="documents-tab">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Resume/CV URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="resumeUrl" placeholder="https://example.com/resume.pdf">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Degree Certificate URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="degreeCertificateUrl" placeholder="https://example.com/degree.pdf">
+                                    </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Daily Rate (₹)</label>
-                                    <input type="number" class="form-control" name="dailyRate" min="0">
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">License Copy URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="licenseCopyUrl" placeholder="https://example.com/license.pdf">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">PAN Card URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="panCardUrl" placeholder="https://example.com/pan.pdf">
+                                    </div>
                                 </div>
-                                <div class="col-md-4 mb-3">
-                                    <label class="form-label">Project Rate (₹)</label>
-                                    <input type="number" class="form-control" name="projectRate" min="0">
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">GST Certificate URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="gstCertificateUrl" placeholder="https://example.com/gst.pdf">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Company Registration URL</label>
+                                        <input type="text" class="form-control form-control-sm" name="companyRegistrationUrl" placeholder="https://example.com/company-reg.pdf">
+                                    </div>
+                                </div>
+
+                                <div class="toggle-section">
+                                    <div class="toggle-header" onclick="toggleSection('insurance')">
+                                        <span>Insurance Details</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </div>
+                                    <div class="toggle-content" id="insurance">
+                                        <div class="row">
+                                            <div class="col-md-3 mb-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="hasInsurance" id="hasInsurance" value="true">
+                                                    <label class="form-check-label" for="hasInsurance">
+                                                        Has Insurance
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <label class="form-label">Insurance Company</label>
+                                                <input type="text" class="form-control form-control-sm" name="insuranceCompany">
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <label class="form-label">Policy Number</label>
+                                                <input type="text" class="form-control form-control-sm" name="insurancePolicyNo">
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <label class="form-label">Insurance Copy URL</label>
+                                                <input type="text" class="form-control form-control-sm" name="insuranceCopyUrl" placeholder="https://example.com/insurance.pdf">
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Insurance Valid Until</label>
+                                                <input type="date" class="form-control form-control-sm" name="insuranceValidUpto">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Insurance Amount (₹)</label>
+                                                <input type="number" class="form-control form-control-sm" name="insuranceAmount" min="0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Website</label>
+                                        <input type="url" class="form-control form-control-sm" name="website" placeholder="https://example.com">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">LinkedIn Profile</label>
+                                        <input type="url" class="form-control form-control-sm" name="linkedinProfile" placeholder="https://linkedin.com/in/username">
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label class="form-label">Description</label>
-                                    <textarea class="form-control" name="description" rows="4" placeholder="Describe services, expertise, etc."></textarea>
-                                    <div class="char-count">0/1000 characters</div>
+                            <!-- Financial Information Tab -->
+                            <div class="form-tab" id="financial-tab">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Bank Name</label>
+                                        <input type="text" class="form-control form-control-sm" name="bankName">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Account Number</label>
+                                        <input type="text" class="form-control form-control-sm" name="accountNumber">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">IFSC Code</label>
+                                        <input type="text" class="form-control form-control-sm" name="ifscCode">
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">GST Number</label>
+                                        <input type="text" class="form-control form-control-sm" name="gstNo">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">PAN Number</label>
+                                        <input type="text" class="form-control form-control-sm" name="panNo">
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Hourly Rate (₹)</label>
+                                        <input type="number" class="form-control form-control-sm" name="hourlyRate" min="0">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Daily Rate (₹)</label>
+                                        <input type="number" class="form-control form-control-sm" name="dailyRate" min="0">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Project Rate (₹)</label>
+                                        <input type="number" class="form-control form-control-sm" name="projectRate" min="0">
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Description</label>
+                                        <textarea class="form-control form-control-sm" name="description" rows="4" placeholder="Describe services, expertise, etc."></textarea>
+                                        <div class="char-count">0/1000 characters</div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Notes</label>
+                                        <textarea class="form-control form-control-sm" name="notes" rows="3" placeholder="Additional notes or comments"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="termsAccepted" id="termsAccepted" value="true" required>
+                                    <label class="form-check-label small" for="termsAccepted">
+                                        I agree to the terms and conditions and confirm that all information provided is accurate.
+                                    </label>
                                 </div>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label class="form-label">Notes</label>
-                                    <textarea class="form-control" name="notes" rows="3" placeholder="Additional notes or comments"></textarea>
+                            <!-- Form Footer -->
+                            <div class="form-footer">
+                                <div class="d-flex justify-content-between">
+                                    <button type="button" class="btn btn-cancel" onclick="previousTab()">
+                                        <i class="fas fa-arrow-left me-2"></i>Previous
+                                    </button>
+
+                                    <button type="button" class="btn btn-submit" onclick="nextTab()">
+                                        Next<i class="fas fa-arrow-right ms-2"></i>
+                                    </button>
+                                </div>
+
+                                <div class="mt-3" id="submitContainer" style="display: none;">
+                                    <button type="submit" class="btn btn-submit mt-2">
+                                        <i class="fas fa-check-circle me-2"></i>Submit Registration
+                                    </button>
+                                    <button type="reset" class="btn btn-cancel mt-2 ms-2">
+                                        <i class="fas fa-redo me-2"></i>Reset Form
+                                    </button>
                                 </div>
                             </div>
-
-                            <div class="form-check mb-4">
-                                <input class="form-check-input" type="checkbox" name="termsAccepted" id="termsAccepted" value="true" required>
-                                <label class="form-check-label" for="termsAccepted">
-                                    I agree to the terms and conditions and confirm that all information provided is accurate.
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Form Footer -->
-                        <div class="form-footer">
-                            <div class="d-flex justify-content-between">
-                                <button type="button" class="btn btn-cancel" onclick="previousTab()">
-                                    <i class="fas fa-arrow-left me-2"></i>Previous
-                                </button>
-                                
-                                <button type="button" class="btn btn-submit" onclick="nextTab()">
-                                    Next<i class="fas fa-arrow-right ms-2"></i>
-                                </button>
-                            </div>
-                            
-                            <div class="mt-4" id="submitContainer" style="display: none;">
-                                <button type="submit" class="btn btn-submit">
-                                    <i class="fas fa-check-circle me-2"></i>Submit Registration
-                                </button>
-                                <button type="reset" class="btn btn-cancel ms-3">
-                                    <i class="fas fa-redo me-2"></i>Reset Form
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+                        </form>
+                    </div> <!-- form-container -->
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
         // Tab Management
@@ -925,52 +987,42 @@
         let currentTab = 0;
 
         function showTab(n) {
-            // Hide all tab contents
             tabContents.forEach(tab => tab.classList.remove('active'));
             tabs.forEach(tab => tab.classList.remove('active'));
-            steps.forEach(step => step.classList.remove('active'));
-            
-            // Show current tab
+            steps.forEach(step => {
+                step.classList.remove('active');
+                step.classList.remove('completed');
+            });
+
             tabContents[n].classList.add('active');
             tabs[n].classList.add('active');
             steps[n].classList.add('active');
-            
-            // Mark previous steps as completed
+
             for (let i = 0; i < n; i++) {
                 steps[i].classList.add('completed');
             }
-            
-            // Update currentTab
+
             currentTab = n;
-            
-            // Show/hide submit button
+
             const submitContainer = document.getElementById('submitContainer');
-            const nextBtn = document.querySelector('.btn-submit');
-            const prevBtn = document.querySelector('.btn-cancel');
-            
+            const nextBtn = document.querySelector('.form-footer .btn-submit'); // Next button
+            const prevBtn = document.querySelector('.form-footer .btn-cancel');
+
             if (n === tabContents.length - 1) {
                 submitContainer.style.display = 'block';
                 nextBtn.style.display = 'none';
-                prevBtn.innerHTML = '<i class="fas fa-arrow-left me-2"></i>Previous';
+                prevBtn.style.visibility = 'visible';
             } else {
                 submitContainer.style.display = 'none';
-                nextBtn.style.display = 'inline-block';
-                prevBtn.innerHTML = '<i class="fas fa-arrow-left me-2"></i>Previous';
-                
-                if (n === 0) {
-                    prevBtn.style.visibility = 'hidden';
-                } else {
-                    prevBtn.style.visibility = 'visible';
-                }
+                nextBtn.style.display = 'inline-flex';
+                prevBtn.style.visibility = (n === 0) ? 'hidden' : 'visible';
             }
         }
 
-        // Tab click handlers
         tabs.forEach((tab, index) => {
             tab.addEventListener('click', () => showTab(index));
         });
 
-        // Navigation functions
         function nextTab() {
             if (validateCurrentTab()) {
                 if (currentTab < tabContents.length - 1) {
@@ -985,38 +1037,29 @@
             }
         }
 
-        // Step indicator click handlers
         steps.forEach((step, index) => {
             step.addEventListener('click', () => {
-                if (index <= currentTab || steps[index - 1].classList.contains('completed')) {
+                if (index <= currentTab || steps[index - 1]?.classList.contains('completed')) {
                     showTab(index);
                 }
             });
         });
 
-        // Company fields toggle
         function toggleCompanyFields() {
             const type = document.querySelector('[name="type"]').value;
             const companyFields = document.getElementById('companyFields');
-            
-            if (type === 'Company') {
-                companyFields.style.display = 'block';
-            } else {
-                companyFields.style.display = 'none';
-            }
+            companyFields.style.display = (type === 'Company') ? 'block' : 'none';
         }
 
-        // Validate current tab
         function validateCurrentTab() {
             const currentTabContent = tabContents[currentTab];
             const requiredFields = currentTabContent.querySelectorAll('[required]');
             let isValid = true;
-            
+
             requiredFields.forEach(field => {
                 if (!field.value.trim()) {
                     isValid = false;
                     field.classList.add('is-invalid');
-                    // Show error message
                     if (!field.nextElementSibling || !field.nextElementSibling.classList.contains('invalid-feedback')) {
                         const errorDiv = document.createElement('div');
                         errorDiv.className = 'invalid-feedback';
@@ -1031,8 +1074,7 @@
                     }
                 }
             });
-            
-            // Special validation for email
+
             const emailField = currentTabContent.querySelector('[type="email"]');
             if (emailField && emailField.value) {
                 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1047,30 +1089,27 @@
                     }
                 }
             }
-            
+
             if (!isValid) {
-                // Scroll to first error
                 const firstError = currentTabContent.querySelector('.is-invalid');
                 if (firstError) {
                     firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             }
-            
+
             return isValid;
         }
 
-        // Toggle sections
         function toggleSection(sectionId) {
             const section = document.getElementById(sectionId);
             section.classList.toggle('active');
         }
 
-        // Copy address function
         function copyAddress() {
             const sameAsOffice = document.getElementById('sameAsOffice');
             const officeAddress = document.querySelector('[name="officeAddress"]');
             const correspondenceAddress = document.querySelector('[name="correspondenceAddress"]');
-            
+
             if (sameAsOffice.checked) {
                 correspondenceAddress.value = officeAddress.value;
                 correspondenceAddress.disabled = true;
@@ -1079,7 +1118,6 @@
             }
         }
 
-        // Character count
         document.querySelectorAll('textarea').forEach(textarea => {
             textarea.addEventListener('input', function() {
                 const charCount = this.parentNode.querySelector('.char-count');
@@ -1089,28 +1127,24 @@
             });
         });
 
-        // Auto-generate ID
         function generateAutoId() {
             const randomId = 'TP-' + Math.floor(1000 + Math.random() * 9000);
             document.getElementById('autoId').textContent = randomId;
         }
 
-        // Initialize
         generateAutoId();
         showTab(0);
 
-        // Add click handlers to tabs for smooth navigation
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', function() {
                 const tabName = this.getAttribute('data-tab');
-                const tabIndex = Array.from(tabs).findIndex(tab => 
+                const tabIndex = Array.from(tabs).findIndex(tab =>
                     tab.getAttribute('data-tab') === tabName
                 );
                 showTab(tabIndex);
             });
         });
-        
-        // Remove invalid class when user starts typing
+
         document.querySelectorAll('input, textarea, select').forEach(field => {
             field.addEventListener('input', function() {
                 if (this.classList.contains('is-invalid')) {
@@ -1122,13 +1156,11 @@
                 }
             });
         });
-        
-        // Form submission validation
+
         document.getElementById('inspectorForm').addEventListener('submit', function(e) {
-            // Check if all required fields are filled
             const allRequiredFields = document.querySelectorAll('[required]');
             let allValid = true;
-            
+
             allRequiredFields.forEach(field => {
                 if (!field.value.trim()) {
                     allValid = false;
@@ -1141,14 +1173,13 @@
                     }
                 }
             });
-            
-            // Check terms and conditions
+
             const termsAccepted = document.getElementById('termsAccepted');
             if (!termsAccepted.checked) {
                 allValid = false;
                 alert('Please accept the terms and conditions to proceed.');
             }
-            
+
             if (!allValid) {
                 e.preventDefault();
                 alert('Please fill all required fields.');

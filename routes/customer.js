@@ -67,7 +67,16 @@ router.post('/project-step3/:category', customerController.postProjectStep3);
 
 // Project CRUD Operations
 router.get('/edit-project/:id', customerController.editProject);
-router.post('/update-project/:id', upload.array('images'), customerController.updateProject);
+
+// POST route to update project
+router.post('/update-project/:id', 
+  upload.fields([
+    { name: 'images', maxCount: 10 },
+    { name: 'documents', maxCount: 10 },
+    { name: 'projectImage', maxCount: 1 }
+  ]), 
+  customerController.updateProject
+);
 router.post('/delete-project/:id', customerController.deleteProject);
 
 // Project File Management
@@ -95,6 +104,10 @@ router.post('/project/:projectId/bid/:bidId/defect', customerController.defectBi
 // BID DETAILS & PROFILES
 router.get('/project/:projectId/bid/:bidId/details', customerController.viewBidDetails);
 router.get('/project/:projectId/bid/:bidId/profile', customerController.viewSellerProfile);
+// New routes for customer to download seller documents
+router.get('/projects/:projectId/bids/:bidId/seller/:sellerId/documents/:docType',
+    customerController.downloadSellerDocument);
+
 
 // ROUND 2 MANAGEMENT
 router.get('/project/:projectId/round2-selection', customerController.getRound2Selection);

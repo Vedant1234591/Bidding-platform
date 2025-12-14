@@ -61,16 +61,7 @@
           </p>
         </div>
 
-        <% if (contracts.length > 0) { %>
-          <form action="/admin/bulk-approve-contracts" method="POST" class="flex-shrink-0">
-            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-            <button type="submit"
-              class="bg-propload-secondary text-white px-5 py-2.5 rounded-lg hover:opacity-90 flex items-center text-sm font-medium shadow-sm"
-              onclick="return confirm('Are you sure you want to approve ALL contracts that have both signed contracts uploaded?')">
-              <i class="fas fa-check-double mr-2 text-xs"></i>Bulk Approve Ready Contracts
-            </button>
-          </form>
-        <% } %>
+       
       </div>
 
       <!-- Statistics -->
@@ -495,24 +486,7 @@
                     <i class="fas fa-eye mr-2 text-xs"></i>View Details & Verify
                   </a>
 
-                  <% if (contract.filterStatus === 'ready') { %>
-                    <form action="/admin/contracts/<%= contract._id %>/approve" method="POST" class="flex items-center">
-                      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                      <input type="hidden" name="adminNotes" value="Approved via quick action">
-                      <button type="submit"
-                        class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center text-sm"
-                        onclick="return confirm('Approve this contract? This will generate completion certificates.')">
-                        <i class="fas fa-check mr-2 text-xs"></i>Quick Approve
-                      </button>
-                    </form>
-                  <% } else if (contract.filterStatus === 'correcting') { %>
-                    <button type="button"
-                      onclick="sendReminder('<%= contract._id %>')"
-                      class="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 flex items-center text-sm">
-                      <i class="fas fa-bell mr-2 text-xs"></i>Send Reminder
-                    </button>
-                  <% } %>
-
+             
                   <button type="button"
                     onclick="toggleContractDetails('<%= contract._id %>')"
                     class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center text-sm">
@@ -520,79 +494,10 @@
                   </button>
                 </div>
 
-                <% if (contract.filterStatus === 'correcting') { %>
-                  <div class="flex flex-wrap gap-2">
-                    <form action="/admin/contracts/<%= contract._id %>/reject-customer" method="POST">
-                      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                      <input type="hidden" name="rejectionReason" value="Contract requires corrections - follow up">
-                      <input type="hidden" name="deadlineHours" value="24">
-                      <button type="submit"
-                        class="bg-red-600 text-white px-3 py-2 rounded text-xs hover:bg-red-700 flex items-center"
-                        onclick="return confirm('Send follow-up rejection to customer?')">
-                        <i class="fas fa-user-times mr-1 text-xs"></i>Follow-up Customer
-                      </button>
-                    </form>
-                    <form action="/admin/contracts/<%= contract._id %>/reject-seller" method="POST">
-                      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                      <input type="hidden" name="rejectionReason" value="Contract requires corrections - follow up">
-                      <input type="hidden" name="deadlineHours" value="24">
-                      <button type="submit"
-                        class="bg-orange-600 text-white px-3 py-2 rounded text-xs hover:bg-orange-700 flex items-center"
-                        onclick="return confirm('Send follow-up rejection to seller?')">
-                        <i class="fas fa-user-tie-times mr-1 text-xs"></i>Follow-up Seller
-                      </button>
-                    </form>
-                  </div>
-                <% } %>
+             
               </div>
 
-              <!-- QUICK REJECT SECTION (RESTORED) -->
-              <div id="quickReject-<%= contract._id %>" class="hidden mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
-                <h4 class="font-semibold text-red-800 mb-3">Quick Rejection</h4>
-
-                <div class="grid md:grid-cols-2 gap-4">
-                  <!-- Reject Customer Only -->
-                  <form action="/admin/contracts/<%= contract._id %>/reject-customer" method="POST">
-                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                    <input type="hidden" name="rejectionReason" value="Contract requires corrections">
-                    <input type="hidden" name="deadlineHours" value="48">
-
-                    <button type="submit"
-                      class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center justify-center text-sm"
-                      onclick="return confirm('Reject customer contract? Customer will need to re-upload within 48 hours.')">
-                      <i class="fas fa-user-times mr-2"></i>
-                      Reject Customer Only
-                    </button>
-                  </form>
-
-                  <!-- Reject Seller Only -->
-                  <form action="/admin/contracts/<%= contract._id %>/reject-seller" method="POST">
-                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                    <input type="hidden" name="rejectionReason" value="Contract requires corrections">
-                    <input type="hidden" name="deadlineHours" value="48">
-
-                    <button type="submit"
-                      class="w-full bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 flex items-center justify-center text-sm"
-                      onclick="return confirm('Reject seller contract? Seller will need to re-upload within 48 hours.')">
-                      <i class="fas fa-user-tie-times mr-2"></i>
-                      Reject Seller Only
-                    </button>
-                  </form>
-                </div>
-
-                <p class="text-red-700 text-xs mt-2 text-center">
-                  For detailed rejection with custom reasons, use the "View Details" page.
-                </p>
-              </div>
-
-              <div class="flex justify-center mt-3">
-                <button type="button"
-                  onclick="toggleQuickReject('<%= contract._id %>')"
-                  class="text-red-600 hover:text-red-800 text-xs md:text-sm flex items-center">
-                  <i class="fas fa-times mr-1 text-xs"></i>
-                  Quick Reject Options
-                </button>
-              </div>
+           
 
             </div>
           <% }) %>

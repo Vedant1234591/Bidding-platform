@@ -74,7 +74,7 @@
       gap: 0.5rem;
       flex-wrap: wrap;
       align-items: center;
-      margin-left: 1.25rem; /* keep same left alignment as content */
+      margin-left: 1.25rem; /* desktop alignment */
       margin-bottom: 1rem;
     }
 
@@ -117,6 +117,46 @@
       border-radius: 0.5rem;
       box-shadow: var(--card-shadow);
     }
+
+    /* ===== MOBILE RESPONSIVE TWEAKS ===== */
+    @media (max-width: 640px) {
+      .page-header {
+        margin-left: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .page-header h1 {
+        font-size: 1.5rem;
+      }
+
+      .filter-bar {
+        margin-left: 0;
+        justify-content: flex-start;
+      }
+
+      .project-card {
+        margin-left: 0;
+        padding: 1rem;
+      }
+
+      .projects-wrapper {
+        padding-left: 0;
+        padding-right: 0;
+      }
+
+      .no-results {
+        margin-left: 0;
+        margin-right: 0;
+      }
+
+      .empty-state-wrapper {
+        margin-left: 0;
+        margin-right: 0;
+        border-radius: 0.75rem;
+      }
+    }
   </style>
 </head>
 
@@ -124,10 +164,10 @@
   <%- include('./sideNav') %>
 
   <div class="ml-0 md:ml-64 transition-all duration-300">
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-7xl mx-auto px-4 py-8 projects-wrapper">
 
       <!-- Header -->
-      <div class="flex justify-between items-center ml-5 mb-4">
+      <div class="page-header flex justify-between items-center ml-5 mb-4">
         <div class="flex items-center space-x-2">
           <a href="/customer/dashboard" class="text-[var(--propload-secondary)] hover:text-gray-800">
             <i class="fas fa-arrow-left text-xl"></i>
@@ -135,7 +175,6 @@
           <h1 class="text-3xl font-bold text-gray-500">My Projects</h1>
         </div>
         <div class="flex gap-3">
-          
           <a href="/customer/add-project" class="btn-primary flex items-center gap-2">
             <i class="fas fa-plus"></i> Add Project
           </a>
@@ -143,7 +182,7 @@
       </div>
 
       <!-- Filter bar (All + six statuses) -->
-      <div class="filter-bar ml-5">
+      <div class="filter-bar ml-0 md:ml-5">
         <button class="filter-btn active" data-filter="all">All
           <span class="filter-count" id="count-all"></span>
         </button>
@@ -179,16 +218,27 @@
 
         <div id="projectsList" class="space-y-6">
           <% projects.forEach(project => { 
-               // determine boolean flags for the six statuses.
-               const isSubmitted = (project.status === 'submitted') || project.submitted || false;
-               const isDefected = (project.adminStatus === 'defected') || false;
-               const isCompleted = (project.status === 'completed') || false;
-               const isActive = (project.status === 'active') || false;
-               const isAwarded = (project.status === 'awarded') || project.awarded || false;
-               const isFailed = (project.status === 'failed') || (project.adminStatus === 'failed') || false;
+              const isSubmitted = (project.status === 'submitted') || project.submitted || false;
+
+// Mark as defected if:
+// - status is 'defected'  OR
+// - adminStatus is 'defected' OR
+// - adminStatus is 'rejected' (admin rejected -> defected for customer)
+const isDefected =
+  project.status === 'defected' ||
+  project.adminStatus === 'defected' ||
+  project.adminStatus === 'rejected';
+
+const isCompleted = (project.status === 'completed') || false;
+const isActive = (project.status === 'active') || false;
+const isAwarded = (project.status === 'awarded') || project.awarded || false;
+const isFailed =
+  project.status === 'failed' ||
+  project.adminStatus === 'failed';
+
           %>
 
-            <div class="project-card ml-5 p-8"
+            <div class="project-card ml-0 md:ml-5 p-4 md:p-8"
                  data-submitted="<%= isSubmitted ? 1 : 0 %>"
                  data-defected="<%= isDefected ? 1 : 0 %>"
                  data-completed="<%= isCompleted ? 1 : 0 %>"
@@ -198,11 +248,11 @@
 
               <!-- Title and Status -->
               <div class="flex justify-between items-start mb-4 flex-wrap gap-2">
-                <div>
-                  <h2 class="uppercase text-2xl font-semibold text-gray-900">
+                <div class="flex-1 min-w-[60%]">
+                  <h2 class="uppercase text-xl md:text-2xl font-semibold text-gray-900">
                     <%= project.title || 'Untitled Project' %>
                   </h2>
-                  <p class="text-sm text-gray-500">
+                  <p class="text-sm text-gray-500 mt-1">
                     <i class="fas fa-map-marker-alt mr-1 text-[var(--propload-secondary)]"></i>
                     <%= project.location && project.location.city
                         ? `${project.location.city}, ${project.location.state || ''}`
@@ -210,55 +260,57 @@
                   </p>
                 </div>
 
-                <div class="border border-blue-200 font-semibold rounded p-2 text-center inline-block">
-                  <h2 class="text-lg uppercase text-gray-600">
-                    PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id.toString().slice(-6) %>
-                  </h2>
-                </div>
+                <div class="flex flex-col items-end gap-2">
+                  <div class="border border-blue-200 font-semibold rounded p-2 text-center inline-block text-xs md:text-sm">
+                    <h2 class="uppercase text-gray-600">
+                      PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id.toString().slice(-6) %>
+                    </h2>
+                  </div>
 
-                <div class="flex items-center gap-2">
-                  <span class="status-badge
-                    <%= project.status === 'active' ? 'bg-blue-100 text-blue-700' : '' %>
-                    <%= project.status === 'completed' ? 'bg-green-100 text-green-700' : '' %>
-                    <%= project.status === 'pending' ? 'bg-yellow-100 text-yellow-700' : '' %>
-                    <%= project.adminStatus === 'defected' ? 'bg-red-100 text-red-700' : '' %>">
-                    <%= project.adminStatus === 'defected' ? 'DEFECTED' : (project.status ? project.status.toUpperCase() : 'DRAFT') %>
-                  </span>
-
-                  <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
-                    <span class="status-badge 
-                      <%= project.biddingRounds.currentRound === 1 ? 'bg-green-100 text-green-700' : '' %>
-                      <%= project.biddingRounds.currentRound === 1.5 ? 'bg-purple-100 text-purple-700' : '' %>
-                      <%= project.biddingRounds.currentRound === 2 ? 'bg-orange-100 text-orange-700' : '' %>
-                      <%= project.biddingRounds.currentRound === 2.5 ? 'bg-red-100 text-red-700' : '' %>">
-                      R<%= project.biddingRounds.currentRound %>
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <span class="status-badge
+                      <%= project.status === 'active' ? 'bg-blue-100 text-blue-700' : '' %>
+                      <%= project.status === 'completed' ? 'bg-green-100 text-green-700' : '' %>
+                      <%= project.status === 'pending' ? 'bg-yellow-100 text-yellow-700' : '' %>
+                      <%= project.adminStatus === 'defected' ? 'bg-red-100 text-red-700' : '' %>">
+                      <%= project.adminStatus === 'defected' ? 'DEFECTED' : (project.status ? project.status.toUpperCase() : 'DRAFT') %>
                     </span>
-                  <% } %>
 
-                  <% if (project.adminRemarks) { %>
-                    <i class="fas fa-info-circle info-icon" onclick="showRemarks('<%= project.adminRemarks %>')"></i>
-                    <a href="/customer/edit-project/<%= project._id %>"
-                      class="bg-yellow-500 text-white px-3 py-1 rounded text-xs hover:bg-yellow-700 transition duration-300">
-                      Edit & Resubmit
-                    </a>
-                  <% } %>
+                    <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
+                      <span class="status-badge 
+                        <%= project.biddingRounds.currentRound === 1 ? 'bg-green-100 text-green-700' : '' %>
+                        <%= project.biddingRounds.currentRound === 1.5 ? 'bg-purple-100 text-purple-700' : '' %>
+                        <%= project.biddingRounds.currentRound === 2 ? 'bg-orange-100 text-orange-700' : '' %>
+                        <%= project.biddingRounds.currentRound === 2.5 ? 'bg-red-100 text-red-700' : '' %>">
+                        R<%= project.biddingRounds.currentRound %>
+                      </span>
+                    <% } %>
+
+                    <% if (project.adminRemarks) { %>
+                      <i class="fas fa-info-circle info-icon" onclick="showRemarks('<%= project.adminRemarks %>')"></i>
+                      <a href="/customer/edit-project/<%= project._id %>"
+                        class="bg-yellow-500 text-white px-3 py-1 rounded text-xs hover:bg-yellow-700 transition duration-300">
+                        Edit & Resubmit
+                      </a>
+                    <% } %>
+                  </div>
                 </div>
               </div>
 
               <!-- Image -->
               <% if (project.featuredImage && project.featuredImage.url) { %>
                 <img src="<%= project.featuredImage.url %>" alt="Project image"
-                  class="w-full h-56 object-cover rounded-lg mb-4"
+                  class="w-full h-48 md:h-56 object-cover rounded-lg mb-4"
                   onerror="this.style.display='none'">
               <% } %>
 
               <!-- Description -->
-              <p class="text-gray-700 mb-4 leading-relaxed">
+              <p class="text-gray-700 mb-4 leading-relaxed text-sm md:text-base">
                 <%= project.description || 'No description provided.' %>
               </p>
 
               <!-- Meta Info -->
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm text-gray-600 mb-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm text-gray-600 mb-4">
                 <div><i class="fas fa-tag mr-2 text-[var(--propload-secondary)]"></i>
                   <%= project.category ? project.category.replace('-', ' ') : 'General' %>
                 </div>
@@ -276,7 +328,7 @@
               <!-- Round Info -->
               <% if (project.adminStatus === "pending") { %>
                 <div class="mb-4">
-                  <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                  <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium inline-flex items-center">
                     <i class="fas fa-sync-alt animate-spin mr-1"></i>
                     Verification Under Process
                   </span>
@@ -284,7 +336,7 @@
               <% } else { %>
                 <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
                   <div class="mb-4">
-                    <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
+                    <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium inline-flex items-center">
                       <i class="fas fa-flag mr-1"></i>
                       <% if (project.biddingRounds.currentRound === 1) { %>
                         Round 1 ending in (<%= moment(project.biddingRounds.round1.endDate).fromNow() %>)
@@ -305,18 +357,18 @@
               <!-- Buttons -->
               <div class="flex flex-wrap gap-3">
                 <a href="/customer/project/<%= project._id %>"
-                  class="btn-primary flex items-center gap-2">
+                  class="btn-primary flex items-center gap-2 text-sm md:text-base">
                   <i class="fas fa-eye"></i> View Details
                 </a>
 
                 <% if (project.biddingRounds?.currentRound === 1.5 && project.status !== 'failed' ) { %>
                   <a href="/customer/project/<%= project._id %>/round1-selection"
-                    class="btn-outline flex items-center gap-2 bg-purple-600 text-white border-purple-600 hover:bg-purple-700">
+                    class="btn-outline flex items-center gap-2 bg-purple-600 text-white border-purple-600 hover:bg-purple-700 text-sm md:text-base">
                     <i class="fas fa-star"></i> Select Top 3
                   </a>
                 <% } else if (project.biddingRounds?.currentRound === 2.5) { %>
                   <a href="/customer/project/<%= project._id %>/round2-selection"
-                    class="btn-outline flex items-center gap-2 bg-red-600 text-white border-red-600 hover:bg-red-700">
+                    class="btn-outline flex items-center gap-2 bg-red-600 text-white border-red-600 hover:bg-red-700 text-sm md:text-base">
                     <i class="fas fa-trophy"></i> Select Winner
                   </a>
                 <% } %>
@@ -339,7 +391,7 @@
 
               <!-- Contract Info -->
               <% if (project.contract) { %>
-                <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm md:text-base">
                   <i class="fas fa-file-contract text-blue-700 mr-2"></i>
                   Contract Status:
                   <span class="font-medium text-blue-800">
@@ -353,14 +405,14 @@
         </div>
 
         <!-- No results placeholder -->
-        <div id="noResults" class="no-results hidden ml-5" role="status">
+        <div id="noResults" class="no-results hidden ml-0 md:ml-5" role="status">
           <i class="fas fa-search text-gray-300 text-4xl mb-4"></i>
           <h3 class="text-lg font-medium text-gray-900 mb-2">No projects match this filter</h3>
           <p class="text-gray-500">Try selecting a different status or choose "All".</p>
         </div>
 
       <% } else { %>
-        <div class="ml-3 text-center py-16 bg-white rounded-lg shadow">
+        <div class="ml-0 md:ml-3 text-center py-16 bg-white rounded-lg shadow empty-state-wrapper">
           <i class="fas fa-inbox text-gray-300 text-6xl mb-4"></i>
           <h3 class="text-lg font-medium text-gray-900 mb-2">No projects yet</h3>
           <p class="text-gray-500 mb-6">Get started by creating your first project</p>
@@ -402,7 +454,6 @@
       const projectCards = projectsList ? Array.from(projectsList.children) : [];
       const noResults = document.getElementById('noResults');
 
-      // helper to compute counts for each status
       function computeCounts() {
         const counts = {
           all: projectCards.length,
@@ -424,7 +475,6 @@
           if (parseInt(ds.failed) === 1) counts.failed++;
         });
 
-        // update UI counts
         document.getElementById('count-all').textContent = `(${counts.all})`;
         document.getElementById('count-submitted').textContent = `(${counts.submitted})`;
         document.getElementById('count-defected').textContent = `(${counts.defected})`;
@@ -444,7 +494,6 @@
           if (filterKey === 'all') {
             show = true;
           } else {
-            // show only if corresponding data- attribute is 1
             show = parseInt(ds[filterKey]) === 1;
           }
 
@@ -456,7 +505,6 @@
           }
         });
 
-        // show/hide no results message
         if (visibleCount === 0) {
           noResults.classList.remove('hidden');
         } else {
@@ -464,30 +512,23 @@
         }
       }
 
-      // initialize counts
       computeCounts();
 
-      // attach handlers
       filterButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', () => {
           const key = btn.dataset.filter;
-          // toggle active class
           filterButtons.forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          // apply filter
           applyFilter(key);
         });
       });
 
-      // autorefresh logic for active projects - keep previous behavior but only when viewing all or active
       setInterval(() => {
         const activeBtn = document.querySelector('.filter-btn.active')?.dataset?.filter;
-        // only auto-refresh when All or Active is selected
         if (!activeBtn || activeBtn === 'all' || activeBtn === 'active') {
           const activeProjects = document.querySelectorAll('[data-active="1"]');
           if (activeProjects.length > 0) {
             console.log('Auto-refreshing for active projects...');
-            // only reload if there are active projects visible
             const anyVisibleActive = Array.from(activeProjects).some(p => p.style.display !== 'none');
             if (anyVisibleActive) location.reload();
           }
