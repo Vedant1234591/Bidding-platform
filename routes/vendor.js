@@ -36,7 +36,7 @@ router.get(
   "/warehouse/edit/:id",
   ensureVendor,
   vendorController.editWarehouse
-);
+);  
 
 // ✅ Update warehouse
 router.post(
