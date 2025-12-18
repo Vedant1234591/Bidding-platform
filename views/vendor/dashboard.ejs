@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vendor Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Icons -->
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    rel="stylesheet"
+  />
+</head>
+
+<body class="bg-light">
+
+<!-- TOP NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
+
+    <div class="d-flex">
+      <span class="text-white me-3">
+        Welcome, <%= profile?.name || "Vendor" %>
+      </span>
+      <a href="/auth/logout" class="btn btn-sm btn-outline-light">
+        Logout
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+
+    <!-- SIDEBAR -->
+    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
+      <ul class="nav flex-column py-3">
+
+        <li class="nav-item">
+          <a class="nav-link active fw-bold" href="/vendor/dashboard">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/products">
+            <i class="fas fa-box me-2"></i> Products
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/orders">
+            <i class="fas fa-shopping-cart me-2"></i> Orders
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/warehouse">
+            <i class="fas fa-warehouse me-2"></i> Warehouse
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/categories">
+            <i class="fas fa-warehouse me-2"></i> Categorys
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/logistics">
+            <i class="fas fa-truck me-2"></i> Logistics
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/accounts">
+            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
+          </a>
+        </li>
+
+      </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="col-md-10 p-4">
+
+      <!-- STATUS ALERT -->
+      <% if (profile && profile.isVerified === false) { %>
+        <div class="alert alert-warning">
+          <i class="fas fa-clock me-2"></i>
+          Your vendor account is pending admin verification.
+        </div>
+      <% } %>
+
+      <h3 class="mb-4">Dashboard Overview</h3>
+
+      <!-- STATS -->
+      <div class="row g-4">
+
+        <div class="col-md-3">
+          <div class="card shadow-sm">
+            <div class="card-body text-center">
+              <i class="fas fa-box fa-2x text-primary mb-2"></i>
+              <h6>Total Products</h6>
+              <h4><%= stats?.products || 0 %></h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card shadow-sm">
+            <div class="card-body text-center">
+              <i class="fas fa-shopping-cart fa-2x text-success mb-2"></i>
+              <h6>Total Orders</h6>
+              <h4><%= stats?.orders || 0 %></h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card shadow-sm">
+            <div class="card-body text-center">
+              <i class="fas fa-warehouse fa-2x text-warning mb-2"></i>
+              <h6>Warehouses</h6>
+              <h4><%= stats?.warehouses || 0 %></h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card shadow-sm">
+            <div class="card-body text-center">
+              <i class="fas fa-rupee-sign fa-2x text-danger mb-2"></i>
+              <h6>Total Revenue</h6>
+              <h4>₹ <%= stats?.revenue || 0 %></h4>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <div class="mt-5">
+        <h5>Quick Actions</h5>
+        <div class="d-flex gap-3 mt-3">
+          <a href="/vendor/products/add" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> Add Product
+          </a>
+
+          <a href="/vendor/warehouse/add" class="btn btn-secondary">
+            <i class="fas fa-plus me-1"></i> Add Warehouse
+          </a>
+
+          <a href="/vendor/orders" class="btn btn-success">
+            View Orders
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
