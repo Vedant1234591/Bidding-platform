@@ -6,7 +6,7 @@ const qs = require("qs");
 const EmailService = require("../services/emailServices");
 // import { sendEmail } from "../services/emailService.js";
 const {sendEmail} = require("../services/emailService.js")
-
+const Vendor = require("../models/Vendor");
 exports.getLogin = (req, res) => {
   // const seller = req.session.userRole;
   // console.log(Seller);
@@ -275,7 +275,11 @@ exports.postLogin = async (req, res) => {
       res.redirect("/seller/dashboard");
     } else if (user.role === "admin") {
       res.redirect("/admin/dashboard");
-    } else {
+    }else if (user.role === "vendor") {
+     
+      res.redirect("/vendor/dashboard");
+    }
+     else {
       res.redirect("/dashboard");
     }
   } catch (error) {
@@ -1455,6 +1459,146 @@ exports.getRefund = (req,res)=>{
   res.render("auth/refund")
 
 }
+
+
+
+exports.getRegisterVendor = (req,res)=>{
+  res.render("vendor/signup", {
+    messages: req.flash(),
+  })
+
+}
+
+
+exports.saveRegisterVendor = async (req, res) => {
+  console.log("=== Vendor Signup Attempt ===");
+  try {
+    const {
+      username,
+      email,
+      password,
+      confirmPassword,
+      phoneNumber,
+
+      companyName,
+      companyEmail,
+      companyAddress,
+      companyCity,
+      companyState,
+
+      gstin,
+      panNumber,
+      tanNumber,
+
+      bankName,
+      bankAccountName,
+      bankAccountNumber,
+      bankIFSC,
+    } = req.body;
+
+    /* ======================
+       BASIC VALIDATION
+    ====================== */
+    if (password !== confirmPassword) {
+      req.flash("error", "Passwords do not match");
+      return res.redirect("/registerVender");
+    }
+
+    /* ======================
+       DUPLICATE CHECK (USER)
+    ====================== */
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      req.flash("error", "User already exists with this email");
+      return res.redirect("/registerVender");
+    }
+
+    /* ======================
+       DUPLICATE CHECK (VENDOR)
+    ====================== */
+    // const existingVendor = await Vendor.findOne({
+    //   $or: [{ companyEmail }, { panNumber }],
+    // });
+
+    // if (existingVendor) {
+    //   req.flash(
+    //     "error",
+    //     "Vendor already exists with same company email or PAN"
+    //   );
+    //   return res.redirect("/registerVendor");
+    // }
+
+    /* ======================
+       CREATE USER
+    ====================== */
+    const user = await User.create({
+      name: username,
+      email,
+      password, // hashed automatically by User schema
+      role: "vendor",
+      phone: phoneNumber,
+      isVerified: false,
+      emailVerified: false,
+    });
+
+     req.session.userId = user._id;
+    req.session.userRole = user.role;
+    req.session.user = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+
+    /* ======================
+       CREATE VENDOR
+    ====================== */
+    await Vendor.create({
+      user: user._id, // 🔗 link to User
+      username,
+      email,
+      phoneNumber,
+
+      companyName,
+      companyEmail,
+      companyAddress,
+      companyCity,
+      companyState,
+
+      gstin,
+      panNumber,
+      tanNumber,
+
+      bankName,
+      bankAccountName,
+      bankAccountNumber,
+      bankIFSC,
+
+      moaDocument: req.file
+        ? `/uploads/moa/${req.file.filename}`
+        : null,
+
+      status: "pending",
+      adminVerified: false,
+    });
+
+    req.flash(
+      "success",
+      "Signup successful. Your account is pending admin verification."
+    );
+    return res.redirect("/vendor/dashboard");;
+  } catch (error) {
+    console.error("Vendor Signup Error:", error);
+
+    if (error.code === 11000) {
+      req.flash("error", "Duplicate value found. Please use unique details.");
+      return res.redirect("auth/registerVendor");
+    }
+
+    req.flash("error", "Something went wrong. Please try again.");
+    return res.redirect("auth/registerVendor");
+  }
+};
 
 
 

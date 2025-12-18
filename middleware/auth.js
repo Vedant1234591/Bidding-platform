@@ -98,6 +98,19 @@ const ensureAdmin = (req, res, next) => {
 
 
 
+const ensureVendor = (req, res, next) => {
+  if (!req.session.userId) {
+    req.flash("error", "Please login first");
+    return res.redirect("/auth/login");
+  }
+
+  if (req.session.userRole !== "vendor") {
+    req.flash("error", "Unauthorized access");
+    return res.redirect("/");
+  }
+
+  next();
+};
 
 
 
@@ -107,7 +120,7 @@ module.exports = {
     ensureSeller,
     ensureCustomer,
     ensureAdmin,
-
+ensureVendor,
     protect,
     requireRole,
     isAuthenticated,

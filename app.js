@@ -442,6 +442,7 @@ app.use("/auth", require("./routes/auth"));
 app.use("/customer", require("./routes/customer"));
 app.use("/seller", require("./routes/seller"));
 app.use("/admin", require("./routes/admin"));
+app.use("/vendor", require("./routes/vendor"));
 
 // API Routes for real-time updates
 app.get("/api/latest-bids", async (req, res) => {

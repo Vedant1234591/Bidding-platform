@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Products</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+</head>
+
+<body class="bg-light">
+
+<!-- TOP NAVBAR -->
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
+
+    <div class="d-flex align-items-center">
+      <span class="text-white me-3"><%= user?.name || "Vendor" %></span>
+      <a href="/auth/logout" class="btn btn-sm btn-outline-light">Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+
+    <!-- SIDEBAR -->
+        <div class="col-md-2 bg-white border-end min-vh-100 p-0">
+      <ul class="nav flex-column py-3">
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/dashboard">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link  active fw-bold" href="/vendor/products">
+            <i class="fas fa-box me-2"></i> Products
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/orders">
+            <i class="fas fa-shopping-cart me-2"></i> Orders
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/warehouse">
+            <i class="fas fa-warehouse me-2"></i> Warehouse
+          </a>
+        </li>
+               <li class="nav-item">
+          <a class="nav-link" href="/vendor/categories">
+            <i class="fas fa-warehouse me-2"></i> Categorys
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/logistics">
+            <i class="fas fa-truck me-2"></i> Logistics
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/accounts">
+            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
+          </a>
+        </li>
+
+      </ul>
+    </div>
+    <!-- MAIN CONTENT -->
+    <div class="col-md-10 p-4">
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>My Products</h3>
+        <a href="/vendor/products/add" class="btn btn-primary">
+          <i class="fas fa-plus me-1"></i> Add Product
+        </a>
+      </div>
+
+      <!-- FLASH -->
+      <% if (success?.length) { %>
+        <div class="alert alert-success"><%= success[0] %></div>
+      <% } %>
+
+      <% if (error?.length) { %>
+        <div class="alert alert-danger"><%= error[0] %></div>
+      <% } %>
+
+      <div class="card shadow-sm">
+        <div class="card-body p-0">
+
+          <% if (!products || products.length === 0) { %>
+            <div class="p-4 text-center text-muted">
+              <i class="fas fa-box-open fa-2x mb-2"></i>
+              <p>No products found. Start by adding a product.</p>
+            </div>
+          <% } else { %>
+
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Image</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Warehouse</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <% products.forEach((product, index) => { %>
+                  <tr>
+                    <td><%= index + 1 %></td>
+
+                    <td>
+                      <% if (product.image) { %>
+                        <img src="<%= product.image %>" width="50" class="rounded"/>
+                      <% } else { %>
+                        <span class="text-muted">N/A</span>
+                      <% } %>
+                    </td>
+
+                    <td><strong><%= product.title %></strong></td>
+
+                    <td>
+                      <%= product.category?.name || "—" %>
+                    </td>
+
+                    <td>
+                      <%= product.warehouse?.name || "—" %>
+                    </td>
+
+                    <td>₹ <%= product.price %></td>
+
+                    <td>
+                      <% if (product.status === "Enabled") { %>
+                        <span class="badge bg-success">Enabled</span>
+                      <% } else { %>
+                        <span class="badge bg-secondary">Disabled</span>
+                      <% } %>
+                    </td>
+
+                    <td class="text-end">
+                      <a href="/vendor/products/edit/<%= product._id %>"
+                         class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-edit"></i>
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% } %>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
