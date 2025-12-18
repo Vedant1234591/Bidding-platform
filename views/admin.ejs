@@ -1,0 +1,400 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+
+  <div class="bg-white w-full max-w-3xl p-6 rounded-xl shadow-lg">
+    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+      Admin – Add Company Information
+    </h2>
+
+    <textarea
+      id="info"
+      rows="10"
+      class="w-full p-4 border rounded-lg focus:ring focus:outline-none"
+      placeholder="Paste company information here..."
+    ></textarea>
+
+    <button
+      onclick="sendInfo()"
+      class="mt-4 w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700"
+    >
+      Save Information
+    </button>
+
+    <p id="status" class="mt-3 text-green-600"></p>
+  </div>
+
+  <script>
+    function sendInfo() {
+      fetch("/admin/add-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: info.value })
+      })
+      .then(res => res.json())
+      .then(data => {
+        status.innerText = data.message;
+        info.value = "";
+      });
+    }
+  </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Beautiful gradient background */
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #ff5858 100%);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      min-height: 100vh;
+      width: 100%;
+      position: relative;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    /* Glass morphism effect */
+    .glass-container {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 
+        0 4px 6px rgba(0, 0, 0, 0.1),
+        0 1px 3px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* Mobile-first responsive container */
+    @media (min-width: 640px) {
+      .glass-container {
+        max-width: 600px;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        box-shadow: 
+          0 10px 25px rgba(0, 0, 0, 0.1),
+          0 4px 6px rgba(0, 0, 0, 0.05);
+      }
+    }
+
+    @media (min-width: 768px) {
+      .glass-container {
+        max-width: 672px; /* 3xl */
+      }
+    }
+
+    /* Animated button - mobile optimized */
+    .btn-animate {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+      position: relative;
+      overflow: hidden;
+      border: none;
+      font-weight: 500;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .btn-animate {
+        padding: 12px 24px;
+        font-size: 16px;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      }
+    }
+
+    .btn-animate:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-animate:active {
+      transform: translateY(0);
+    }
+
+    /* Back button styling - mobile optimized */
+    .back-btn {
+      background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 4px rgba(107, 114, 128, 0.3);
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      width: fit-content;
+    }
+
+    @media (min-width: 640px) {
+      .back-btn {
+        padding: 10px 16px;
+        font-size: 14px;
+        box-shadow: 0 4px 15px rgba(107, 114, 128, 0.4);
+        gap: 6px;
+      }
+    }
+
+    .back-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(107, 114, 128, 0.5);
+    }
+
+    /* Textarea - mobile optimized */
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+
+    @media (min-width: 640px) {
+      textarea {
+        min-height: 200px;
+        padding: 16px;
+        font-size: 16px;
+        border-radius: 10px;
+      }
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    /* Header - mobile optimized */
+    .header-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .header-container {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px;
+        gap: 0;
+      }
+    }
+
+    /* Main title - mobile optimized */
+    .main-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: #1f2937;
+      text-align: center;
+      margin: 0;
+    }
+
+    @media (min-width: 640px) {
+      .main-title {
+        font-size: 24px;
+      }
+    }
+
+    /* Subtitle - mobile optimized */
+    .subtitle {
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .subtitle {
+        font-size: 18px;
+        margin-bottom: 16px;
+      }
+    }
+
+    /* Content padding - mobile optimized */
+    .content-padding {
+      padding: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .content-padding {
+        padding: 24px;
+      }
+    }
+
+    /* Status message - mobile optimized */
+    #status {
+      font-size: 13px;
+      padding: 8px;
+      border-radius: 4px;
+      background: rgba(34, 197, 94, 0.1);
+      margin-top: 12px;
+    }
+
+    @media (min-width: 640px) {
+      #status {
+        font-size: 14px;
+        padding: 12px;
+        margin-top: 16px;
+      }
+    }
+
+    /* Icon sizes - mobile optimized */
+    .icon-sm {
+      width: 16px;
+      height: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .icon-sm {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    /* Mobile-specific fixes */
+    @media (max-width: 639px) {
+      body {
+        padding: 12px;
+      }
+      
+      .glass-container {
+        border-radius: 8px;
+      }
+      
+      /* Prevent horizontal overflow */
+      * {
+        max-width: 100%;
+      }
+      
+      /* Better touch targets */
+      button, a, textarea {
+        touch-action: manipulation;
+      }
+    }
+
+    /* Prevent textarea from being too small on mobile */
+    @media (max-width: 374px) {
+      textarea {
+        min-height: 120px;
+        font-size: 13px;
+      }
+      
+      .main-title {
+        font-size: 18px;
+      }
+      
+      .back-btn span {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="glass-container rounded-lg">
+    <!-- Header with Back Button -->
+    <div class="header-container">
+      <a href="/admin/dashboard" class="back-btn">
+        <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        <span>Back to Dashboard</span>
+      </a>
+      
+      <h1 class="main-title">
+        Admin Panel
+      </h1>
+      
+      <!-- Empty placeholder for alignment -->
+      <div class="hidden sm:block w-24"></div>
+    </div>
+
+    <!-- Content -->
+    <div class="content-padding">
+      <h3 class="subtitle">
+        Add Company Information
+      </h3>
+      
+      <textarea
+        id="info"
+        placeholder="Paste company information here..."
+      ></textarea>
+
+      <div class="mt-4 sm:mt-6">
+        <button
+          onclick="sendInfo()"
+          class="btn-animate text-white"
+        >
+          Save Information
+        </button>
+      </div>
+
+      <p id="status" class="text-green-600 text-center"></p>
+    </div>
+  </div>
+
+  <script>
+    function sendInfo() {
+      const info = document.getElementById('info');
+      const status = document.getElementById('status');
+      
+      fetch("/admin/add-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: info.value })
+      })
+      .then(res => res.json())
+      .then(data => {
+        status.innerText = data.message;
+        info.value = "";
+        // Clear status message after 3 seconds
+        setTimeout(() => {
+          status.innerText = '';
+        }, 3000);
+      })
+      .catch(error => {
+        status.innerText = "Error saving information";
+        status.style.color = "#ef4444";
+      });
+    }
+  </script>
+</body>
+</html>

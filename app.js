@@ -13,6 +13,34 @@ const connectDB = require("./config/database");
 const Notice = require('./models/Notice');
 
 
+
+
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+
+const multer = require("multer");
+
+const mongoose = require("mongoose");
+
+
+const AdminKnowledge = require("./models/AdminKnowledge");
+
+const fs = require("fs");
+const axios = require("axios");
+const FormData = require("form-data");
+const pdf = require("pdf-poppler");
+
+const cloudinary = require("./config/cloudinary");
+
+
+
+
+
+
+
+
 const blogController = require('./controllers/blogController');const flash = require("express-flash");
 const app = express();
 
@@ -21,7 +49,6 @@ const { upload } = require("./middleware/upload");
 // Connect to database
 
 
-const mongoose = require('mongoose')
 
 const statusAutomation = require("./services/statusAutomation");
 
@@ -53,10 +80,11 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json({ limit: "10mb" }));
 // app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-app.use(express.urlencoded({ extended: true }));
-// Handle contact form submission
-// Handle contact form submission
 
+// app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Session configuration
 app.use(
@@ -1596,6 +1624,90 @@ app.get('/export1/pdf', async (req, res) => {
     }
 });
 
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({
+  model: "gemini-2.5-flash"
+});
+
+// ==============================
+// PAGE ROUTES
+// ==============================
+app.get("/admin", (req, res) => {
+  res.render("admin");
+});
+
+app.get("/chatbot", (req, res) => {
+  res.render("chatbot");
+});
+
+// ==============================
+// ADMIN API – SAVE TO MONGODB
+// ==============================
+app.post("/admin/add-info", async (req, res) => {
+  try {
+    const { text } = req.body;
+
+    if (!text || text.trim() === "") {
+      return res.status(400).json({ message: "Text is required" });
+    }
+
+    await AdminKnowledge.create({ content: text });
+
+    res.json({ message: "Information saved permanently" });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Error saving information" });
+  }
+});
+
+// ==============================
+// USER CHAT API – READ FROM DB
+// ==============================
+app.post("/chat", async (req, res) => {
+  try {
+    const userMessage = req.body.message;
+
+    // Fetch all admin knowledge
+    const records = await AdminKnowledge.find({}, "content");
+    if (!records.length) {
+      return res.json({
+        reply: "Admin has not provided any information yet."
+      });
+    }
+
+    const ADMIN_KNOWLEDGE = records.map(r => r.content).join("\n");
+
+    const prompt = `
+You are a professional company support chatbot.
+
+RULES:
+- Answer ONLY using the ADMIN INFORMATION.
+- Give clear, descriptive, and helpful answers.
+- Use bullet points or short paragraphs if helpful.
+- Do NOT use outside knowledge.
+- If the answer is not present, say exactly:
+  "Sorry, this information is not available."
+
+ADMIN INFORMATION:
+${ADMIN_KNOWLEDGE}
+
+USER QUESTION:
+${userMessage}
+`;
+
+    const result = await model.generateContent(prompt);
+    const reply = result.response.text();
+
+    res.json({ reply });
+
+  } catch (err) {
+    console.error("Gemini error:", err);
+    res.status(500).json({
+      reply: "⚠️ Please wait a moment and try again."
+    });
+  }
+});
 
 
 // 404 handler
