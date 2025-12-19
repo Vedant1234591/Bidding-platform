@@ -37,6 +37,29 @@
       transform: translateY(-2px);
       box-shadow: 0 10px 25px rgba(47,76,86,0.08);
     }
+
+    /* Add these styles for notice section */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .line-clamp-1 {
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .min-w-0 {
+      min-width: 0;
+    }
+
+    .group:hover .group-hover\:opacity-100 {
+      opacity: 1;
+    }
   </style>
 </head>
 
@@ -45,62 +68,62 @@
   <!-- NEW ADMIN SIDEBAR -->
   <%- include('./sideNav') %>
 
-  <main class="content-area min-h-screen px-6 py-8">
+  <main class="content-area min-h-screen px-4 sm:px-6 py-8">
     <div class="max-w-7xl mx-auto">
 
       <!-- Page Header -->
-      <div class="mb-8 text-zinc-300">
-        <h1 class="text-3xl  font-bold text-gray-500">Admin Dashboard</h1>
-        <p class="text-slate-500 mt-1">System statistics & administrative overview</p>
+      <div class="mb-6 sm:mb-8 text-zinc-300">
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-500">Admin Dashboard</h1>
+        <p class="text-slate-500 mt-1 text-sm sm:text-base">System statistics & administrative overview</p>
       </div>
 
       <!-- Flash Messages -->
       <%- include('../partials/flash-messages1') %>
 
       <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8 sm:mb-10">
 
         <!-- Users -->
-        <div class="card p-6 flex items-center">
-          <div class="p-3 bg-blue-100 text-blue-600 rounded-full">
-            <i class="fas fa-users text-xl"></i>
+        <div class="card p-4 sm:p-6 flex items-center">
+          <div class="p-2 sm:p-3 bg-blue-100 text-blue-600 rounded-full">
+            <i class="fas fa-users text-lg sm:text-xl"></i>
           </div>
-          <div class="ml-4">
-            <p class="text-sm text-slate-500">Total Users</p>
-            <p class="text-2xl font-bold"><%= stats.totalUsers %></p>
+          <div class="ml-3 sm:ml-4">
+            <p class="text-xs sm:text-sm text-slate-500">Total Users</p>
+            <p class="text-xl sm:text-2xl font-bold"><%= stats.totalUsers %></p>
           </div>
         </div>
 
         <!-- Projects -->
-        <div class="card p-6 flex items-center">
-          <div class="p-3 bg-green-100 text-green-600 rounded-full">
-            <i class="fas fa-project-diagram text-xl"></i>
+        <div class="card p-4 sm:p-6 flex items-center">
+          <div class="p-2 sm:p-3 bg-green-100 text-green-600 rounded-full">
+            <i class="fas fa-project-diagram text-lg sm:text-xl"></i>
           </div>
-          <div class="ml-4">
-            <p class="text-sm text-slate-500">Total Projects</p>
-            <p class="text-2xl font-bold"><%= stats.totalProjects %></p>
+          <div class="ml-3 sm:ml-4">
+            <p class="text-xs sm:text-sm text-slate-500">Total Projects</p>
+            <p class="text-xl sm:text-2xl font-bold"><%= stats.totalProjects %></p>
           </div>
         </div>
 
         <!-- Bids -->
-        <div class="card p-6 flex items-center">
-          <div class="p-3 bg-purple-100 text-purple-600 rounded-full">
-            <i class="fas fa-gavel text-xl"></i>
+        <div class="card p-4 sm:p-6 flex items-center">
+          <div class="p-2 sm:p-3 bg-purple-100 text-purple-600 rounded-full">
+            <i class="fas fa-gavel text-lg sm:text-xl"></i>
           </div>
-          <div class="ml-4">
-            <p class="text-sm text-slate-500">Total Bids</p>
-            <p class="text-2xl font-bold"><%= stats.totalBids %></p>
+          <div class="ml-3 sm:ml-4">
+            <p class="text-xs sm:text-sm text-slate-500">Total Bids</p>
+            <p class="text-xl sm:text-2xl font-bold"><%= stats.totalBids %></p>
           </div>
         </div>
 
         <!-- Pending Contracts -->
-        <div class="card p-6 flex items-center">
-          <div class="p-3 bg-yellow-100 text-yellow-600 rounded-full">
-            <i class="fas fa-file-contract text-xl"></i>
+        <div class="card p-4 sm:p-6 flex items-center">
+          <div class="p-2 sm:p-3 bg-yellow-100 text-yellow-600 rounded-full">
+            <i class="fas fa-file-contract text-lg sm:text-xl"></i>
           </div>
-          <div class="ml-4">
-            <p class="text-sm text-slate-500">Pending Contracts</p>
-            <p class="text-2xl font-bold"><%= stats.pendingContracts %></p>
+          <div class="ml-3 sm:ml-4">
+            <p class="text-xs sm:text-sm text-slate-500">Pending Contracts</p>
+            <p class="text-xl sm:text-2xl font-bold"><%= stats.pendingContracts %></p>
           </div>
         </div>
 
@@ -108,99 +131,124 @@
 
 
       <!-- Pending Project Verification -->
-      <div class="card mb-10">
-        <div class="px-6 py-4 border-b border-gray-100">
-          <h2 class="text-lg font-semibold text-slate-800">Projects Pending Verification</h2>
-          <p class="text-sm text-slate-500">Projects requiring admin review</p>
+      <div class="card mb-8 sm:mb-10">
+        <div class="px-4 sm:px-6 py-4 border-b border-gray-100">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-800">Projects Pending Verification</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Projects requiring admin review</p>
         </div>
 
-        <div class="p-6">
+        <div class="p-4 sm:p-6">
           <% const pendingProjects = recentProjects.filter(p => p.adminStatus === 'pending'); %>
 
           <% if (pendingProjects.length > 0) { %>
-            <div class="space-y-4">
+            <div class="space-y-3 sm:space-y-4">
               <% pendingProjects.forEach(project => { %>
-                <div class="p-4 border border-yellow-200 bg-yellow-50 rounded-lg flex justify-between">
-                  <div>
-                    <h3 class="font-semibold text-slate-800"><%= project.title %></h3>
-                    <p class="text-sm text-slate-600">
+                <div class="p-3 sm:p-4 border border-yellow-200 bg-yellow-50 rounded-lg flex flex-col sm:flex-row sm:justify-between gap-3 sm:gap-0">
+                  <div class="flex-1">
+                    <h3 class="font-semibold text-slate-800 text-sm sm:text-base"><%= project.title %></h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1">
                       by <%= project.customer.name %> • Created <%= moment(project.createdAt).format('MMM D, YYYY') %>
                     </p>
                   </div>
 
                   <a href="/admin/project-verification/<%= project._id %>"
-                     class="px-4 py-2 bg-[var(--propload-secondary)] text-white rounded-lg text-sm">
+                     class="px-3 sm:px-4 py-2 bg-[var(--propload-secondary)] text-white rounded-lg text-xs sm:text-sm self-start sm:self-center">
                     Review
                   </a>
                 </div>
               <% }); %>
             </div>
           <% } else { %>
-            <div class="text-center py-8">
-              <i class="fas fa-check-circle text-green-400 text-4xl mb-3"></i>
-              <p class="text-slate-500">No pending project verifications</p>
+            <div class="text-center py-6 sm:py-8">
+              <i class="fas fa-check-circle text-green-400 text-3xl sm:text-4xl mb-3"></i>
+              <p class="text-slate-500 text-sm sm:text-base">No pending project verifications</p>
             </div>
           <% } %>
         </div>
       </div>
 
 
-      <div class="grid lg:grid-cols-2 gap-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
 
-      <!-- Latest Notices for Admin -->
+      <!-- Latest Notices for Admin - FIXED SECTION -->
 <div class="card">
-  <div class="px-6 py-4 border-b border-gray-100">
-    <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
-      <i class="fas fa-bell text-[var(--propload-secondary)]"></i>
+  <div class="px-4 sm:px-6 py-4 border-b border-gray-100">
+    <h2 class="text-base sm:text-lg font-semibold text-slate-800 flex items-center gap-2">
+      <i class="fas fa-bell text-[var(--propload-secondary)] text-sm sm:text-base"></i>
       Latest Notices
     </h2>
-    <p class="text-sm text-slate-500">Notices targeted to admins</p>
+    <p class="text-xs sm:text-sm text-slate-500">Notices targeted to admins</p>
   </div>
 
-  <div class="p-6">
-    <% if (notices && notices.length > 0) { %>
-      <div class="space-y-4">
+  <div class="p-3 sm:p-4 md:p-6">
+    <% if (notices && Array.isArray(notices) && notices.length > 0) { %>
+      <div class="space-y-2 sm:space-y-3 md:space-y-4">
         <% notices.slice(0, 5).forEach(notice => { %>
-          <div class="p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer"
+          <div class="p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer group"
                onclick="window.location.href='/admin/notices'">
-            <div class="flex justify-between items-start gap-3">
-              <div class="flex-1">
-                <p class="font-semibold text-slate-800 truncate">
-                  <%= notice.title %>
+            <div class="flex flex-col xs:flex-row xs:justify-between xs:items-start gap-2 sm:gap-3">
+              <div class="flex-1 min-w-0">
+                <!-- Title with ellipsis for overflow -->
+                <p class="font-semibold text-slate-800 truncate text-sm sm:text-base">
+                  <%= notice.title || 'Untitled Notice' %>
                 </p>
-                <p class="text-xs text-slate-500 mt-1 line-clamp-2">
-                  <%= notice.content %>
-                </p>
+                
+                <!-- Content with better line clamping -->
+                <div class="mt-1">
+                  <p class="text-xs sm:text-sm text-slate-500 line-clamp-2">
+                    <%= notice.content || 'No content available' %>
+                  </p>
+                </div>
               </div>
 
-              <div class="text-right">
-                <span class="text-xs text-slate-400 block mb-1">
-                  <%= moment(notice.createdAt).format('MMM D, YYYY') %>
+              <div class="flex flex-row xs:flex-col sm:flex-row sm:items-center sm:justify-end gap-2 xs:gap-1 sm:gap-2 xs:text-right">
+                <!-- Date -->
+                <span class="text-xs text-slate-400 whitespace-nowrap">
+                  <% if (notice.createdAt) { %>
+                    <%= moment(notice.createdAt).format('MMM D') %>
+                  <% } else { %>
+                    Recently
+                  <% } %>
                 </span>
-                <span class="inline-block text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full
+                
+                <!-- Type badge -->
+                <span class="inline-block text-[10px] xs:text-[9px] sm:text-xs uppercase tracking-wide px-2 py-1 rounded-full whitespace-nowrap
                              <% if (notice.type === 'urgent') { %> bg-red-100 text-red-700
                              <% } else if (notice.type === 'warning') { %> bg-yellow-100 text-yellow-700
                              <% } else if (notice.type === 'maintenance') { %> bg-blue-100 text-blue-700
                              <% } else if (notice.type === 'update') { %> bg-purple-100 text-purple-700
                              <% } else { %> bg-gray-100 text-gray-700 <% } %>">
-                  <%= notice.type %>
+                  <%= notice.type || 'general' %>
                 </span>
               </div>
+            </div>
+            
+            <!-- Hover indicator - hidden on mobile, shown on hover for desktop -->
+            <div class="hidden sm:flex mt-2 sm:mt-3 items-center text-xs text-[var(--propload-secondary)] opacity-0 group-hover:opacity-100 transition-opacity">
+              <span>Click to view details</span>
+              <i class="fas fa-chevron-right ml-1 text-xs"></i>
             </div>
           </div>
         <% }) %>
       </div>
 
-      <div class="mt-4 text-right">
-        <a href="/admin/notices" class="text-sm text-[var(--propload-secondary)] font-medium">
+      <!-- View all link -->
+      <div class="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-gray-100">
+        <a href="/admin/notices" 
+           class="inline-flex items-center text-xs sm:text-sm text-[var(--propload-secondary)] font-medium hover:text-[#1e4a5a] transition">
           View all notices
-          <i class="fas fa-arrow-right text-xs ml-1"></i>
+          <i class="fas fa-arrow-right text-xs ml-1 sm:ml-2"></i>
         </a>
       </div>
+      
     <% } else { %>
-      <div class="text-center py-6">
-        <i class="fas fa-check-circle text-green-400 text-3xl mb-2"></i>
-        <p class="text-slate-500 text-sm">No notices for you right now</p>
+      <!-- Empty state -->
+      <div class="text-center py-6 sm:py-8 md:py-10">
+        <div class="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 bg-green-50 rounded-full mb-3 sm:mb-4">
+          <i class="fas fa-check-circle text-green-400 text-xl sm:text-2xl"></i>
+        </div>
+        <p class="text-slate-500 text-sm sm:text-base">No notices for you right now</p>
+        <p class="text-slate-400 text-xs mt-1">Check back later for updates</p>
       </div>
     <% } %>
   </div>
@@ -208,30 +256,30 @@
 
         <!-- Pending Contract Verification -->
         <div class="card">
-          <div class="px-6 py-4 border-b border-gray-100">
-            <h2 class="text-lg font-semibold text-slate-800">Pending Contract Verifications</h2>
+          <div class="px-4 sm:px-6 py-4 border-b border-gray-100">
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800">Pending Contract Verifications</h2>
           </div>
 
-          <div class="p-6">
+          <div class="p-4 sm:p-6">
             <% if (pendingVerifications.length > 0) { %>
-              <div class="space-y-4">
+              <div class="space-y-3 sm:space-y-4">
                 <% pendingVerifications.forEach(c => { %>
-                  <div class="p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
-                    <h3 class="font-semibold text-slate-800"><%= c.project.title %></h3>
-                    <p class="text-sm text-slate-600">
+                  <div class="p-3 sm:p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
+                    <h3 class="font-semibold text-slate-800 text-sm sm:text-base"><%= c.project.title %></h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1">
                       Seller: <%= c.seller.companyName || c.seller.name %> •  
                       Amount: $<%= c.bid.amount.toLocaleString() %>
                     </p>
 
                     <a href="/admin/pending-contracts"
-                       class="inline-block mt-2 px-4 py-2 bg-[var(--propload-secondary)] text-white rounded-lg text-xs">
+                       class="inline-block mt-2 px-3 sm:px-4 py-2 bg-[var(--propload-secondary)] text-white rounded-lg text-xs sm:text-sm">
                       Review
                     </a>
                   </div>
                 <% }) %>
               </div>
             <% } else { %>
-              <p class="text-center text-slate-500 py-4">No pending contract verifications</p>
+              <p class="text-center text-slate-500 py-4 text-sm sm:text-base">No pending contract verifications</p>
             <% } %>
           </div>
         </div>
@@ -240,33 +288,33 @@
 
 
       <!-- Quick Actions -->
-      <div class="card mt-10 p-6">
-        <h2 class="text-lg font-semibold text-slate-800 mb-4">Quick Actions</h2>
+      <div class="card mt-8 sm:mt-10 p-4 sm:p-6">
+        <h2 class="text-base sm:text-lg font-semibold text-slate-800 mb-3 sm:mb-4">Quick Actions</h2>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
 
           <a href="/admin/all-users"
-             class="p-5 bg-blue-50 border border-blue-200 rounded-lg text-center hover:bg-blue-100 transition">
-            <i class="fas fa-users text-blue-600 text-xl mb-2"></i>
-            <p class="font-medium text-blue-900">Manage Users</p>
+             class="p-3 sm:p-4 md:p-5 bg-blue-50 border border-blue-200 rounded-lg text-center hover:bg-blue-100 transition">
+            <i class="fas fa-users text-blue-600 text-lg sm:text-xl mb-1 sm:mb-2"></i>
+            <p class="font-medium text-blue-900 text-xs sm:text-sm">Manage Users</p>
           </a>
 
           <a href="/admin/all-projects"
-             class="p-5 bg-green-50 border border-green-200 rounded-lg text-center hover:bg-green-100 transition">
-            <i class="fas fa-project-diagram text-green-600 text-xl mb-2"></i>
-            <p class="font-medium text-green-900">View Projects</p>
+             class="p-3 sm:p-4 md:p-5 bg-green-50 border border-green-200 rounded-lg text-center hover:bg-green-100 transition">
+            <i class="fas fa-project-diagram text-green-600 text-lg sm:text-xl mb-1 sm:mb-2"></i>
+            <p class="font-medium text-green-900 text-xs sm:text-sm">View Projects</p>
           </a>
 
           <a href="/admin/pending-contracts"
-             class="p-5 bg-yellow-50 border border-yellow-200 rounded-lg text-center hover:bg-yellow-100 transition">
-            <i class="fas fa-file-contract text-yellow-600 text-xl mb-2"></i>
-            <p class="font-medium text-yellow-900">Verify Contracts</p>
+             class="p-3 sm:p-4 md:p-5 bg-yellow-50 border border-yellow-200 rounded-lg text-center hover:bg-yellow-100 transition">
+            <i class="fas fa-file-contract text-yellow-600 text-lg sm:text-xl mb-1 sm:mb-2"></i>
+            <p class="font-medium text-yellow-900 text-xs sm:text-sm">Verify Contracts</p>
           </a>
 
           <a href="/admin/system-status"
-             class="p-5 bg-purple-50 border border-purple-200 rounded-lg text-center hover:bg-purple-100 transition">
-            <i class="fas fa-cogs text-purple-600 text-xl mb-2"></i>
-            <p class="font-medium text-purple-900">System Status</p>
+             class="p-3 sm:p-4 md:p-5 bg-purple-50 border border-purple-200 rounded-lg text-center hover:bg-purple-100 transition">
+            <i class="fas fa-cogs text-purple-600 text-lg sm:text-xl mb-1 sm:mb-2"></i>
+            <p class="font-medium text-purple-900 text-xs sm:text-sm">System Status</p>
           </a>
 
         </div>

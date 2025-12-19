@@ -3059,41 +3059,59 @@ exports.editAndResubmitProject = async (req, res) => {
     const { projectId } = req.params;
     const customerId = req.session.userId;
 
-    const project = await Project.findById(projectId);
-    
-    if (!project || project.customer.toString() !== customerId) {
+    const project = await Project.findById(projectId).populate("customer", "name");
+
+    if (!project || project.customer._id.toString() !== customerId) {
       req.flash("error", "Project not found or unauthorized");
       return res.redirect("/customer/my-projects");
     }
 
-    if (project.adminStatus !== 'rejected') {
+    if (project.adminStatus !== "rejected") {
       req.flash("error", "Only rejected projects can be edited and resubmitted");
       return res.redirect("/customer/my-projects");
     }
 
-    // Use the new method from Project model to resubmit
+    // ✅ Resubmit project
     await project.resubmitForVerification();
 
-    // Notify admin
-    const Notice = require("../models/Notice");
+    // ===============================
+    // 🔔 CREATE NOTICE (ALL ADMINS)
+    // ===============================
     await Notice.create({
       title: `Project Resubmitted - ${project.title}`,
-      content: `Project "${project.title}" has been edited and resubmitted for verification.`,
-      targetAudience: "admin",
-      noticeType: "info",
+      content: `
+Project "${project.title}" has been edited and resubmitted for verification.
+
+Customer: ${project.customer.name}
+      `,
+      targetAudience: ["admin"], // ✅ ALL ADMINS
+      type: "info",
+      priority: "high",
       isActive: true,
       startDate: new Date(),
       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    req.flash("success", "Project edited and resubmitted for verification successfully!");
-    res.redirect("/customer/my-projects");
+    // ===============================
+    // 📧 EMAIL ALL ADMINS
+    // ===============================
+ 
+
+    await EmailService.sendProjectResubmittedToAllAdmins(
+      project.title,
+      project.customer.name
+    );
+
+    req.flash("success", "Project edited and resubmitted successfully!");
+    return res.redirect("/customer/my-projects");
+
   } catch (error) {
     console.error("Edit and resubmit project error:", error);
     req.flash("error", "Error resubmitting project for verification");
-    res.redirect("/customer/my-projects");
+    return res.redirect("/customer/my-projects");
   }
 };
+
 
 exports.getMyProjects = async (req, res) => {
     try {

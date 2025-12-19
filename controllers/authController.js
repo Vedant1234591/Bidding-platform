@@ -1106,23 +1106,37 @@ exports.postSellerData = async (req, res) => {
     console.log("📊 Tax assessments saved:", seller.taxAssessments.length);
 
     // ✅ 8️⃣ Create admin notice
-    try {
-      await Notice.create({
-        title: `New Seller Registration - ${BusinessName || user.companyName || user.name}`,
-        content: `A new seller has completed registration and is pending verification.\n\nName: ${user.name}\nEmail: ${user.email}\nBusiness: ${BusinessName || user.companyName || "N/A"}`,
-        type: "info",
-        targetAudience: ["admin"],
-        specificEmail: "bt23ec019@nitmz.ac.in",
-        priority: "high",
-        isActive: true,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        createdBy: user._id,
-      });
-      console.log("✅ Admin notice created");
-    } catch (noticeErr) {
-      console.error("❌ Error creating admin notice:", noticeErr);
-    }
+await Notice.create({
+  title: `New Seller Registration - ${BusinessName || user.companyName || user.name}`,
+  content: `
+A new seller has completed registration and is pending verification.
+
+Name: ${user.name}
+Email: ${user.email}
+Business Name: ${BusinessName || user.companyName || "N/A"}
+
+Please review the seller documents and verify the account.
+  `,
+  type: "info",
+  targetAudience: ["admin"], // ✅ visible to ALL admins
+  priority: "high",
+  isActive: true,
+  startDate: new Date(),
+  endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  createdBy: user._id,
+});
+
+
+
+try {
+  await EmailService.sendNewSellerRegistrationToAdmin({
+    sellerName: user.name,
+    sellerEmail: user.email,
+    businessName: seller.BusinessName
+  });
+} catch (err) {
+  console.error("❌ Seller admin email failed:", err.message);
+}
 
     // ✅ 9️⃣ Clear seller session
     delete req.session.seller;
