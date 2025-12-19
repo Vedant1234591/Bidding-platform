@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Edit Warehouse | Vendor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Font Awesome -->
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    rel="stylesheet"
+  />
+</head>
+
+<body class="bg-light">
+
+<!-- TOP NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
+
+    <div class="d-flex">
+      <span class="text-white me-3">
+        <%= user?.name || "Vendor" %>
+      </span>
+      <a href="/auth/logout" class="btn btn-sm btn-outline-light">
+        Logout
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+
+    <!-- ================= SIDEBAR ================= -->
+    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
+      <ul class="nav flex-column py-3">
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/dashboard">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/products">
+            <i class="fas fa-box me-2"></i> Products
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link active fw-bold" href="/vendor/warehouse">
+            <i class="fas fa-warehouse me-2"></i> Warehouse
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/categories">
+            <i class="fas fa-tags me-2"></i> Categories
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/orders">
+            <i class="fas fa-shopping-cart me-2"></i> Orders
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/accounts">
+            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
+          </a>
+        </li>
+
+      </ul>
+    </div>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="col-md-10 p-4">
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Edit Warehouse</h3>
+        <a href="/vendor/warehouse" class="btn btn-secondary">
+          <i class="fas fa-arrow-left me-1"></i> Back
+        </a>
+      </div>
+
+      <!-- FLASH MESSAGES -->
+      <% if (success && success.length) { %>
+        <div class="alert alert-success"><%= success[0] %></div>
+      <% } %>
+
+      <% if (error && error.length) { %>
+        <div class="alert alert-danger"><%= error[0] %></div>
+      <% } %>
+
+      <!-- ================= FORM ================= -->
+      <div class="card shadow-sm">
+        <div class="card-body">
+
+          <form
+            action="/vendor/warehouse/edit/<%= warehouse._id %>"
+            method="POST"
+          >
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Warehouse Name *</label>
+                <input
+                  type="text"
+                  name="name"
+                  class="form-control"
+                  value="<%= warehouse.name %>"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                <input
+                  type="text"
+                  name="phone"
+                  class="form-control"
+                  value="<%= warehouse.phone || '' %>"
+                />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Address *</label>
+              <textarea
+                name="address"
+                class="form-control"
+                rows="2"
+                required
+              ><%= warehouse.address %></textarea>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-4">
+                <label class="form-label">City *</label>
+                <input
+                  type="text"
+                  name="city"
+                  class="form-control"
+                  value="<%= warehouse.city %>"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">State *</label>
+                <input
+                  type="text"
+                  name="state"
+                  class="form-control"
+                  value="<%= warehouse.state %>"
+                  required
+                />
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">Pincode</label>
+                <input
+                  type="text"
+                  name="pincode"
+                  class="form-control"
+                  value="<%= warehouse.pincode || '' %>"
+                />
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label">Status</label>
+         <select name="status" class="form-select">
+  <option value="Active" <%= warehouse.status === "Active" ? "selected" : "" %>>
+    Active
+  </option>
+  <option value="Inactive" <%= warehouse.status === "Inactive" ? "selected" : "" %>>
+    Inactive
+  </option>
+</select>
+
+            </div>
+
+            <div class="text-end">
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="fas fa-save me-1"></i> Update Warehouse
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

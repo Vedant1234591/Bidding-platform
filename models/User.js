@@ -28,7 +28,7 @@ const userSchema = new mongoose.Schema({
     role: {
         type: String,
         enum: {
-            values: ['customer', 'seller', 'admin'],
+            values: ['customer', 'seller', 'admin','vendor'],
             message: 'Role must be either customer, seller, or admin'
         },
         required: true
