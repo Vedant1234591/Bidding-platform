@@ -30,7 +30,7 @@ const AdminKnowledge = require("./models/AdminKnowledge");
 const fs = require("fs");
 const axios = require("axios");
 const FormData = require("form-data");
-const pdf = require("pdf-poppler");
+
 
 const cloudinary = require("./config/cloudinary");
 
