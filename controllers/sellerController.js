@@ -9,7 +9,14 @@ const Seller = require("../models/Seller");
 const cloudinary = require("../config/cloudinary");
 // Add these imports at the top
 const moment = require("moment");
-
+const Vendor = require("../models/Vendor");
+const Cart = require("../models/Cart");
+const crypto = require("crypto");
+const Category = require("../models/Category");
+const Warehouse = require("../models/Warehouse");
+const Order = require("../models/Order"); 
+const Product = require("../models/Product");
+const razorpay = require("../config/razorpay");
 // const cloudinary = require("../config/cloudinary");
 const mongoose = require("mongoose");
 
@@ -3569,4 +3576,302 @@ exports.viewProjectDetails = async (req, res) => {
         res.redirect('/seller/my-bids');
     }
 };
+
+
+exports.allProducts = async (req, res) => {
+  try {
+    const products = await Product.find({
+      status: "Enabled",          // only active products
+    })
+      .populate("vendor", "name email") // vendor info
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.render("seller/allProducts", {
+      active: "products",
+      products,
+      user: req.session.user,
+    });
+  } catch (error) {
+    console.error("Seller All Products Error:", error);
+    req.flash("error", "Unable to load products");
+    res.redirect("/seller/dashboard");
+  }
+};
+
+
+
+exports.addToCart = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.productId).populate("vendor");
+    if (!product) {
+      req.flash("error", "Product not found");
+      return res.redirect("/seller/allProducts");
+    }
+
+    let cart = await Cart.findOne({ seller: req.session.userId });
+
+    if (!cart) {
+      cart = new Cart({ seller: req.session.userId, items: [] });
+    }
+
+    const existingItem = cart.items.find(
+      (i) => i.product.toString() === product._id.toString()
+    );
+
+    if (existingItem) {
+      existingItem.quantity += 1;
+    } else {
+      cart.items.push({
+        product: product._id,
+        vendor: product.vendor._id,
+        price: product.price,
+        quantity: 1,
+      });
+    }
+
+    await cart.save();
+    req.flash("success", "Product added to cart");
+    res.redirect("/seller/cart");
+  } catch (err) {
+    console.error("Add To Cart Error:", err);
+    req.flash("error", "Failed to add to cart");
+    res.redirect("/seller/allProducts");
+  }
+};
+
+
+
+exports.viewCart = async (req, res) => {
+  try {
+    const cart = await Cart.findOne({ seller: req.session.userId })
+      .populate("items.product")
+      .populate("items.vendor")
+      .lean();
+
+    if (!cart) {
+      req.session.cart = null;
+      return res.render("seller/cart", {
+        active: "cart",
+        cart: null,
+        user: req.session.user,
+      });
+    }
+
+    // 🔑 STORE CART IN SESSION FOR CHECKOUT
+    req.session.cart = cart;
+
+    res.render("seller/cart", {
+      active: "cart",
+      cart,
+      user: req.session.user,
+    });
+  } catch (error) {
+    console.error("View Cart Error:", error);
+    req.flash("error", "Unable to load cart");
+    res.redirect("/seller/products");
+  }
+};
+
+
+
+exports.updateCart = async (req, res) => {
+  const { itemId, quantity } = req.body;
+
+  const cart = await Cart.findOne({ seller: req.session.userId });
+  const item = cart.items.id(itemId);
+
+  if (item) {
+    item.quantity = Math.max(1, quantity);
+    await cart.save();
+  }
+
+  res.redirect("/seller/cart");
+};
+
+
+
+exports.removeFromCart = async (req, res) => {
+  const cart = await Cart.findOne({ seller: req.session.userId });
+  cart.items = cart.items.filter(
+    (i) => i._id.toString() !== req.params.itemId
+  );
+
+  await cart.save();
+  res.redirect("/seller/cart");
+};
+
+exports.viewProduct = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate("vendor", "name email")
+      .populate("category", "title")
+      .lean();
+
+    if (!product) {
+      req.flash("error", "Product not found");
+      return res.redirect("/seller/allProducts");
+    }
+
+    res.render("seller/view_product", {
+      active: "products",
+      product,
+      user: req.session.user,
+    });
+  } catch (error) {
+    console.error("View Product Error:", error);
+    req.flash("error", "Unable to load product");
+    res.redirect("/seller/allProducts");
+  }
+};
+
+
+
+exports.checkout = async (req, res) => {
+  try {
+    const cart = req.session.cart;
+
+    if (!cart || !cart.items || cart.items.length === 0) {
+      req.flash("error", "Cart is empty");
+      return res.redirect("/seller/cart");
+    }
+
+    // 1️⃣ Calculate total
+    let total = 0;
+    cart.items.forEach(item => {
+      total += item.price * item.quantity;
+    });
+
+    // 2️⃣ Create Razorpay order
+    const razorpayOrder = await razorpay.orders.create({
+       amount: Math.max(1, Math.floor(total / 1000)) * 100,//testing
+      currency: "INR",
+      receipt: `order_rcpt_${Date.now()}`,
+      payment_capture: 1
+    });
+
+    // 3️⃣ Render checkout page
+    res.render("seller/checkout", {
+      cart,
+      razorpay_key: process.env.RAZORPAY_KEY_ID,
+      razorpay_order_id: razorpayOrder.id,
+      amount_paisa: total * 100,
+      user: req.session.user
+    });
+
+  } catch (error) {
+    console.error("Checkout Error:", error);
+    req.flash("error", "Unable to initiate payment");
+    res.redirect("/seller/cart");
+  }
+};
+
+
+exports.paymentSuccess = async (req, res) => {
+  try {
+    const {
+      order_id,
+      payment_id,
+      signature
+    } = req.query;
+
+    if (!order_id || !payment_id || !signature) {
+      req.flash("error", "Invalid payment response");
+      return res.redirect("/seller/cart");
+    }
+
+    // 🔐 VERIFY SIGNATURE
+    const body = order_id + "|" + payment_id;
+
+    const expectedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(body.toString())
+      .digest("hex");
+
+    if (expectedSignature !== signature) {
+      req.flash("error", "Payment verification failed");
+      return res.redirect("/seller/cart");
+    }
+
+    // ✅ PAYMENT VERIFIED
+    const cart = await Cart.findOne({ seller: req.session.userId })
+      .populate("items.product")
+      .populate("items.vendor");
+
+    if (!cart || cart.items.length === 0) {
+      req.flash("error", "Cart is empty");
+      return res.redirect("/seller/products");
+    }
+
+    // 💰 CALCULATE TOTAL
+    let totalAmount = 0;
+    cart.items.forEach(item => {
+      totalAmount += item.quantity * item.price;
+    });
+
+    
+
+    // 🧾 CREATE ORDER
+    const order = new Order({
+      seller: req.session.userId,
+      items: cart.items.map(item => ({
+        product: item.product._id,
+        vendor: item.vendor._id,
+        quantity: item.quantity,
+        price: item.price
+      })),
+      totalAmount,
+      payment: {
+        razorpayOrderId: order_id,
+        razorpayPaymentId: payment_id,
+        razorpaySignature: signature,
+        status: "paid"
+      }
+    });
+
+    await order.save();
+
+    // 📉 UPDATE PRODUCT STOCK
+    for (const item of cart.items) {
+      await Product.findByIdAndUpdate(item.product._id, {
+        $inc: { stock: -item.quantity }
+      });
+    }
+
+    // 🧹 CLEAR CART
+    await Cart.deleteOne({ seller: req.session.userId });
+    req.session.cart = null;
+
+    req.flash("success", "Payment successful! Order placed.");
+    res.redirect("/seller/orders");
+
+  } catch (error) {
+    console.error("Payment Success Error:", error);
+    req.flash("error", "Something went wrong after payment");
+    res.redirect("/seller/cart");
+  }
+};
+
+exports.orders = async (req, res) => {
+  try {
+    const orders = await Order.find({ seller: req.session.userId })
+      .populate("items.product")
+      .populate("items.vendor")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.render("seller/orders", {
+      active: "orders",
+      orders,
+      user: req.session.user
+    });
+  } catch (error) {
+    console.error("Seller Orders Error:", error);
+    req.flash("error", "Unable to load orders");
+    res.redirect("/seller/dashboard");
+  }
+};
+
+
+
 

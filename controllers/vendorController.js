@@ -7,14 +7,14 @@ const EmailService = require("../services/emailServices");
 // import { sendEmail } from "../services/emailService.js";
 const {sendEmail} = require("../services/emailService.js")
 const Vendor = require("../models/Vendor");
-
+const Order = require("../models/Order");
 
 const Category = require("../models/Category");
 const Warehouse = require("../models/Warehouse");
 
 const Product = require("../models/Product");
 
-
+// const User = require("../models/User");
 
 
 
@@ -253,17 +253,110 @@ exports.updateProduct = async (req, res) => {
 
 
 /* ORDERS */
-exports.orders = (req, res) => {
-  res.render("vendor/orders", {
-    active: "orders",
-    orders: [] // later replace with DB data
-  });
+exports.orders = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      req.flash("error", "Please login first");
+      return res.redirect("/auth/login");
+    }
+
+    const vendorId = req.session.userId;
+
+    // 🔥 Find orders where this vendor has items
+    const orders = await Order.find({
+      "items.vendor": vendorId
+    })
+      .populate("seller", "name email")
+      .populate("items.product", "title price")
+      .lean();
+
+    // 🔁 Filter only vendor-specific items per order
+    const vendorOrders = orders.map(order => {
+      const vendorItems = order.items.filter(
+        item => item.vendor.toString() === vendorId.toString()
+      );
+
+      return {
+        _id: order._id,
+        seller: order.seller,
+        items: vendorItems,
+        totalAmount: vendorItems.reduce(
+          (sum, i) => sum + i.price * i.quantity,
+          0
+        ),
+        payment: order.payment,
+        status: order.status,
+        createdAt: order.createdAt
+      };
+    });
+
+    res.render("vendor/orders", {
+      active: "orders",
+      orders: vendorOrders,
+      user: req.session.user
+    });
+
+  } catch (error) {
+    console.error("Vendor Orders Error:", error);
+    req.flash("error", "Unable to load orders");
+    res.redirect("/vendor/dashboard");
+  }
 };
 
 
-exports.orderView = (req, res) => {
-  res.render("vendor/order_view", { active: "orders" });
-};
+exports.orderView = async (req, res) => {
+  try {
+    const vendorId = req.session.userId;
+    const orderId = req.params.id;
+
+    if (!vendorId) {
+      req.flash("error", "Please login first");
+      return res.redirect("/auth/login");
+    }
+
+    // 🔍 Fetch order
+    const order = await Order.findById(orderId)
+      .populate("seller") // FULL seller details
+      .populate("items.product")
+      .lean();
+
+    if (!order) {
+      req.flash("error", "Order not found");
+      return res.redirect("/vendor/orders");
+    }
+
+    // 🔐 Filter only this vendor's items
+    const vendorItems = order.items.filter(
+      item => item.vendor.toString() === vendorId.toString()
+    );
+
+    if (vendorItems.length === 0) {
+      req.flash("error", "Unauthorized access");
+      return res.redirect("/vendor/orders");
+    }
+
+    // 💰 Vendor total
+    const vendorTotal = vendorItems.reduce(
+      (sum, i) => sum + i.price * i.quantity,
+      0
+    );
+
+   return res.render("vendor/order_view", {
+      active: "orders",
+      order,
+      seller: order.seller,
+      items: vendorItems,
+      vendorTotal,
+      user: req.session.user
+    }); 
+
+  } catch (error) {
+    console.error("Order View Error:", error);
+    req.flash("error", "Unable to load order");
+    res.redirect("/vendor/orders");
+  }
+};   
+
 
 /* WAREHOUSE */
 exports.warehouse = async (req, res) => {
