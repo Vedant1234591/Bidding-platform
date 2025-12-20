@@ -3,377 +3,354 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register Local Builder/Facilitator</title>
+    <title>Register Local Builder/Facilitator - Admin - Propload</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     <style>
         :root {
-            --primary: #2c3e50;
-            --secondary: #3498db;
+            /* Propload admin theme */
+            --primary: #2f6c7b;
+            --secondary: #e9e2b3;
             --accent: #e74c3c;
-            --light: #ecf0f1;
-            --success: #27ae60;
+            --light: #f3f4f6;
+            --success: #10b981;
         }
-        
+
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f9fafb;
             min-height: 100vh;
-            padding: 20px 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
-        
+
+        /* Admin layout – same behaviour as other admin pages */
+        .content-area {
+            margin-left: 280px;
+            transition: margin-left 0.25s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .content-area {
+                margin-left: 0;
+            }
+        }
+
         .form-container {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            padding: 30px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+            padding: 20px 16px 24px;
             margin-bottom: 30px;
+            border: 1px solid rgba(0, 0, 0, 0.04);
         }
-        
+
+        @media (min-width: 768px) {
+            .form-container {
+                padding: 24px 24px 28px;
+            }
+        }
+
         .form-header {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            background: linear-gradient(135deg, var(--primary), #224855);
             color: white;
-            padding: 25px;
-            border-radius: 15px 15px 0 0;
-            margin: -30px -30px 30px -30px;
+            padding: 18px 18px 20px;
+            border-radius: 12px;
+            margin: -4px -4px 20px -4px;
             position: relative;
             overflow: hidden;
         }
-        
+
         .form-header::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23000000" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-            background-size: cover;
+            inset: 0;
+            background: radial-gradient(circle at top left, rgba(233, 226, 179, 0.4), transparent 60%);
+            opacity: 0.7;
         }
-        
+
+        .form-header > .row {
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-header h1 {
+            font-size: 1.3rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .form-header p {
+            font-size: 0.9rem;
+        }
+
+        @media (min-width: 768px) {
+            .form-header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        .form-header .badge {
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
         .form-section {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 25px;
-            border-left: 5px solid var(--secondary);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
-            transition: transform 0.3s;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 16px 16px 18px;
+            margin-bottom: 18px;
+            border-left: 4px solid var(--primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-        
+
         .form-section:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
         }
-        
+
         .section-title {
             color: var(--primary);
             font-weight: 600;
-            border-bottom: 2px solid var(--light);
-            padding-bottom: 10px;
-            margin-bottom: 20px;
+            border-bottom: 1px solid var(--light);
+            padding-bottom: 6px;
+            margin-bottom: 14px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            font-size: 0.95rem;
         }
-        
+
         .section-title i {
-            color: var(--secondary);
+            color: var(--primary);
         }
-        
+
         .form-label {
             font-weight: 500;
-            color: #555;
-            margin-bottom: 8px;
+            color: #4b5563;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
         }
-        
+
         .required::after {
             content: ' *';
             color: var(--accent);
         }
-        
+
         .image-upload-container {
-            border: 2px dashed #ddd;
-            border-radius: 10px;
-            padding: 20px;
+            border: 1px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 14px;
             text-align: center;
-            background: #f8f9fa;
+            background: #f9fafb;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.2s;
         }
-        
+
         .image-upload-container:hover {
-            border-color: var(--secondary);
-            background: #e3f2fd;
+            border-color: var(--primary);
+            background: #eef2ff;
         }
-        
+
         .image-preview {
-            width: 150px;
-            height: 150px;
-            border-radius: 10px;
+            width: 130px;
+            height: 130px;
+            border-radius: 12px;
             object-fit: cover;
-            border: 3px solid #eee;
+            border: 2px solid #e5e7eb;
             display: none;
+            margin-bottom: 8px;
         }
-        
+
         .btn-submit {
-            background: linear-gradient(135deg, var(--success), #2ecc71);
+            background: var(--primary);
             color: white;
-            padding: 15px 50px;
+            padding: 10px 28px;
             border: none;
-            border-radius: 50px;
+            border-radius: 999px;
             font-weight: 600;
-            font-size: 1.1rem;
-            transition: all 0.3s;
-            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(47, 76, 86, 0.28);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        
+
         .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.6);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(47, 76, 86, 0.35);
+            background: #224855;
         }
-        
+
         .btn-cancel {
-            background: #95a5a6;
+            background: #9ca3af;
             color: white;
-            padding: 15px 40px;
-            border-radius: 50px;
+            padding: 10px 22px;
+            border-radius: 999px;
             border: none;
+            font-weight: 500;
+            font-size: 0.9rem;
         }
-        
+
+        .btn-cancel:hover {
+            background: #6b7280;
+        }
+
         .form-tabs {
             position: sticky;
             top: 0;
-            z-index: 100;
+            z-index: 40;
             background: white;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            margin-bottom: 22px;
+            padding: 4px;
+            overflow-x: auto;
+            white-space: nowrap;
         }
-        
+
+        .form-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .form-tabs::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 999px;
+        }
+
         .tab-btn {
-            padding: 15px 25px;
             border: none;
-            background: none;
+            background: transparent;
             font-weight: 500;
-            color: #666;
-            transition: all 0.3s;
-            border-bottom: 3px solid transparent;
+            color: #6b7280;
+            transition: all 0.2s;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
         }
-        
+
+        .tab-btn i {
+            font-size: 0.85rem;
+        }
+
         .tab-btn.active {
-            color: var(--secondary);
-            border-bottom: 3px solid var(--secondary);
-            background: #e3f2fd;
+            color: #111827;
+            background: var(--secondary);
         }
-        
+
         .tab-btn:hover:not(.active) {
             color: var(--primary);
-            background: #f8f9fa;
+            background: #f3f4f6;
         }
-        
+
         .form-tab {
             display: none;
-            animation: fadeIn 0.5s;
+            animation: fadeIn 0.3s;
         }
-        
+
         .form-tab.active {
             display: block;
         }
-        
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        
+
         .multi-select {
-            min-height: 100px;
+            min-height: 80px;
             resize: vertical;
         }
-        
-        .file-upload-label {
-            display: block;
-            padding: 10px;
-            background: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            cursor: pointer;
-            text-align: center;
-            color: #666;
-            transition: all 0.3s;
-        }
-        
-        .file-upload-label:hover {
-            background: #e3f2fd;
-            border-color: var(--secondary);
-            color: var(--secondary);
-        }
-        
-        .progress-container {
-            display: none;
-            margin: 10px 0;
-        }
-        
-        .progress-bar {
-            height: 8px;
-            background: linear-gradient(90deg, #3498db, #2ecc71);
-            border-radius: 4px;
-            transition: width 0.3s;
-        }
-        
+
         .char-count {
-            font-size: 0.8rem;
-            color: #666;
+            font-size: 0.75rem;
+            color: #6b7280;
             text-align: right;
-            margin-top: 5px;
+            margin-top: 4px;
         }
-        
+
         .step-indicator {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 30px;
+            margin-bottom: 18px;
             position: relative;
+            gap: 6px;
         }
-        
+
         .step-indicator::before {
             content: '';
             position: absolute;
             top: 50%;
-            left: 0;
-            right: 0;
+            left: 10%;
+            right: 10%;
             height: 2px;
-            background: #eee;
+            background: #e5e7eb;
             z-index: 1;
         }
-        
+
         .step {
-            width: 40px;
-            height: 40px;
+            width: 30px;
+            height: 30px;
             border-radius: 50%;
-            background: #eee;
+            background: #e5e7eb;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
-            color: #666;
+            font-weight: 600;
+            color: #6b7280;
             position: relative;
             z-index: 2;
-            transition: all 0.3s;
+            transition: all 0.2s;
+            font-size: 0.8rem;
         }
-        
+
         .step.active {
-            background: var(--secondary);
+            background: var(--primary);
             color: white;
-            transform: scale(1.1);
+            transform: scale(1.05);
         }
-        
+
         .step.completed {
             background: var(--success);
             color: white;
         }
-        
+
         .form-footer {
-            border-top: 2px solid #eee;
-            padding-top: 20px;
-            margin-top: 30px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 14px;
+            margin-top: 18px;
             text-align: center;
         }
-        
-        .toggle-section {
-            margin-bottom: 15px;
+
+        .service-section {
+            margin-bottom: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 14px;
+            background: #f9fafb;
         }
-        
-        .toggle-header {
-            background: #f8f9fa;
-            padding: 12px 15px;
-            border-radius: 8px;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: 500;
-            color: var(--primary);
-            border: 1px solid #eee;
-            transition: all 0.3s;
-        }
-        
-        .toggle-header:hover {
-            background: #e3f2fd;
-            border-color: var(--secondary);
-        }
-        
-        .toggle-content {
-            display: none;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            margin-top: 10px;
-            border: 1px solid #eee;
-        }
-        
-        .toggle-content.active {
-            display: block;
-            animation: slideDown 0.3s;
-        }
-        
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        /* Validation styles */
-        .is-invalid {
-            border-color: #e74c3c !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23e74c3c'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23e74c3c' stroke='none'/%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right calc(.375em + .1875rem) center;
-            background-size: calc(.75em + .375rem) calc(.75em + .375rem);
-        }
-        
-        .is-invalid:focus {
-            border-color: #e74c3c !important;
-            box-shadow: 0 0 0 0.25rem rgba(231, 76, 60, 0.25) !important;
-        }
-        
-        .invalid-feedback {
-            display: block;
-            width: 100%;
-            margin-top: .25rem;
-            font-size: .875em;
-            color: #e74c3c;
-        }
-        
+
         .equipment-row, .labor-row, .vehicle-row, .contact-row, .project-row {
             margin-bottom: 10px;
-            padding: 15px;
-            background: #f8f9fa;
+            padding: 12px;
+            background: #f9fafb;
             border-radius: 8px;
-            border: 1px solid #eee;
+            border: 1px solid #e5e7eb;
         }
-        
-        .service-section {
-            margin-bottom: 20px;
-            border: 2px solid #e3f2fd;
-            border-radius: 10px;
-            padding: 15px;
-            background: #f8f9fa;
-        }
-        
+
         .dynamic-add-btn {
-            background: var(--secondary);
+            background: var(--primary);
             color: white;
             border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            font-size: 0.9rem;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
         }
-        
+
         .dynamic-remove-btn {
             background: var(--accent);
             color: white;
@@ -385,959 +362,990 @@
             align-items: center;
             justify-content: center;
         }
+
+        /* Validation styles */
+        .is-invalid {
+            border-color: #e74c3c !important;
+        }
+
+        .is-invalid:focus {
+            border-color: #e74c3c !important;
+            box-shadow: 0 0 0 0.15rem rgba(231, 76, 60, 0.25) !important;
+        }
+
+        .invalid-feedback {
+            display: block;
+            width: 100%;
+            margin-top: .25rem;
+            font-size: .8rem;
+            color: #e74c3c;
+        }
+
+        @media (max-width: 576px) {
+            .form-header h1 {
+                font-size: 1.1rem;
+            }
+            .form-header p {
+                font-size: 0.8rem;
+            }
+            .step {
+                width: 26px;
+                height: 26px;
+                font-size: 0.7rem;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-xxl-10">
-                <div class="form-container">
-                    <!-- Form Header -->
-                    <div class="form-header">
-                        <div class="row align-items-center">
-                            <div class="col-md-8">
-                                <h1><i class="fas fa-handshake"></i> Register Local Builder/Facilitator</h1>
-                                <p class="mb-0">Register as a local service provider for construction projects</p>
-                            </div>
-                            <div class="col-md-4 text-end">
-                                <div class="badge bg-light text-dark p-3">
-                                    <i class="fas fa-id-card"></i>
-                                    <div class="fs-5">ID: LF-<span id="autoId">001</span></div>
+    <!-- Admin Sidebar -->
+    <%- include('../admin/sideNav', { active: 'users' }) %>
+
+    <!-- Main content area so sidebar & form never overlap -->
+    <main class="content-area px-3 px-md-4 py-3 py-md-4">
+        <div class="container-fluid">
+            <div class="row justify-content-center">
+                <div class="col-12 col-xl-10 col-xxl-9">
+                    <div class="form-container">
+                        <!-- Form Header -->
+                        <div class="form-header">
+                            <div class="row align-items-center gy-2">
+                                <div class="col-md-8">
+                                    <h1>
+                                        <i class="fas fa-handshake me-2"></i>
+                                        Register Local Builder/Facilitator
+                                    </h1>
+                                    <p class="mb-0">Register as a local service provider for construction projects</p>
+                                </div>
+                                <div class="col-md-4 text-md-end text-start mt-2 mt-md-0">
+                                    <div class="badge bg-light text-dark p-2 px-3 d-inline-flex align-items-center gap-2">
+                                        <i class="fas fa-id-card"></i>
+                                        <div class="small">
+                                            ID: LF-<span id="autoId">001</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Progress Indicator -->
-                    <div class="step-indicator">
-                        <div class="step active" data-step="1">1</div>
-                        <div class="step" data-step="2">2</div>
-                        <div class="step" data-step="3">3</div>
-                        <div class="step" data-step="4">4</div>
-                    </div>
+                        <!-- Progress Indicator -->
+                        <div class="step-indicator">
+                            <div class="step active" data-step="1">1</div>
+                            <div class="step" data-step="2">2</div>
+                            <div class="step" data-step="3">3</div>
+                            <div class="step" data-step="4">4</div>
+                        </div>
 
-                    <!-- Form Tabs -->
-                    <div class="form-tabs d-flex flex-wrap">
-                        <button class="tab-btn active" data-tab="basic">
-                            <i class="fas fa-user me-2"></i>Basic Info
-                        </button>
-                        <button class="tab-btn" data-tab="services">
-                            <i class="fas fa-concierge-bell me-2"></i>Services
-                        </button>
-                        <button class="tab-btn" data-tab="government">
-                            <i class="fas fa-landmark me-2"></i>Government
-                        </button>
-                        <button class="tab-btn" data-tab="additional">
-                            <i class="fas fa-info-circle me-2"></i>Additional
-                        </button>
-                    </div>
+                        <!-- Form Tabs -->
+                        <div class="form-tabs d-flex flex-nowrap">
+                            <button class="tab-btn active" data-tab="basic">
+                                <i class="fas fa-user me-2"></i>Basic Info
+                            </button>
+                            <button class="tab-btn" data-tab="services">
+                                <i class="fas fa-concierge-bell me-2"></i>Services
+                            </button>
+                            <button class="tab-btn" data-tab="government">
+                                <i class="fas fa-landmark me-2"></i>Government
+                            </button>
+                            <button class="tab-btn" data-tab="additional">
+                                <i class="fas fa-info-circle me-2"></i>Additional
+                            </button>
+                        </div>
 
-                    <!-- Form Body -->
-                    <form action="/create1" method="POST" id="builderForm">
-                        
-                        <!-- Basic Information Tab -->
-                        <div class="form-tab active" id="basic-tab">
-                            <div class="row">
-                                <div class="col-md-4 mb-4">
-                                    <div class="image-upload-container" onclick="document.getElementById('profileImage').click()">
-                                        <input type="file" id="profileImage" accept="image/*" hidden>
-                                        <input type="text" id="profileImageUrl" name="profileImage" hidden>
-                                        <img id="profilePreview" class="image-preview" alt="Profile Preview">
-                                        <div id="uploadPlaceholder">
-                                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
-                                            <p class="mb-1">Click to upload logo/photo</p>
-                                            <small class="text-muted">JPG, PNG up to 5MB</small>
+                        <!-- Form Body -->
+                        <form action="/create1" method="POST" id="builderForm">
+                            <!-- Basic Information Tab -->
+                            <div class="form-tab active" id="basic-tab">
+                                <div class="row">
+                                    <div class="col-md-4 mb-4">
+                                        <div class="image-upload-container" onclick="document.getElementById('profileImage').click()">
+                                            <input type="file" id="profileImage" accept="image/*" hidden>
+                                            <input type="text" id="profileImageUrl" name="profileImage" hidden>
+                                            <img id="profilePreview" class="image-preview" alt="Profile Preview">
+                                            <div id="uploadPlaceholder">
+                                                <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+                                                <p class="mb-1 small">Click to upload logo/photo</p>
+                                                <small class="text-muted">JPG, PNG up to 5MB or paste URL below</small>
+                                            </div>
+                                            <input type="text" id="imageUrlInput" class="form-control form-control-sm mt-2" placeholder="Or enter image URL" onchange="updateImageUrl(this.value)">
                                         </div>
-                                        <input type="text" id="imageUrlInput" class="form-control mt-3" placeholder="Or enter image URL" onchange="updateImageUrl(this.value)">
                                     </div>
-                                    <div class="progress-container mt-2">
-                                        <div class="progress-bar" style="width: 0%"></div>
+
+                                    <div class="col-md-8">
+                                        <div class="row">
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label required">Business Name</label>
+                                                <input type="text" class="form-control form-control-sm" name="businessName" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Owner Name</label>
+                                                <input type="text" class="form-control form-control-sm" name="ownerName" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Primary Role</label>
+                                                <select class="form-select form-select-sm" name="role" required onchange="toggleServiceSections()">
+                                                    <option value="">Select Primary Role</option>
+                                                    <option value="Labor Contractor">Labor Contractor</option>
+                                                    <option value="Equipment Rental">Equipment Rental Provider</option>
+                                                    <option value="Transport Contractor">Transport Contractor</option>
+                                                    <option value="Documentation Specialist">Documentation Specialist</option>
+                                                    <option value="Government Liaison">Government Liaison</option>
+                                                    <option value="Full-service Coordinator">Full-service Coordinator</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Contact Person</label>
+                                                <input type="text" class="form-control form-control-sm" name="contactPerson" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Designation</label>
+                                                <input type="text" class="form-control form-control-sm" name="designation">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Email</label>
+                                                <input type="email" class="form-control form-control-sm" name="email" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label required">Phone</label>
+                                                <input type="tel" class="form-control form-control-sm" name="phone" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Alternate Phone</label>
+                                                <input type="tel" class="form-control form-control-sm" name="alternatePhone">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">WhatsApp Number</label>
+                                                <input type="tel" class="form-control form-control-sm" name="whatsappNumber">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Years of Operation</label>
+                                                <input type="number" class="form-control form-control-sm" name="yearsOfOperation" min="0" max="100">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">GST Number</label>
+                                                <input type="text" class="form-control form-control-sm" name="gstNo">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Status</label>
+                                                <select class="form-select form-select-sm" name="status">
+                                                    <option value="Active">Active</option>
+                                                    <option value="Inactive">Inactive</option>
+                                                    <option value="Verified">Verified</option>
+                                                    <option value="Blacklisted">Blacklisted</option>
+                                                </select>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div class="col-md-8">
+                                <!-- Address Section -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-map-marker-alt"></i> Address Information</h5>
                                     <div class="row">
                                         <div class="col-md-12 mb-3">
-                                            <label class="form-label required">Business Name</label>
-                                            <input type="text" class="form-control" name="businessName" required>
+                                            <label class="form-label required">Office Address</label>
+                                            <textarea class="form-control form-control-sm" name="officeAddress" rows="3" required></textarea>
                                         </div>
                                     </div>
 
                                     <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Owner Name</label>
-                                            <input type="text" class="form-control" name="ownerName" required>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Primary Role</label>
-                                            <select class="form-select" name="role" required onchange="toggleServiceSections()">
-                                                <option value="">Select Primary Role</option>
-                                                <option value="Labor Contractor">Labor Contractor</option>
-                                                <option value="Equipment Rental">Equipment Rental Provider</option>
-                                                <option value="Transport Contractor">Transport Contractor</option>
-                                                <option value="Documentation Specialist">Documentation Specialist</option>
-                                                <option value="Government Liaison">Government Liaison</option>
-                                                <option value="Full-service Coordinator">Full-service Coordinator</option>
-                                            </select>
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label">Storage Yard/Workshop Address</label>
+                                            <textarea class="form-control form-control-sm" name="storageYardAddress" rows="2"></textarea>
                                         </div>
                                     </div>
 
                                     <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Contact Person</label>
-                                            <input type="text" class="form-control" name="contactPerson" required>
+                                        <div class="col-md-3 mb-3">
+                                            <label class="form-label required">Pincode</label>
+                                            <input type="text" class="form-control form-control-sm" name="pincode" required>
                                         </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Designation</label>
-                                            <input type="text" class="form-control" name="designation">
+                                        <div class="col-md-3 mb-3">
+                                            <label class="form-label required">City</label>
+                                            <input type="text" class="form-control form-control-sm" name="city" required>
                                         </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Email</label>
-                                            <input type="email" class="form-control" name="email" required>
+                                        <div class="col-md-3 mb-3">
+                                            <label class="form-label required">District</label>
+                                            <input type="text" class="form-control form-control-sm" name="district" required>
                                         </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label required">Phone</label>
-                                            <input type="tel" class="form-control" name="phone" required>
+                                        <div class="col-md-3 mb-3">
+                                            <label class="form-label required">State</label>
+                                            <input type="text" class="form-control form-control-sm" name="state" required>
                                         </div>
                                     </div>
 
                                     <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Alternate Phone</label>
-                                            <input type="tel" class="form-control" name="alternatePhone">
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">WhatsApp Number</label>
-                                            <input type="tel" class="form-control" name="whatsappNumber">
-                                        </div>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Years of Operation</label>
-                                            <input type="number" class="form-control" name="yearsOfOperation" min="0" max="100">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">GST Number</label>
-                                            <input type="text" class="form-control" name="gstNo">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Status</label>
-                                            <select class="form-select" name="status">
-                                                <option value="Active">Active</option>
-                                                <option value="Inactive">Inactive</option>
-                                                <option value="Verified">Verified</option>
-                                                <option value="Blacklisted">Blacklisted</option>
-                                            </select>
+                                        <div class="col-md-6 mb-1">
+                                            <label class="form-label">Country</label>
+                                            <input type="text" class="form-control form-control-sm" name="country" value="India">
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Address Section -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-map-marker-alt"></i> Address Information</h5>
-                                <div class="row">
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label required">Office Address</label>
-                                        <textarea class="form-control" name="officeAddress" rows="3" required></textarea>
+                            <!-- Services Tab -->
+                            <div class="form-tab" id="services-tab">
+                                <!-- Labor Force Services -->
+                                <div class="service-section" id="laborSection">
+                                    <h5 class="section-title"><i class="fas fa-users"></i> Labor Force Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="laborForce[available]" id="laborAvailable" value="true" onchange="toggleLaborDetails()">
+                                        <label class="form-check-label" for="laborAvailable">
+                                            <strong>Provide Labor Force Services</strong>
+                                        </label>
                                     </div>
-                                </div>
 
-                                <div class="row">
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label">Storage Yard/Workshop Address</label>
-                                        <textarea class="form-control" name="storageYardAddress" rows="2"></textarea>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-3 mb-3">
-                                        <label class="form-label required">Pincode</label>
-                                        <input type="text" class="form-control" name="pincode" required>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <label class="form-label required">City</label>
-                                        <input type="text" class="form-control" name="city" required>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <label class="form-label required">District</label>
-                                        <input type="text" class="form-control" name="district" required>
-                                    </div>
-                                    <div class="col-md-3 mb-3">
-                                        <label class="form-label required">State</label>
-                                        <input type="text" class="form-control" name="state" required>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Country</label>
-                                        <input type="text" class="form-control" name="country" value="India">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Services Tab -->
-                        <div class="form-tab" id="services-tab">
-                            <!-- Labor Force Services -->
-                            <div class="service-section" id="laborSection">
-                                <h5 class="section-title"><i class="fas fa-users"></i> Labor Force Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="laborForce[available]" id="laborAvailable" value="true" onchange="toggleLaborDetails()">
-                                    <label class="form-check-label" for="laborAvailable">
-                                        <strong>Provide Labor Force Services</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="laborDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <button type="button" class="btn btn-sm btn-primary" onclick="addLaborType()">
-                                                <i class="fas fa-plus me-1"></i>Add Labor Type
-                                            </button>
+                                    <div id="laborDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <button type="button" class="btn btn-sm dynamic-add-btn" onclick="addLaborType()">
+                                                    <i class="fas fa-plus me-1"></i>Add Labor Type
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div id="laborTypesContainer">
-                                        <!-- Labor types will be added dynamically -->
-                                    </div>
-                                    <div class="row mt-3">
-                                        <div class="col-md-4">
-                                            <label class="form-label">Total Workers</label>
-                                            <input type="number" class="form-control" name="laborForce[totalWorkers]" min="0">
+                                        <div id="laborTypesContainer"></div>
+                                        <div class="row mt-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Total Workers</label>
+                                                <input type="number" class="form-control form-control-sm" name="laborForce[totalWorkers]" min="0">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Transportation Services -->
-                            <div class="service-section" id="transportSection">
-                                <h5 class="section-title"><i class="fas fa-truck"></i> Transportation Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="transportation[available]" id="transportAvailable" value="true" onchange="toggleTransportDetails()">
-                                    <label class="form-check-label" for="transportAvailable">
-                                        <strong>Provide Transportation Services</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="transportDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <button type="button" class="btn btn-sm btn-primary" onclick="addVehicle()">
-                                                <i class="fas fa-plus me-1"></i>Add Vehicle Type
-                                            </button>
-                                        </div>
+                                <!-- Transportation Services -->
+                                <div class="service-section" id="transportSection">
+                                    <h5 class="section-title"><i class="fas fa-truck"></i> Transportation Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="transportation[available]" id="transportAvailable" value="true" onchange="toggleTransportDetails()">
+                                        <label class="form-check-label" for="transportAvailable">
+                                            <strong>Provide Transportation Services</strong>
+                                        </label>
                                     </div>
-                                    <div id="vehiclesContainer">
-                                        <!-- Vehicles will be added dynamically -->
-                                    </div>
-                                    <div class="row mt-3">
-                                        <div class="col-md-12">
-                                            <label class="form-label">Materials Handled</label>
-                                            <select class="form-select" name="transportation[materialHandling]" multiple>
-                                                <option value="Sand">Sand</option>
-                                                <option value="Gravel">Gravel</option>
-                                                <option value="Cement">Cement</option>
-                                                <option value="Steel">Steel/Rebar</option>
-                                                <option value="Bricks">Bricks/Blocks</option>
-                                                <option value="Concrete">Ready-mix Concrete</option>
-                                                <option value="Debris">Construction Debris</option>
-                                                <option value="Equipment">Equipment/Machinery</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <!-- Equipment Rental Services -->
-                            <div class="service-section" id="equipmentSection">
-                                <h5 class="section-title"><i class="fas fa-tools"></i> Equipment Rental Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="equipmentRental[available]" id="equipmentAvailable" value="true" onchange="toggleEquipmentDetails()">
-                                    <label class="form-check-label" for="equipmentAvailable">
-                                        <strong>Provide Equipment Rental</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="equipmentDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <label class="form-label">Heavy Machinery Available</label>
-                                            <textarea class="form-control" name="heavyMachinery" placeholder="JCB, Excavator, Crane, Concrete Mixer, Vibrator, etc. (comma separated)"></textarea>
+                                    <div id="transportDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <button type="button" class="btn btn-sm dynamic-add-btn" onclick="addVehicle()">
+                                                    <i class="fas fa-plus me-1"></i>Add Vehicle Type
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="vehiclesContainer"></div>
+                                        <div class="row mt-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Materials Handled</label>
+                                                <select class="form-select form-select-sm" name="transportation[materialHandling]" multiple>
+                                                    <option value="Sand">Sand</option>
+                                                    <option value="Gravel">Gravel</option>
+                                                    <option value="Cement">Cement</option>
+                                                    <option value="Steel">Steel/Rebar</option>
+                                                    <option value="Bricks">Bricks/Blocks</option>
+                                                    <option value="Concrete">Ready-mix Concrete</option>
+                                                    <option value="Debris">Construction Debris</option>
+                                                    <option value="Equipment">Equipment/Machinery</option>
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Government Liaison Services -->
-                            <div class="service-section" id="govtSection">
-                                <h5 class="section-title"><i class="fas fa-file-contract"></i> Government Liaison Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="governmentLiaison[available]" id="govtLiaisonAvailable" value="true" onchange="toggleGovtDetails()">
-                                    <label class="form-check-label" for="govtLiaisonAvailable">
-                                        <strong>Handle Government Documentation & Approvals</strong>
-                                    </label>
+                                <!-- Equipment Rental Services -->
+                                <div class="service-section" id="equipmentSection">
+                                    <h5 class="section-title"><i class="fas fa-tools"></i> Equipment Rental Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="equipmentRental[available]" id="equipmentAvailable" value="true" onchange="toggleEquipmentDetails()">
+                                        <label class="form-check-label" for="equipmentAvailable">
+                                            <strong>Provide Equipment Rental</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="equipmentDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Heavy Machinery Available</label>
+                                                <textarea class="form-control form-control-sm" name="heavyMachinery" placeholder="JCB, Excavator, Crane, Concrete Mixer, Vibrator, etc. (comma separated)"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                
-                                <div id="govtDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <label class="form-label">Services Provided</label>
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Building Permit">
-                                                        <label class="form-check-label">Building Permit</label>
+
+                                <!-- Government Liaison Services -->
+                                <div class="service-section" id="govtSection">
+                                    <h5 class="section-title"><i class="fas fa-file-contract"></i> Government Liaison Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[available]" id="govtLiaisonAvailable" value="true" onchange="toggleGovtDetails()">
+                                        <label class="form-check-label" for="govtLiaisonAvailable">
+                                            <strong>Handle Government Documentation & Approvals</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="govtDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Services Provided</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Building Permit">
+                                                            <label class="form-check-label">Building Permit</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Municipal Approval">
+                                                            <label class="form-check-label">Municipal Approval</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Fire NOC">
+                                                            <label class="form-check-label">Fire NOC</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Pollution Control">
+                                                            <label class="form-check-label">Pollution Control Clearance</label>
+                                                        </div>
                                                     </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Municipal Approval">
-                                                        <label class="form-check-label">Municipal Approval</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Fire NOC">
-                                                        <label class="form-check-label">Fire NOC</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Pollution Control">
-                                                        <label class="form-check-label">Pollution Control Clearance</label>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Water Connection">
+                                                            <label class="form-check-label">Water Connection</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Electricity Connection">
+                                                            <label class="form-check-label">Electricity Connection</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Completion Certificate">
+                                                            <label class="form-check-label">Completion Certificate</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Occupancy Certificate">
+                                                            <label class="form-check-label">Occupancy Certificate</label>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Water Connection">
-                                                        <label class="form-check-label">Water Connection</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Municipalities Covered</label>
+                                                <textarea class="form-control form-control-sm" name="governmentLiaison[municipalitiesCovered]" placeholder="Enter municipality names, comma separated"></textarea>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <label class="form-label">Typical Timeframe</label>
+                                                <select class="form-select form-select-sm" name="governmentLiaison[typicalTimeframe]">
+                                                    <option value="">Select</option>
+                                                    <option value="1 week">1 week</option>
+                                                    <option value="2 weeks">2 weeks</option>
+                                                    <option value="1 month">1 month</option>
+                                                    <option value="1-2 months">1-2 months</option>
+                                                    <option value="2-3 months">2-3 months</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3 mb-3">
+                                                <label class="form-label">Success Rate (%)</label>
+                                                <input type="number" class="form-control form-control-sm" name="governmentLiaison[successRate]" min="0" max="100">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">Charges Structure</label>
+                                                <select class="form-select form-select-sm" name="governmentLiaison[charges]">
+                                                    <option value="">Select</option>
+                                                    <option value="Fixed per document">Fixed per document</option>
+                                                    <option value="Percentage of project">Percentage of project</option>
+                                                    <option value="Package deal">Package deal</option>
+                                                    <option value="Negotiable">Negotiable</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Contract Services -->
+                                <div class="service-section" id="contractSection">
+                                    <h5 class="section-title"><i class="fas fa-handshake"></i> Contract & Agreement Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="contractServices[available]" id="contractAvailable" value="true" onchange="toggleContractDetails()">
+                                        <label class="form-check-label" for="contractAvailable">
+                                            <strong>Provide Contract/Agreement Services</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="contractDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Document Types Prepared</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Work Contract">
+                                                            <label class="form-check-label">Work Contract</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Labor Agreement">
+                                                            <label class="form-check-label">Labor Agreement</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Material Supply Contract">
+                                                            <label class="form-check-label">Material Supply Contract</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Equipment Rental Agreement">
+                                                            <label class="form-check-label">Equipment Rental Agreement</label>
+                                                        </div>
                                                     </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Electricity Connection">
-                                                        <label class="form-check-label">Electricity Connection</label>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Sub-contractor Agreement">
+                                                            <label class="form-check-label">Sub-contractor Agreement</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Payment Terms Agreement">
+                                                            <label class="form-check-label">Payment Terms Agreement</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Quality Assurance Agreement">
+                                                            <label class="form-check-label">Quality Assurance Agreement</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Safety Compliance Agreement">
+                                                            <label class="form-check-label">Safety Compliance Agreement</label>
+                                                        </div>
                                                     </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Completion Certificate">
-                                                        <label class="form-check-label">Completion Certificate</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="contractServices[lawyerOnRetainer]" id="lawyerRetainer" value="true">
+                                                    <label class="form-check-label" for="lawyerRetainer">
+                                                        Lawyer on Retainer
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Document Preparation Fee</label>
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="number" class="form-control" name="contractServices[documentPreparationFee]" min="0">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Material Procurement -->
+                                <div class="service-section" id="materialSection">
+                                    <h5 class="section-title"><i class="fas fa-boxes"></i> Local Material Procurement</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="materialProcurement[available]" id="materialAvailable" value="true" onchange="toggleMaterialDetails()">
+                                        <label class="form-check-label" for="materialAvailable">
+                                            <strong>Arrange Local Material Supply</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="materialDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Materials Arranged</label>
+                                                <select class="form-select form-select-sm" name="materialProcurement[materials]" multiple>
+                                                    <option value="Cement">Cement</option>
+                                                    <option value="Steel/Rebar">Steel/Rebar</option>
+                                                    <option value="Bricks/Blocks">Bricks/Blocks</option>
+                                                    <option value="Sand">Sand</option>
+                                                    <option value="Aggregate">Aggregate</option>
+                                                    <option value="Tiles">Tiles</option>
+                                                    <option value="Paint">Paint</option>
+                                                    <option value="Electrical Items">Electrical Items</option>
+                                                    <option value="Plumbing Items">Plumbing Items</option>
+                                                    <option value="Wood/Timber">Wood/Timber</option>
+                                                    <option value="Glass">Glass</option>
+                                                    <option value="Sanitary Ware">Sanitary Ware</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Supplier Network Size</label>
+                                                <input type="number" class="form-control form-control-sm" name="materialProcurement[supplierNetworkSize]" min="0">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="form-check mt-4">
+                                                    <input class="form-check-input" type="checkbox" name="materialProcurement[discountAvailable]" id="discountAvailable" value="true">
+                                                    <label class="form-check-label" for="discountAvailable">
+                                                        Discount Available
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <div class="form-check mt-4">
+                                                    <input class="form-check-input" type="checkbox" name="materialProcurement[deliveryArrangement]" id="deliveryArrangement" value="true">
+                                                    <label class="form-check-label" for="deliveryArrangement">
+                                                        Delivery Arrangement
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Waste Management -->
+                                <div class="service-section" id="wasteSection">
+                                    <h5 class="section-title"><i class="fas fa-trash-alt"></i> Waste Management Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="wasteManagement[available]" id="wasteAvailable" value="true" onchange="toggleWasteDetails()">
+                                        <label class="form-check-label" for="wasteAvailable">
+                                            <strong>Provide Waste Management Services</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="wasteDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Services Provided</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Construction Debris Removal">
+                                                            <label class="form-check-label">Construction Debris Removal</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Dumping Ground Access">
+                                                            <label class="form-check-label">Dumping Ground Access</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Recycling Services">
+                                                            <label class="form-check-label">Recycling Services</label>
+                                                        </div>
                                                     </div>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Site Cleaning">
+                                                            <label class="form-check-label">Site Cleaning</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Waste Disposal Permits">
+                                                            <label class="form-check-label">Waste Disposal Permits</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Vehicles for Debris</label>
+                                                <input type="number" class="form-control form-control-sm" name="wasteManagement[vehiclesForDebris]" min="0">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Daily Capacity</label>
+                                                <input type="text" class="form-control form-control-sm" name="wasteManagement[dailyCapacity]" placeholder="e.g., 50 tonnes, 100 cubic meters">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Site Services -->
+                                <div class="service-section" id="siteSection">
+                                    <h5 class="section-title"><i class="fas fa-hard-hat"></i> Site Supervision Services</h5>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="siteServices[available]" id="siteAvailable" value="true" onchange="toggleSiteDetails()">
+                                        <label class="form-check-label" for="siteAvailable">
+                                            <strong>Provide Site Supervision Services</strong>
+                                        </label>
+                                    </div>
+
+                                    <div id="siteDetails" style="display: none;">
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label class="form-label">Services Provided</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="24/7 Security Guard">
+                                                            <label class="form-check-label">24/7 Security Guard</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Site Supervisor">
+                                                            <label class="form-check-label">Site Supervisor</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Quality Checker">
+                                                            <label class="form-check-label">Quality Checker</label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Safety Officer">
+                                                            <label class="form-check-label">Safety Officer</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Progress Photographer">
+                                                            <label class="form-check-label">Progress Photographer</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Daily Reporting">
+                                                            <label class="form-check-label">Daily Reporting</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Staff Available</label>
+                                                <input type="number" class="form-control form-control-sm" name="siteServices[staffAvailable]" min="0">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Reporting Format</label>
+                                                <select class="form-select form-select-sm" name="siteServices[reportingFormat]">
+                                                    <option value="">Select</option>
+                                                    <option value="Daily">Daily</option>
+                                                    <option value="Weekly">Weekly</option>
+                                                    <option value="Monthly">Monthly</option>
+                                                    <option value="As Required">As Required</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Government Tab -->
+                            <div class="form-tab" id="government-tab">
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-network-wired"></i> Government Contacts</h5>
+
+                                    <div class="row mb-3">
+                                        <div class="col-md-12">
+                                            <button type="button" class="btn btn-sm dynamic-add-btn" onclick="addMunicipalContact()">
+                                                <i class="fas fa-plus me-1"></i>Add Municipal Contact
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="municipalContactsContainer"></div>
+
+                                    <div class="row mt-3">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">Local Police Station</label>
+                                            <input type="text" class="form-control form-control-sm" name="governmentContacts[localPoliceStation]">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">Fire Station Contact</label>
+                                            <input type="text" class="form-control form-control-sm" name="governmentContacts[fireStationContact]">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">Labor Department Contact</label>
+                                            <input type="text" class="form-control form-control-sm" name="governmentContacts[laborDepartmentContact]">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Operational Area -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-map-marked-alt"></i> Operational Area</h5>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Cities Covered</label>
+                                            <textarea class="form-control form-control-sm" name="operationalArea[cities]" placeholder="Enter cities, comma separated"></textarea>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Districts Covered</label>
+                                            <textarea class="form-control form-control-sm" name="operationalArea[districts]" placeholder="Enter districts, comma separated"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Operational Radius</label>
+                                            <select class="form-select form-select-sm" name="operationalArea[radius]">
+                                                <option value="">Select</option>
+                                                <option value="Within City">Within City</option>
+                                                <option value="25km radius">25km radius</option>
+                                                <option value="50km radius">50km radius</option>
+                                                <option value="100km radius">100km radius</option>
+                                                <option value="State-wide">State-wide</option>
+                                                <option value="All India">All India</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Tab -->
+                            <div class="form-tab" id="additional-tab">
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-money-check-alt"></i> Payment Terms</h5>
+
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">Advance Percentage</label>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control" name="paymentTerms[advancePercentage]" min="0" max="100">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="form-check mt-4">
+                                                <input class="form-check-input" type="checkbox" name="paymentTerms[milestonePayments]" id="milestonePayments" value="true">
+                                                <label class="form-check-label" for="milestonePayments">
+                                                    Milestone Payments Accepted
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">Credit Period (days)</label>
+                                            <input type="number" class="form-control form-control-sm" name="paymentTerms[creditPeriod]" min="0">
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label">Payment Methods Accepted</label>
+                                            <div class="row">
+                                                <div class="col-md-3">
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="governmentLiaison[services]" value="Occupancy Certificate">
-                                                        <label class="form-check-label">Occupancy Certificate</label>
+                                                        <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Cash">
+                                                        <label class="form-check-label">Cash</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Cheque">
+                                                        <label class="form-check-label">Cheque</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Bank Transfer">
+                                                        <label class="form-check-label">Bank Transfer</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="UPI">
+                                                        <label class="form-check-label">UPI</label>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Municipalities Covered</label>
-                                            <textarea class="form-control" name="governmentLiaison[municipalitiesCovered]" placeholder="Enter municipality names, comma separated"></textarea>
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label class="form-label">Typical Timeframe</label>
-                                            <select class="form-select" name="governmentLiaison[typicalTimeframe]">
-                                                <option value="">Select</option>
-                                                <option value="1 week">1 week</option>
-                                                <option value="2 weeks">2 weeks</option>
-                                                <option value="1 month">1 month</option>
-                                                <option value="1-2 months">1-2 months</option>
-                                                <option value="2-3 months">2-3 months</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label class="form-label">Success Rate (%)</label>
-                                            <input type="number" class="form-control" name="governmentLiaison[successRate]" min="0" max="100">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Charges Structure</label>
-                                            <select class="form-select" name="governmentLiaison[charges]">
-                                                <option value="">Select</option>
-                                                <option value="Fixed per document">Fixed per document</option>
-                                                <option value="Percentage of project">Percentage of project</option>
-                                                <option value="Package deal">Package deal</option>
-                                                <option value="Negotiable">Negotiable</option>
-                                            </select>
-                                        </div>
-                                    </div>
                                 </div>
-                            </div>
 
-                            <!-- Contract Services -->
-                            <div class="service-section" id="contractSection">
-                                <h5 class="section-title"><i class="fas fa-handshake"></i> Contract & Agreement Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="contractServices[available]" id="contractAvailable" value="true" onchange="toggleContractDetails()">
-                                    <label class="form-check-label" for="contractAvailable">
-                                        <strong>Provide Contract/Agreement Services</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="contractDetails" style="display: none;">
+                                <!-- Certifications & Insurance -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-award"></i> Certifications & Insurance</h5>
+
                                     <div class="row mb-3">
                                         <div class="col-md-12">
-                                            <label class="form-label">Document Types Prepared</label>
+                                            <label class="form-label">Certifications</label>
                                             <div class="row">
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Work Contract">
-                                                        <label class="form-check-label">Work Contract</label>
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="MSME Registered">
+                                                        <label class="form-check-label">MSME Registered</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Labor Agreement">
-                                                        <label class="form-check-label">Labor Agreement</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Material Supply Contract">
-                                                        <label class="form-check-label">Material Supply Contract</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Equipment Rental Agreement">
-                                                        <label class="form-check-label">Equipment Rental Agreement</label>
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="GST Registered">
+                                                        <label class="form-check-label">GST Registered</label>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Sub-contractor Agreement">
-                                                        <label class="form-check-label">Sub-contractor Agreement</label>
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="Labor License">
+                                                        <label class="form-check-label">Labor License</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Payment Terms Agreement">
-                                                        <label class="form-check-label">Payment Terms Agreement</label>
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="Police Verification">
+                                                        <label class="form-check-label">Police Verified</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="Bank Verified">
+                                                        <label class="form-check-label">Bank Verified</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Quality Assurance Agreement">
-                                                        <label class="form-check-label">Quality Assurance Agreement</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="contractServices[documentTypes]" value="Safety Compliance Agreement">
-                                                        <label class="form-check-label">Safety Compliance Agreement</label>
+                                                        <input class="form-check-input" type="checkbox" name="certifications" value="Chamber of Commerce Member">
+                                                        <label class="form-check-label">Chamber of Commerce Member</label>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-                                    
+
+                                    <!-- Insurance -->
                                     <div class="row">
-                                        <div class="col-md-4 mb-3">
+                                        <div class="col-md-3 mb-3">
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="contractServices[lawyerOnRetainer]" id="lawyerRetainer" value="true">
-                                                <label class="form-check-label" for="lawyerRetainer">
-                                                    Lawyer on Retainer
+                                                <input class="form-check-input" type="checkbox" name="insurance[hasInsurance]" id="hasInsuranceCheck" value="true" onchange="toggleInsuranceDetails()">
+                                                <label class="form-check-label" for="hasInsuranceCheck">
+                                                    <strong>Has Insurance</strong>
                                                 </label>
                                             </div>
                                         </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Document Preparation Fee</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">₹</span>
-                                                <input type="number" class="form-control" name="contractServices[documentPreparationFee]" min="0">
+                                    </div>
+
+                                    <div id="insuranceDetails" style="display: none;">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Insurance Types</label>
+                                                <select class="form-select form-select-sm" name="insurance[types]" multiple>
+                                                    <option value="Worker Compensation">Worker Compensation</option>
+                                                    <option value="Equipment Insurance">Equipment Insurance</option>
+                                                    <option value="Third Party Liability">Third Party Liability</option>
+                                                    <option value="Vehicle Insurance">Vehicle Insurance</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Insurance Company</label>
+                                                <input type="text" class="form-control form-control-sm" name="insurance[insuranceCompany]">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Policy Number</label>
+                                                <input type="text" class="form-control form-control-sm" name="insurance[policyNo]">
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">Valid Until</label>
+                                                <input type="date" class="form-control form-control-sm" name="insurance[validUpto]">
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Material Procurement -->
-                            <div class="service-section" id="materialSection">
-                                <h5 class="section-title"><i class="fas fa-boxes"></i> Local Material Procurement</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="materialProcurement[available]" id="materialAvailable" value="true" onchange="toggleMaterialDetails()">
-                                    <label class="form-check-label" for="materialAvailable">
-                                        <strong>Arrange Local Material Supply</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="materialDetails" style="display: none;">
-                                    <div class="row mb-3">
+                                <!-- Past Projects -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-project-diagram"></i> Past Projects & References</h5>
+
+                                    <div class="row">
                                         <div class="col-md-12">
-                                            <label class="form-label">Materials Arranged</label>
-                                            <select class="form-select" name="materialProcurement[materials]" multiple>
-                                                <option value="Cement">Cement</option>
-                                                <option value="Steel/Rebar">Steel/Rebar</option>
-                                                <option value="Bricks/Blocks">Bricks/Blocks</option>
-                                                <option value="Sand">Sand</option>
-                                                <option value="Aggregate">Aggregate</option>
-                                                <option value="Tiles">Tiles</option>
-                                                <option value="Paint">Paint</option>
-                                                <option value="Electrical Items">Electrical Items</option>
-                                                <option value="Plumbing Items">Plumbing Items</option>
-                                                <option value="Wood/Timber">Wood/Timber</option>
-                                                <option value="Glass">Glass</option>
-                                                <option value="Sanitary Ware">Sanitary Ware</option>
+                                            <button type="button" class="btn btn-sm dynamic-add-btn mb-3" onclick="addPastProject()">
+                                                <i class="fas fa-plus me-1"></i>Add Past Project
+                                            </button>
+                                            <div id="pastProjectsContainer"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Availability & Languages -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-calendar-check"></i> Availability & Languages</h5>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Availability</label>
+                                            <select class="form-select form-select-sm" name="availability">
+                                                <option value="Immediately Available">Immediately Available</option>
+                                                <option value="Available in 1 week">Available in 1 week</option>
+                                                <option value="Available in 2 weeks">Available in 2 weeks</option>
+                                                <option value="Currently Booked">Currently Booked</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Languages Spoken</label>
+                                            <select class="form-select form-select-sm" name="languagesSpoken" multiple>
+                                                <option value="Hindi">Hindi</option>
+                                                <option value="English">English</option>
+                                                <option value="Marathi">Marathi</option>
+                                                <option value="Gujarati">Gujarati</option>
+                                                <option value="Tamil">Tamil</option>
+                                                <option value="Telugu">Telugu</option>
+                                                <option value="Kannada">Kannada</option>
+                                                <option value="Malayalam">Malayalam</option>
+                                                <option value="Bengali">Bengali</option>
+                                                <option value="Punjabi">Punjabi</option>
                                             </select>
                                         </div>
                                     </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Supplier Network Size</label>
-                                            <input type="number" class="form-control" name="materialProcurement[supplierNetworkSize]" min="0">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <div class="form-check mt-4">
-                                                <input class="form-check-input" type="checkbox" name="materialProcurement[discountAvailable]" id="discountAvailable" value="true">
-                                                <label class="form-check-label" for="discountAvailable">
-                                                    Discount Available
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <div class="form-check mt-4">
-                                                <input class="form-check-input" type="checkbox" name="materialProcurement[deliveryArrangement]" id="deliveryArrangement" value="true">
-                                                <label class="form-check-label" for="deliveryArrangement">
-                                                    Delivery Arrangement
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <!-- Waste Management -->
-                            <div class="service-section" id="wasteSection">
-                                <h5 class="section-title"><i class="fas fa-trash-alt"></i> Waste Management Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="wasteManagement[available]" id="wasteAvailable" value="true" onchange="toggleWasteDetails()">
-                                    <label class="form-check-label" for="wasteAvailable">
-                                        <strong>Provide Waste Management Services</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="wasteDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <label class="form-label">Services Provided</label>
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Construction Debris Removal">
-                                                        <label class="form-check-label">Construction Debris Removal</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Dumping Ground Access">
-                                                        <label class="form-check-label">Dumping Ground Access</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Recycling Services">
-                                                        <label class="form-check-label">Recycling Services</label>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Site Cleaning">
-                                                        <label class="form-check-label">Site Cleaning</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="wasteManagement[services]" value="Waste Disposal Permits">
-                                                        <label class="form-check-label">Waste Disposal Permits</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
                                     <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Vehicles for Debris</label>
-                                            <input type="number" class="form-control" name="wasteManagement[vehiclesForDebris]" min="0">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Daily Capacity</label>
-                                            <input type="text" class="form-control" name="wasteManagement[dailyCapacity]" placeholder="e.g., 50 tonnes, 100 cubic meters">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Site Services -->
-                            <div class="service-section" id="siteSection">
-                                <h5 class="section-title"><i class="fas fa-hard-hat"></i> Site Supervision Services</h5>
-                                <div class="form-check mb-3">
-                                    <input class="form-check-input" type="checkbox" name="siteServices[available]" id="siteAvailable" value="true" onchange="toggleSiteDetails()">
-                                    <label class="form-check-label" for="siteAvailable">
-                                        <strong>Provide Site Supervision Services</strong>
-                                    </label>
-                                </div>
-                                
-                                <div id="siteDetails" style="display: none;">
-                                    <div class="row mb-3">
-                                        <div class="col-md-12">
-                                            <label class="form-label">Services Provided</label>
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="24/7 Security Guard">
-                                                        <label class="form-check-label">24/7 Security Guard</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Site Supervisor">
-                                                        <label class="form-check-label">Site Supervisor</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Quality Checker">
-                                                        <label class="form-check-label">Quality Checker</label>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Safety Officer">
-                                                        <label class="form-check-label">Safety Officer</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Progress Photographer">
-                                                        <label class="form-check-label">Progress Photographer</label>
-                                                    </div>
-                                                    <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="siteServices[services]" value="Daily Reporting">
-                                                        <label class="form-check-label">Daily Reporting</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Staff Available</label>
-                                            <input type="number" class="form-control" name="siteServices[staffAvailable]" min="0">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Reporting Format</label>
-                                            <select class="form-select" name="siteServices[reportingFormat]">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Response Time</label>
+                                            <select class="form-select form-select-sm" name="responseTime">
                                                 <option value="">Select</option>
-                                                <option value="Daily">Daily</option>
-                                                <option value="Weekly">Weekly</option>
-                                                <option value="Monthly">Monthly</option>
-                                                <option value="As Required">As Required</option>
+                                                <option value="Within 1 hour">Within 1 hour</option>
+                                                <option value="Within 4 hours">Within 4 hours</option>
+                                                <option value="Within 24 hours">Within 24 hours</option>
+                                                <option value="Within 48 hours">Within 48 hours</option>
                                             </select>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
 
-                        <!-- Government Tab -->
-                        <div class="form-tab" id="government-tab">
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-network-wired"></i> Government Contacts</h5>
-                                
-                                <div class="row mb-3">
-                                    <div class="col-md-12">
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="addMunicipalContact()">
-                                            <i class="fas fa-plus me-1"></i>Add Municipal Contact
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                <div id="municipalContactsContainer">
-                                    <!-- Municipal contacts will be added dynamically -->
-                                </div>
-                                
-                                <div class="row mt-3">
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Local Police Station</label>
-                                        <input type="text" class="form-control" name="governmentContacts[localPoliceStation]">
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Fire Station Contact</label>
-                                        <input type="text" class="form-control" name="governmentContacts[fireStationContact]">
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Labor Department Contact</label>
-                                        <input type="text" class="form-control" name="governmentContacts[laborDepartmentContact]">
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Operational Area -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-map-marked-alt"></i> Operational Area</h5>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Cities Covered</label>
-                                        <textarea class="form-control" name="operationalArea[cities]" placeholder="Enter cities, comma separated"></textarea>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Districts Covered</label>
-                                        <textarea class="form-control" name="operationalArea[districts]" placeholder="Enter districts, comma separated"></textarea>
-                                    </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Operational Radius</label>
-                                        <select class="form-select" name="operationalArea[radius]">
-                                            <option value="">Select</option>
-                                            <option value="Within City">Within City</option>
-                                            <option value="25km radius">25km radius</option>
-                                            <option value="50km radius">50km radius</option>
-                                            <option value="100km radius">100km radius</option>
-                                            <option value="State-wide">State-wide</option>
-                                            <option value="All India">All India</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                <!-- Description -->
+                                <div class="form-section">
+                                    <h5 class="section-title"><i class="fas fa-file-alt"></i> Description</h5>
 
-                        <!-- Additional Tab -->
-                        <div class="form-tab" id="additional-tab">
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-money-check-alt"></i> Payment Terms</h5>
-                                
-                                <div class="row">
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Advance Percentage</label>
-                                        <div class="input-group">
-                                            <input type="number" class="form-control" name="paymentTerms[advancePercentage]" min="0" max="100">
-                                            <span class="input-group-text">%</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <div class="form-check mt-4">
-                                            <input class="form-check-input" type="checkbox" name="paymentTerms[milestonePayments]" id="milestonePayments" value="true">
-                                            <label class="form-check-label" for="milestonePayments">
-                                                Milestone Payments Accepted
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Credit Period (days)</label>
-                                        <input type="number" class="form-control" name="paymentTerms[creditPeriod]" min="0">
-                                    </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label">Payment Methods Accepted</label>
-                                        <div class="row">
-                                            <div class="col-md-3">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Cash">
-                                                    <label class="form-check-label">Cash</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Cheque">
-                                                    <label class="form-check-label">Cheque</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="Bank Transfer">
-                                                    <label class="form-check-label">Bank Transfer</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="paymentTerms[paymentMethods]" value="UPI">
-                                                    <label class="form-check-label">UPI</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Certifications -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-award"></i> Certifications & Insurance</h5>
-                                
-                                <div class="row mb-3">
-                                    <div class="col-md-12">
-                                        <label class="form-label">Certifications</label>
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="MSME Registered">
-                                                    <label class="form-check-label">MSME Registered</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="GST Registered">
-                                                    <label class="form-check-label">GST Registered</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="Labor License">
-                                                    <label class="form-check-label">Labor License</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="Police Verification">
-                                                    <label class="form-check-label">Police Verified</label>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="Bank Verified">
-                                                    <label class="form-check-label">Bank Verified</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="certifications" value="Chamber of Commerce Member">
-                                                    <label class="form-check-label">Chamber of Commerce Member</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Insurance -->
-                                <div class="row">
-                                    <div class="col-md-3 mb-3">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="insurance[hasInsurance]" id="hasInsuranceCheck" value="true" onchange="toggleInsuranceDetails()">
-                                            <label class="form-check-label" for="hasInsuranceCheck">
-                                                <strong>Has Insurance</strong>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div id="insuranceDetails" style="display: none;">
                                     <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Insurance Types</label>
-                                            <select class="form-select" name="insurance[types]" multiple>
-                                                <option value="Worker Compensation">Worker Compensation</option>
-                                                <option value="Equipment Insurance">Equipment Insurance</option>
-                                                <option value="Third Party Liability">Third Party Liability</option>
-                                                <option value="Vehicle Insurance">Vehicle Insurance</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Insurance Company</label>
-                                            <input type="text" class="form-control" name="insurance[insuranceCompany]">
-                                        </div>
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Policy Number</label>
-                                            <input type="text" class="form-control" name="insurance[policyNo]">
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-4 mb-3">
-                                            <label class="form-label">Valid Until</label>
-                                            <input type="date" class="form-control" name="insurance[validUpto]">
+                                        <div class="col-md-12 mb-3">
+                                            <label class="form-label">About Your Services</label>
+                                            <textarea class="form-control form-control-sm" name="description" rows="4" placeholder="Describe your services, expertise, strengths, etc."></textarea>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            
-                            <!-- Past Projects -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-project-diagram"></i> Past Projects & References</h5>
-                                
-                                <div class="row">
-                                    <div class="col-md-12">
-                                        <button type="button" class="btn btn-sm btn-primary mb-3" onclick="addPastProject()">
-                                            <i class="fas fa-plus me-1"></i>Add Past Project
-                                        </button>
-                                        <div id="pastProjectsContainer">
-                                            <!-- Past projects will be added dynamically -->
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Availability & Languages -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-calendar-check"></i> Availability & Languages</h5>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Availability</label>
-                                        <select class="form-select" name="availability">
-                                            <option value="Immediately Available">Immediately Available</option>
-                                            <option value="Available in 1 week">Available in 1 week</option>
-                                            <option value="Available in 2 weeks">Available in 2 weeks</option>
-                                            <option value="Currently Booked">Currently Booked</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Languages Spoken</label>
-                                        <select class="form-select" name="languagesSpoken" multiple>
-                                            <option value="Hindi">Hindi</option>
-                                            <option value="English">English</option>
-                                            <option value="Marathi">Marathi</option>
-                                            <option value="Gujarati">Gujarati</option>
-                                            <option value="Tamil">Tamil</option>
-                                            <option value="Telugu">Telugu</option>
-                                            <option value="Kannada">Kannada</option>
-                                            <option value="Malayalam">Malayalam</option>
-                                            <option value="Bengali">Bengali</option>
-                                            <option value="Punjabi">Punjabi</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Response Time</label>
-                                        <select class="form-select" name="responseTime">
-                                            <option value="">Select</option>
-                                            <option value="Within 1 hour">Within 1 hour</option>
-                                            <option value="Within 4 hours">Within 4 hours</option>
-                                            <option value="Within 24 hours">Within 24 hours</option>
-                                            <option value="Within 48 hours">Within 48 hours</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Description -->
-                            <div class="form-section">
-                                <h5 class="section-title"><i class="fas fa-file-alt"></i> Description</h5>
-                                
-                                <div class="row">
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label">About Your Services</label>
-                                        <textarea class="form-control" name="description" rows="4" placeholder="Describe your services, expertise, strengths, etc."></textarea>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Terms & Submit -->
-                            <div class="form-section">
-                                <div class="form-check mb-4">
-                                    <input class="form-check-input" type="checkbox" name="termsAccepted" id="termsAccepted" value="true" required>
-                                    <label class="form-check-label" for="termsAccepted">
-                                        I agree to the terms and conditions and confirm that all information provided is accurate.
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
 
-                        <!-- Form Footer -->
-                        <div class="form-footer">
-                            <div class="d-flex justify-content-between">
-                                <button type="button" class="btn btn-cancel" onclick="previousTab()">
-                                    <i class="fas fa-arrow-left me-2"></i>Previous
-                                </button>
-                                
-                                <button type="button" class="btn btn-submit" onclick="nextTab()">
-                                    Next<i class="fas fa-arrow-right ms-2"></i>
-                                </button>
+                                <!-- Terms & Submit -->
+                                <div class="form-section">
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" name="termsAccepted" id="termsAccepted" value="true" required>
+                                        <label class="form-check-label small" for="termsAccepted">
+                                            I agree to the terms and conditions and confirm that all information provided is accurate.
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
-                            
-                            <div class="mt-4" id="submitContainer" style="display: none;">
-                                <button type="submit" class="btn btn-submit">
-                                    <i class="fas fa-check-circle me-2"></i>Submit Registration
-                                </button>
-                                <button type="reset" class="btn btn-cancel ms-3">
-                                    <i class="fas fa-redo me-2"></i>Reset Form
-                                </button>
+
+                            <!-- Form Footer -->
+                            <div class="form-footer">
+                                <div class="d-flex justify-content-between">
+                                    <button type="button" class="btn btn-cancel" onclick="previousTab()">
+                                        <i class="fas fa-arrow-left me-2"></i>Previous
+                                    </button>
+
+                                    <button type="button" class="btn btn-submit" onclick="nextTab()">
+                                        Next<i class="fas fa-arrow-right ms-2"></i>
+                                    </button>
+                                </div>
+
+                                <div class="mt-3" id="submitContainer" style="display: none;">
+                                    <button type="submit" class="btn btn-submit mt-2">
+                                        <i class="fas fa-check-circle me-2"></i>Submit Registration
+                                    </button>
+                                    <button type="reset" class="btn btn-cancel mt-2 ms-2">
+                                        <i class="fas fa-redo me-2"></i>Reset Form
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    </form>
+                        </form>
+                    </div> <!-- form-container -->
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
         // Tab Management
@@ -1345,51 +1353,46 @@
         const tabContents = document.querySelectorAll('.form-tab');
         const steps = document.querySelectorAll('.step');
         let currentTab = 0;
-        
+
         // Dynamic form element counters
         let laborCounter = 0;
         let vehicleCounter = 0;
         let municipalContactCounter = 0;
         let pastProjectCounter = 0;
-        
-        // Show specific tab
+
         function showTab(n) {
             tabContents.forEach(tab => tab.classList.remove('active'));
             tabs.forEach(tab => tab.classList.remove('active'));
-            steps.forEach(step => step.classList.remove('active'));
-            
+            steps.forEach(step => {
+                step.classList.remove('active');
+                step.classList.remove('completed');
+            });
+
             tabContents[n].classList.add('active');
             tabs[n].classList.add('active');
             steps[n].classList.add('active');
-            
+
             for (let i = 0; i < n; i++) {
                 steps[i].classList.add('completed');
             }
-            
+
             currentTab = n;
-            
+
             const submitContainer = document.getElementById('submitContainer');
-            const nextBtn = document.querySelector('.btn-submit');
-            const prevBtn = document.querySelector('.btn-cancel');
-            
+            const nextBtn = document.querySelector('.form-footer .btn-submit'); // Next button
+            const prevBtn = document.querySelector('.form-footer .btn-cancel');
+
             if (n === tabContents.length - 1) {
                 submitContainer.style.display = 'block';
                 nextBtn.style.display = 'none';
-                prevBtn.innerHTML = '<i class="fas fa-arrow-left me-2"></i>Previous';
+                prevBtn.style.visibility = 'visible';
             } else {
                 submitContainer.style.display = 'none';
-                nextBtn.style.display = 'inline-block';
-                prevBtn.innerHTML = '<i class="fas fa-arrow-left me-2"></i>Previous';
-                
-                if (n === 0) {
-                    prevBtn.style.visibility = 'hidden';
-                } else {
-                    prevBtn.style.visibility = 'visible';
-                }
+                nextBtn.style.display = 'inline-flex';
+                prevBtn.style.visibility = (n === 0) ? 'hidden' : 'visible';
             }
         }
-        
-        // Navigation functions
+
         function nextTab() {
             if (validateCurrentTab()) {
                 if (currentTab < tabContents.length - 1) {
@@ -1397,30 +1400,30 @@
                 }
             }
         }
-        
+
         function previousTab() {
             if (currentTab > 0) {
                 showTab(currentTab - 1);
             }
         }
-        
+
         // Toggle service sections based on role
         function toggleServiceSections() {
             const role = document.querySelector('[name="role"]').value;
-            
+
             // Reset all checkboxes
             document.querySelectorAll('.service-section input[type="checkbox"]').forEach(cb => {
                 cb.checked = false;
             });
-            
-            // Hide all service section details
-            document.querySelectorAll('#laborDetails, #transportDetails, #equipmentDetails, #govtDetails, #contractDetails, #materialDetails, #wasteDetails, #siteDetails')
-                .forEach(section => {
-                    section.style.display = 'none';
-                });
-            
-            // Auto-check relevant services based on role
-            switch(role) {
+
+            // Hide all service details
+            ['laborDetails', 'transportDetails', 'equipmentDetails', 'govtDetails', 'contractDetails',
+             'materialDetails', 'wasteDetails', 'siteDetails'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+
+            switch (role) {
                 case 'Labor Contractor':
                     document.getElementById('laborAvailable').checked = true;
                     toggleLaborDetails();
@@ -1444,7 +1447,6 @@
                     toggleGovtDetails();
                     break;
                 case 'Full-service Coordinator':
-                    // Check all services
                     document.querySelectorAll('.service-section input[type="checkbox"]').forEach(cb => {
                         cb.checked = true;
                     });
@@ -1459,20 +1461,14 @@
                     break;
             }
         }
-        
-        // Toggle detailed sections
+
         function toggleSectionDetails(sectionId) {
             const details = document.getElementById(sectionId + 'Details');
             const checkbox = document.getElementById(sectionId + 'Available');
-            
-            if (checkbox.checked) {
-                details.style.display = 'block';
-            } else {
-                details.style.display = 'none';
-            }
+            if (!details || !checkbox) return;
+            details.style.display = checkbox.checked ? 'block' : 'none';
         }
-        
-        // Create shortcuts for each section
+
         function toggleLaborDetails() { toggleSectionDetails('labor'); }
         function toggleTransportDetails() { toggleSectionDetails('transport'); }
         function toggleEquipmentDetails() { toggleSectionDetails('equipment'); }
@@ -1481,8 +1477,15 @@
         function toggleMaterialDetails() { toggleSectionDetails('material'); }
         function toggleWasteDetails() { toggleSectionDetails('waste'); }
         function toggleSiteDetails() { toggleSectionDetails('site'); }
-        function toggleInsuranceDetails() { toggleSectionDetails('insurance'); }
-        
+
+        // Insurance uses different ids -> handle separately
+        function toggleInsuranceDetails() {
+            const checkbox = document.getElementById('hasInsuranceCheck');
+            const details = document.getElementById('insuranceDetails');
+            if (!details || !checkbox) return;
+            details.style.display = checkbox.checked ? 'block' : 'none';
+        }
+
         // Add Labor Type
         function addLaborType() {
             laborCounter++;
@@ -1493,7 +1496,7 @@
                 <div class="row">
                     <div class="col-md-4">
                         <label class="form-label">Labor Category</label>
-                        <select class="form-select" name="laborForce[types][${laborCounter}][category]">
+                        <select class="form-select form-select-sm" name="laborForce[types][${laborCounter}][category]">
                             <option value="">Select Category</option>
                             <option value="Mason">Mason</option>
                             <option value="Carpenter">Carpenter</option>
@@ -1509,15 +1512,15 @@
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Count</label>
-                        <input type="number" class="form-control" name="laborForce[types][${laborCounter}][count]" min="0">
+                        <input type="number" class="form-control form-control-sm" name="laborForce[types][${laborCounter}][count]" min="0">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Daily Rate (₹)</label>
-                        <input type="number" class="form-control" name="laborForce[types][${laborCounter}][dailyRate]" min="0">
+                        <input type="number" class="form-control form-control-sm" name="laborForce[types][${laborCounter}][dailyRate]" min="0">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Experience</label>
-                        <select class="form-select" name="laborForce[types][${laborCounter}][experience]">
+                        <select class="form-select form-select-sm" name="laborForce[types][${laborCounter}][experience]">
                             <option value="">Select</option>
                             <option value="Beginner">Beginner</option>
                             <option value="Intermediate">Intermediate</option>
@@ -1525,7 +1528,7 @@
                         </select>
                     </div>
                     <div class="col-md-1 d-flex align-items-end">
-                        <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.parentElement.remove()">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.labor-row').remove()">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -1533,7 +1536,7 @@
             `;
             container.appendChild(laborDiv);
         }
-        
+
         // Add Vehicle
         function addVehicle() {
             vehicleCounter++;
@@ -1544,7 +1547,7 @@
                 <div class="row">
                     <div class="col-md-3">
                         <label class="form-label">Vehicle Type</label>
-                        <select class="form-select" name="transportation[vehicles][${vehicleCounter}][type]">
+                        <select class="form-select form-select-sm" name="transportation[vehicles][${vehicleCounter}][type]">
                             <option value="">Select Type</option>
                             <option value="Truck">Truck</option>
                             <option value="Tipper">Tipper</option>
@@ -1559,26 +1562,26 @@
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Count</label>
-                        <input type="number" class="form-control" name="transportation[vehicles][${vehicleCounter}][count]" min="0">
+                        <input type="number" class="form-control form-control-sm" name="transportation[vehicles][${vehicleCounter}][count]" min="0">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Capacity</label>
-                        <input type="text" class="form-control" name="transportation[vehicles][${vehicleCounter}][capacity]" placeholder="e.g., 10-ton">
+                        <input type="text" class="form-control form-control-sm" name="transportation[vehicles][${vehicleCounter}][capacity]" placeholder="e.g., 10-ton">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Daily Rental (₹)</label>
-                        <input type="number" class="form-control" name="transportation[vehicles][${vehicleCounter}][dailyRental]" min="0">
+                        <input type="number" class="form-control form-control-sm" name="transportation[vehicles][${vehicleCounter}][dailyRental]" min="0">
                     </div>
                     <div class="col-md-2">
                         <div class="form-check mt-4">
                             <input class="form-check-input" type="checkbox" name="transportation[vehicles][${vehicleCounter}][operatorIncluded]" id="operator${vehicleCounter}" value="true">
-                            <label class="form-check-label" for="operator${vehicleCounter}">
+                            <label class="form-check-label small" for="operator${vehicleCounter}">
                                 Operator Included
                             </label>
                         </div>
                     </div>
                     <div class="col-md-1 d-flex align-items-end">
-                        <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.parentElement.remove()">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.vehicle-row').remove()">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -1586,7 +1589,7 @@
             `;
             container.appendChild(vehicleDiv);
         }
-        
+
         // Add Municipal Contact
         function addMunicipalContact() {
             municipalContactCounter++;
@@ -1597,22 +1600,22 @@
                 <div class="row">
                     <div class="col-md-3">
                         <label class="form-label">Department</label>
-                        <input type="text" class="form-control" name="governmentContacts[municipalityContacts][${municipalContactCounter}][department]" placeholder="e.g., Building Permission">
+                        <input type="text" class="form-control form-control-sm" name="governmentContacts[municipalityContacts][${municipalContactCounter}][department]" placeholder="e.g., Building Permission">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Contact Person</label>
-                        <input type="text" class="form-control" name="governmentContacts[municipalityContacts][${municipalContactCounter}][contactPerson]">
+                        <input type="text" class="form-control form-control-sm" name="governmentContacts[municipalityContacts][${municipalContactCounter}][contactPerson]">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">Position</label>
-                        <input type="text" class="form-control" name="governmentContacts[municipalityContacts][${municipalContactCounter}][position]" placeholder="e.g., Officer, Clerk">
+                        <input type="text" class="form-control form-control-sm" name="governmentContacts[municipalityContacts][${municipalContactCounter}][position]" placeholder="e.g., Officer, Clerk">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Phone Number</label>
-                        <input type="text" class="form-control" name="governmentContacts[municipalityContacts][${municipalContactCounter}][phone]">
+                        <input type="text" class="form-control form-control-sm" name="governmentContacts[municipalityContacts][${municipalContactCounter}][phone]">
                     </div>
                     <div class="col-md-1 d-flex align-items-end">
-                        <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.parentElement.remove()">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.contact-row').remove()">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -1620,7 +1623,7 @@
             `;
             container.appendChild(contactDiv);
         }
-        
+
         // Add Past Project
         function addPastProject() {
             pastProjectCounter++;
@@ -1631,34 +1634,34 @@
                 <div class="row">
                     <div class="col-md-4 mb-2">
                         <label class="form-label">Client Name</label>
-                        <input type="text" class="form-control" name="pastProjects[${pastProjectCounter}][clientName]">
+                        <input type="text" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][clientName]">
                     </div>
                     <div class="col-md-4 mb-2">
                         <label class="form-label">Project Type</label>
-                        <input type="text" class="form-control" name="pastProjects[${pastProjectCounter}][projectType]" placeholder="e.g., Residential Building">
+                        <input type="text" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][projectType]" placeholder="e.g., Residential Building">
                     </div>
                     <div class="col-md-4 mb-2">
                         <label class="form-label">Duration</label>
-                        <input type="text" class="form-control" name="pastProjects[${pastProjectCounter}][duration]" placeholder="e.g., 6 months">
+                        <input type="text" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][duration]" placeholder="e.g., 6 months">
                     </div>
                     <div class="col-md-6 mb-2">
                         <label class="form-label">Services Provided</label>
-                        <textarea class="form-control" name="pastProjects[${pastProjectCounter}][servicesProvided]" rows="2" placeholder="Comma separated services"></textarea>
+                        <textarea class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][servicesProvided]" rows="2" placeholder="Comma separated services"></textarea>
                     </div>
                     <div class="col-md-3 mb-2">
                         <label class="form-label">Project Value (₹)</label>
-                        <input type="number" class="form-control" name="pastProjects[${pastProjectCounter}][value]" min="0">
+                        <input type="number" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][value]" min="0">
                     </div>
                     <div class="col-md-3 mb-2">
                         <label class="form-label">Client Rating (1-5)</label>
-                        <input type="number" class="form-control" name="pastProjects[${pastProjectCounter}][rating]" min="1" max="5" step="0.1">
+                        <input type="number" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][rating]" min="1" max="5" step="0.1">
                     </div>
                     <div class="col-md-6 mb-2">
                         <label class="form-label">Client Contact</label>
-                        <input type="text" class="form-control" name="pastProjects[${pastProjectCounter}][clientContact]" placeholder="Phone or Email">
+                        <input type="text" class="form-control form-control-sm" name="pastProjects[${pastProjectCounter}][clientContact]" placeholder="Phone or Email">
                     </div>
                     <div class="col-md-6 mb-2 d-flex align-items-end">
-                        <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.parentElement.remove()">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.project-row').remove()">
                             <i class="fas fa-times me-1"></i>Remove Project
                         </button>
                     </div>
@@ -1666,56 +1669,24 @@
             `;
             container.appendChild(projectDiv);
         }
-        
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            // Generate auto ID
-            const randomId = 'LF-' + Math.floor(1000 + Math.random() * 9000);
-            document.getElementById('autoId').textContent = randomId;
-            
-            // Set up tab click handlers
-            tabs.forEach((tab, index) => {
-                tab.addEventListener('click', () => showTab(index));
-            });
-            
-            // Set up step click handlers
-            steps.forEach((step, index) => {
-                step.addEventListener('click', () => {
-                    if (index <= currentTab || steps[index - 1].classList.contains('completed')) {
-                        showTab(index);
-                    }
-                });
-            });
-            
-            // Initial service section visibility
-            toggleServiceSections();
-            
-            // Image upload handler
-            const profileImageInput = document.getElementById('profileImage');
-            const profilePreview = document.getElementById('profilePreview');
-            const uploadPlaceholder = document.getElementById('uploadPlaceholder');
-            
-            profileImageInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        profilePreview.src = e.target.result;
-                        profilePreview.style.display = 'block';
-                        uploadPlaceholder.style.display = 'none';
-                        document.getElementById('profileImageUrl').value = e.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                }
-            });
-        });
-        
+
+        // Image URL update
+        function updateImageUrl(url) {
+            if (url) {
+                document.getElementById('profileImageUrl').value = url;
+                const preview = document.getElementById('profilePreview');
+                preview.src = url;
+                preview.style.display = 'block';
+                document.getElementById('uploadPlaceholder').style.display = 'none';
+            }
+        }
+
         // Validation function
         function validateCurrentTab() {
             const currentTabContent = tabContents[currentTab];
             const requiredFields = currentTabContent.querySelectorAll('[required]');
             let isValid = true;
-            
+
             requiredFields.forEach(field => {
                 if (!field.value.trim()) {
                     isValid = false;
@@ -1734,8 +1705,7 @@
                     }
                 }
             });
-            
-            // Special validation for email
+
             const emailField = currentTabContent.querySelector('[type="email"]');
             if (emailField && emailField.value) {
                 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1750,41 +1720,22 @@
                     }
                 }
             }
-            
+
             if (!isValid) {
-                // Scroll to first error
                 const firstError = currentTabContent.querySelector('.is-invalid');
                 if (firstError) {
                     firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             }
-            
+
             return isValid;
         }
-        
-        // Toggle general sections
-        function toggleSection(sectionId) {
-            const section = document.getElementById(sectionId);
-            section.classList.toggle('active');
-        }
-        
-        // Image URL update
-        function updateImageUrl(url) {
-            if (url) {
-                document.getElementById('profileImageUrl').value = url;
-                const preview = document.getElementById('profilePreview');
-                preview.src = url;
-                preview.style.display = 'block';
-                document.getElementById('uploadPlaceholder').style.display = 'none';
-            }
-        }
-        
+
         // Form submission validation
         document.getElementById('builderForm').addEventListener('submit', function(e) {
-            // Check if all required fields are filled
             const allRequiredFields = document.querySelectorAll('[required]');
             let allValid = true;
-            
+
             allRequiredFields.forEach(field => {
                 if (!field.value.trim()) {
                     allValid = false;
@@ -1797,20 +1748,19 @@
                     }
                 }
             });
-            
-            // Check terms and conditions
+
             const termsAccepted = document.getElementById('termsAccepted');
             if (!termsAccepted.checked) {
                 allValid = false;
                 alert('Please accept the terms and conditions to proceed.');
             }
-            
+
             if (!allValid) {
                 e.preventDefault();
                 alert('Please fill all required fields.');
             }
         });
-        
+
         // Remove invalid class when user starts typing
         document.querySelectorAll('input, textarea, select').forEach(field => {
             field.addEventListener('input', function() {
@@ -1820,6 +1770,50 @@
                     if (errorDiv && errorDiv.classList.contains('invalid-feedback')) {
                         errorDiv.remove();
                     }
+                }
+            });
+        });
+
+        // Init
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto ID
+            const randomId = 'LF-' + Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('autoId').textContent = randomId;
+
+            // Tab click
+            tabs.forEach((tab, index) => {
+                tab.addEventListener('click', () => showTab(index));
+            });
+
+            // Steps click
+            steps.forEach((step, index) => {
+                step.addEventListener('click', () => {
+                    if (index <= currentTab || steps[index - 1]?.classList.contains('completed')) {
+                        showTab(index);
+                    }
+                });
+            });
+
+            // Initial state
+            toggleServiceSections();
+            showTab(0);
+
+            // Image upload handler
+            const profileImageInput = document.getElementById('profileImage');
+            const profilePreview = document.getElementById('profilePreview');
+            const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+
+            profileImageInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        profilePreview.src = e.target.result;
+                        profilePreview.style.display = 'block';
+                        uploadPlaceholder.style.display = 'none';
+                        document.getElementById('profileImageUrl').value = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
                 }
             });
         });

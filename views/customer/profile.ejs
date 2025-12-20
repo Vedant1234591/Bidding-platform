@@ -1,684 +1,762 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile - Propload</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile - Propload</title>
 
-    <!-- Tailwind -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+  <!-- Tailwind -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
 
-    <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <style>
-        :root {
-            --propload-primary: #e9e2b3;
-            --propload-secondary: #2f6c7b;
-        }
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+    }
 
-        /* Smooth card animation */
-        .step-card {
-            transition: all 0.3s ease;
-        }
-        .step-card.completed {
-            border-color: #10b981;
-            background-color: #f0fdf4;
-        }
-        .step-card.current {
-            border-color: var(--propload-secondary);
-            background-color: #f0f9ff;
-        }
+    body {
+      background: #f3f4f6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
 
-        /* Progress ring rotate */
-        .progress-ring {
-            transform: rotate(-90deg);
-        }
-        
-        /* Profile photo styling */
-        .profile-photo {
-            width: 120px;
-            height: 120px;
-            object-fit: cover;
-            border: 4px solid white;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
+    /* MAIN WRAPPER - accounts for fixed sidebar */
+    main.profile-main {
+      width: 100%;
+      margin-left: 0;
+      transition: margin-left .3s ease;
+    }
+    @media (min-width: 1024px) {
+      main.profile-main {
+        margin-left: 280px; /* same as sidebar width */
+      }
+    }
 
-        /* Custom scrollbar */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #a8a8a8;
-        }
-    </style>
+    /* Cards */
+    .profile-card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(15,23,42,0.04);
+    }
+
+    /* Step cards */
+    .step-card {
+      transition: all 0.2s ease;
+      border-radius: 0.75rem;
+      border-width: 2px;
+      border-color: rgba(148,163,184,0.5);
+      background: #ffffff;
+    }
+    .step-card.completed {
+      border-color: #10b981;
+      background-color: #f0fdf4;
+    }
+    .step-card.current {
+      border-color: var(--propload-secondary);
+      background-color: #f0f9ff;
+    }
+    .step-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15,23,42,0.06);
+    }
+
+    /* Progress ring rotate */
+    .progress-ring {
+      transform: rotate(-90deg);
+    }
+
+    /* Profile photo styling */
+    .profile-photo {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border: 4px solid white;
+      box-shadow: 0 4px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Small scrollbars if needed */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a8a8a8;
+    }
+
+    @media (max-width: 768px) {
+      .profile-header-actions {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
-<body class="bg-gray-50">
+<body>
 
-    <%- include('./sideNav') %>
+  <%- include('./sideNav') %>
 
-    <main class="w-full lg:ml-64">
-        <div class="max-w-7xl mx-auto px-4 py-8">
+  <main class="profile-main">
+    <div class="max-w-7xl mx-auto px-4 sm:px-4 lg:px-6 py-6 sm:py-8">
 
-            <%- include('../partials/flash-messages') %>
+      <%- include('../partials/flash-messages') %>
 
-            <!-- Header -->
-            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900">My Profile</h1>
-                    <p class="text-gray-600 mt-1">Complete your profile to get better project recommendations</p>
+      <!-- HEADER -->
+      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 sm:mb-8">
+        <div class="space-y-1">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+            My Profile
+          </h1>
+          <p class="text-sm sm:text-base text-gray-600">
+            Complete your profile to get better project recommendations.
+          </p>
+        </div>
+
+        <div class="profile-header-actions w-full lg:w-auto flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-end">
+          <a href="/customer/dashboard"
+             class="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold
+                    bg-[var(--propload-secondary)] text-white shadow-sm hover:opacity-90 transition">
+            <i class="fas fa-arrow-left mr-2 text-xs"></i>
+            Back to Dashboard
+          </a>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="grid lg:grid-cols-4 gap-6">
+
+        <!-- LEFT COLUMN -->
+        <div class="lg:col-span-1 space-y-6">
+
+          <!-- Profile Overview -->
+          <div class="profile-card p-5 sm:p-6">
+            <div class="flex flex-col items-center text-center">
+              <!-- Profile Photo -->
+              <div class="mb-4">
+                <% if (profile.profileImage && profile.profileImage.url && profile.profileImage.url !== '/images/default-avatar.png') { %>
+                  <img src="<%= profile.profileImage.url %>" 
+                       alt="Profile Photo" 
+                       class="profile-photo rounded-full">
+                <% } else { %>
+                  <div class="profile-photo rounded-full bg-gray-100 flex items-center justify-center">
+                    <i class="fas fa-user text-gray-400 text-4xl"></i>
+                  </div>
+                <% } %>
+              </div>
+
+              <!-- Basic Info -->
+              <h2 class="text-lg sm:text-xl font-semibold text-gray-900">
+                <%= profile.name || 'Not provided' %>
+              </h2>
+              <p class="text-gray-600 text-xs sm:text-sm mt-1">
+                <%= profile.email || 'Not provided' %>
+              </p>
+              <p class="text-gray-600 text-xs sm:text-sm mb-3">
+                <%= profile.phone || 'Not provided' %>
+              </p>
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold
+                           bg-[var(--propload-primary)] text-[var(--propload-secondary)] capitalize">
+                <i class="fas fa-<%= profile.profileType === 'individual' ? 'user' : 'building' %> mr-1"></i>
+                <%= profile.profileType || 'individual' %>
+              </span>
+            </div>
+          </div>
+
+          <!-- Profile Completion -->
+          <div class="profile-card p-5 sm:p-6">
+            <h3 class="text-base sm:text-lg font-semibold text-gray-800 mb-4 flex items-center">
+              <i class="fas fa-tasks mr-2 text-[var(--propload-secondary)]"></i>
+              Profile Completion
+            </h3>
+
+            <div class="flex items-center justify-center mb-4">
+              <div class="relative">
+                <svg class="w-24 h-24 sm:w-28 sm:h-28 progress-ring">
+                  <circle cx="56" cy="56" r="48" stroke="#e5e7eb" stroke-width="8" fill="transparent" />
+                  <circle
+                    cx="56" cy="56" r="48"
+                    stroke="#2f6c7b"
+                    stroke-width="8"
+                    fill="transparent"
+                    stroke-dasharray="302"
+                    stroke-linecap="round"
+                    stroke-dashoffset="<%= 302 * (1 - (profile.profileCompletion?.percentage || 0) / 100) %>"
+                  />
+                </svg>
+
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <span class="text-xl sm:text-2xl font-bold text-[var(--propload-secondary)]">
+                    <%= profile.profileCompletion?.percentage || 0 %>%
+                  </span>
                 </div>
-
-                <a href="/customer/dashboard" 
-                   class="bg-[var(--propload-secondary)] text-white px-6 py-2.5 rounded-lg hover:opacity-90 transition mt-4 lg:mt-0 flex items-center">
-                    <i class="fas fa-arrow-left mr-2"></i>
-                    Back to Dashboard
-                </a>
+              </div>
             </div>
 
-            <div class="grid lg:grid-cols-4 gap-6">
+            <p class="text-center text-xs sm:text-sm text-gray-600">
+              <% const percentage = profile.profileCompletion?.percentage || 0; %>
+              <% if (percentage < 30) { %>
+                Start completing your profile for better project matches.
+              <% } else if (percentage < 70) { %>
+                Great progress! Keep going.
+              <% } else if (percentage < 100) { %>
+                Almost there! Complete your profile.
+              <% } else { %>
+                Excellent! Your profile is fully complete.
+              <% } %>
+            </p>
+          </div>
 
-                <!-- LEFT COLUMN - Profile Overview -->
-                <div class="lg:col-span-1 space-y-6">
+          <!-- Quick Actions -->
+          <div class="profile-card p-5 sm:p-6">
+            <h3 class="text-base sm:text-lg font-semibold text-gray-800 mb-4 flex items-center">
+              <i class="fas fa-bolt mr-2 text-[var(--propload-secondary)]"></i>
+              Quick Actions
+            </h3>
 
-                    <!-- Profile Photo & Basic Info Card -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <div class="flex flex-col items-center text-center">
-                            <!-- Profile Photo -->
-                            <div class="mb-4">
-                                <% if (profile.profileImage && profile.profileImage.url && profile.profileImage.url !== '/images/default-avatar.png') { %>
-                                    <img src="<%= profile.profileImage.url %>" 
-                                         alt="Profile Photo" 
-                                         class="profile-photo rounded-full">
-                                <% } else { %>
-                                    <div class="profile-photo rounded-full bg-gray-200 flex items-center justify-center">
-                                        <i class="fas fa-user text-gray-400 text-4xl"></i>
-                                    </div>
-                                <% } %>
-                            </div>
-                            
-                            <!-- Basic Info -->
-                            <h2 class="text-lg font-semibold text-gray-900"><%= profile.name || 'Not provided' %></h2>
-                            <p class="text-gray-600 text-sm mb-2"><%= profile.email || 'Not provided' %></p>
-                            <p class="text-gray-600 text-sm mb-3"><%= profile.phone || 'Not provided' %></p>
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[var(--propload-secondary)] text-white capitalize">
-                                <i class="fas fa-<%= profile.profileType === 'individual' ? 'user' : 'building' %> mr-1"></i>
-                                <%= profile.profileType || 'individual' %>
-                            </span>
-                        </div>
-                    </div>
+            <div class="space-y-3">
+              <button onclick="location.href='/customer/profile/edit/basic'"
+                class="w-full bg-[var(--propload-secondary)] text-white py-2.5 rounded-lg flex justify-between items-center px-4 hover:bg-opacity-90 transition text-xs sm:text-sm">
+                <span> Edit Basic Info </span>
+                <i class="fas fa-edit text-xs"></i>
+              </button>
 
-                    <!-- Progress Card -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                            <i class="fas fa-tasks mr-2 text-[var(--propload-secondary)]"></i>
-                            Profile Completion
-                        </h3>
+              <button onclick="location.href='/customer/profile/upload-photo'"
+                class="w-full border border-[var(--propload-secondary)] bg-[var(--propload-primary)] text-[var(--propload-secondary)] py-2.5 rounded-lg flex justify-between items-center px-4 hover:opacity-90 transition text-xs sm:text-sm">
+                <span> Upload Photo </span>
+                <i class="fas fa-camera text-xs"></i>
+              </button>
 
-                        <div class="flex items-center justify-center mb-4">
-                            <div class="relative">
-                                <svg class="w-28 h-28 progress-ring">
-                                    <circle cx="56" cy="56" r="48" stroke="#e5e7eb" stroke-width="8" fill="transparent" />
-                                    <circle
-                                        cx="56" cy="56" r="48"
-                                        stroke="#2f6c7b"
-                                        stroke-width="8"
-                                        fill="transparent"
-                                        stroke-dasharray="302"
-                                        stroke-linecap="round"
-                                        stroke-dashoffset="<%= 302 * (1 - (profile.profileCompletion?.percentage || 0) / 100) %>"
-                                    />
-                                </svg>
-
-                                <div class="absolute inset-0 flex items-center justify-center">
-                                    <span class="text-2xl font-bold text-[var(--propload-secondary)]">
-                                        <%= profile.profileCompletion?.percentage || 0 %>%
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <p class="text-center text-sm text-gray-600">
-                            <% const percentage = profile.profileCompletion?.percentage || 0; %>
-                            <% if (percentage < 30) { %>
-                                Start completing your profile for better matches.
-                            <% } else if (percentage < 70) { %>
-                                Great progress! Keep going.
-                            <% } else if (percentage < 100) { %>
-                                Almost there! Complete your profile.
-                            <% } else { %>
-                                Excellent! Your profile is complete.
-                            <% } %>
-                        </p>
-                    </div>
-
-                    <!-- Quick Actions -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                            <i class="fas fa-bolt mr-2 text-[var(--propload-secondary)]"></i>
-                            Quick Actions
-                        </h3>
-
-                        <div class="space-y-3">
-                            <button onclick="location.href='/customer/profile/edit/basic'"
-                                class="w-full bg-[var(--propload-secondary)] text-white py-2.5 rounded-lg flex justify-between items-center px-4 hover:bg-opacity-90 transition text-sm">
-                                <span>Edit Basic Info</span>
-                                <i class="fas fa-edit text-sm"></i>
-                            </button>
-
-                            <button onclick="location.href='/customer/profile/upload-photo'"
-                                class="w-full border border-[var(--propload-secondary)] bg-[var(--propload-primary)] text-[var(--propload-secondary)] py-2.5 rounded-lg flex justify-between items-center px-4 hover:opacity-90 transition text-sm">
-                                <span>Upload Photo</span>
-                                <i class="fas fa-camera text-sm"></i>
-                            </button>
-
-                            <button onclick="location.href='/customer/change-password'"
-                                class="w-full bg-gray-100 text-gray-700 py-2.5 rounded-lg flex justify-between items-center px-4 hover:bg-gray-200 transition text-sm">
-                                <span>Change Password</span>
-                                <i class="fas fa-lock text-sm"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- RIGHT COLUMN - Main Content -->
-                <div class="lg:col-span-3 space-y-6">
-
-                    <!-- Complete Your Profile Section -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <div class="flex items-center justify-between mb-6">
-                            <h3 class="text-xl font-semibold text-gray-900 flex items-center">
-                                <i class="fas fa-user-check mr-2 text-[var(--propload-secondary)]"></i>
-                                Complete Your Profile
-                            </h3>
-                            <span class="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
-                                <%= profile.profileCompletion?.percentage || 0 %>% Complete
-                            </span>
-                        </div>
-
-                        <div class="grid md:grid-cols-2 gap-4">
-                            
-                            <!-- STEP 1: Basic Information -->
-                            <div class="step-card border-2 rounded-lg p-4 <%= profile.name && profile.email && profile.phone ? 'completed' : 'current' %>">
-                                <div class="flex items-start space-x-3">
-                                    <div class="flex-shrink-0">
-                                        <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.name && profile.email && profile.phone ? 'bg-green-500' : 'bg-[var(--propload-secondary)]' %> text-white text-sm font-semibold">
-                                            <% if (profile.name && profile.email && profile.phone) { %>
-                                                <i class="fas fa-check"></i>
-                                            <% } else { %>
-                                                1
-                                            <% } %>
-                                        </div>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <h4 class="font-semibold text-gray-900 text-sm mb-1">Basic Information</h4>
-                                        <p class="text-gray-600 text-xs mb-2">Name, email, and phone number</p>
-                                        <a href="/customer/profile/edit/basic"
-                                            class="inline-flex items-center text-xs font-medium <%= profile.name && profile.email && profile.phone ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                            <%= profile.name && profile.email && profile.phone ? 'Edit Info' : 'Complete Now' %>
-                                            <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- STEP 2: Contact Details -->
-                            <div class="step-card border-2 rounded-lg p-4 <%= profile.address?.street && profile.address?.city ? 'completed' : (profile.name && profile.email && profile.phone ? 'current' : '') %>">
-                                <div class="flex items-start space-x-3">
-                                    <div class="flex-shrink-0">
-                                        <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.address?.street && profile.address?.city ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                            <% if (profile.address?.street && profile.address?.city) { %>
-                                                <i class="fas fa-check"></i>
-                                            <% } else { %>
-                                                2
-                                            <% } %>
-                                        </div>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <h4 class="font-semibold text-gray-900 text-sm mb-1">Contact Details</h4>
-                                        <p class="text-gray-600 text-xs mb-2">Address and location information</p>
-                                        <a href="/customer/profile/edit/contact"
-                                            class="inline-flex items-center text-xs font-medium <%= profile.address?.street && profile.address?.city ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                            <%= profile.address?.street && profile.address?.city ? 'Edit Address' : 'Add Address' %>
-                                            <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- STEP 3: Personal/Company Details -->
-                            <% if (profile.profileType === 'individual') { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation ? 'completed' : (profile.address?.street && profile.address?.city ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    3
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Personal Details</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Occupation, income, family details</p>
-                                            <a href="/customer/profile/edit/personal"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation ? 'Edit Details' : 'Add Details' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } else { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber ? 'completed' : (profile.address?.street && profile.address?.city ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    3
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Company Details</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Business type, registration, documents</p>
-                                            <a href="/customer/profile/edit/company"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber ? 'Edit Details' : 'Add Details' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } %>
-
-                            <!-- STEP 4: Professional/Team Details -->
-                            <% if (profile.profileType === 'individual') { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.individualProfile?.education?.qualification ? 'completed' : (profile.individualProfile?.dateOfBirth && profile.individualProfile?.occupation ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.individualProfile?.education?.qualification ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.individualProfile?.education?.qualification) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    4
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Education & Professional</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Education background and qualifications</p>
-                                            <a href="/customer/profile/edit/professional"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.individualProfile?.education?.qualification ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.individualProfile?.education?.qualification ? 'Edit Education' : 'Add Education' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } else { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.companyProfile?.keyPersonnel?.length > 0 ? 'completed' : (profile.companyProfile?.companyType && profile.companyProfile?.registrationNumber ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.companyProfile?.keyPersonnel?.length > 0 ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.companyProfile?.keyPersonnel?.length > 0) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    4
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Team & Management</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Key team members and management</p>
-                                            <a href="/customer/profile/edit/team"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.companyProfile?.keyPersonnel?.length > 0 ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.companyProfile?.keyPersonnel?.length > 0 ? 'Edit Team' : 'Add Team' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } %>
-
-                            <!-- STEP 5: Preferences/Business Details -->
-                            <% if (profile.profileType === 'individual') { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.individualProfile?.preferences?.budgetRange ? 'completed' : (profile.individualProfile?.education?.qualification ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.individualProfile?.preferences?.budgetRange ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.individualProfile?.preferences?.budgetRange) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    5
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Project Preferences</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Budget range and project types</p>
-                                            <a href="/customer/profile/edit/preferences"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.individualProfile?.preferences?.budgetRange ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.individualProfile?.preferences?.budgetRange ? 'Edit Preferences' : 'Set Preferences' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } else { %>
-                                <div class="step-card border-2 rounded-lg p-4 <%= profile.companyProfile?.businessNature ? 'completed' : (profile.companyProfile?.keyPersonnel?.length > 0 ? 'current' : '') %>">
-                                    <div class="flex items-start space-x-3">
-                                        <div class="flex-shrink-0">
-                                            <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.companyProfile?.businessNature ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                                <% if (profile.companyProfile?.businessNature) { %>
-                                                    <i class="fas fa-check"></i>
-                                                <% } else { %>
-                                                    5
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-semibold text-gray-900 text-sm mb-1">Business Details</h4>
-                                            <p class="text-gray-600 text-xs mb-2">Additional business information</p>
-                                            <a href="/customer/profile/edit/business-details"
-                                                class="inline-flex items-center text-xs font-medium <%= profile.companyProfile?.businessNature ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                                <%= profile.companyProfile?.businessNature ? 'Edit Details' : 'Add Details' %>
-                                                <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            <% } %>
-
-                            <!-- STEP 6: Profile Photo -->
-                            <div class="step-card border-2 rounded-lg p-4 <%= profile.profileImage?.url && profile.profileImage.url !== '/images/default-avatar.png' ? 'completed' : 'current' %>">
-                                <div class="flex items-start space-x-3">
-                                    <div class="flex-shrink-0">
-                                        <div class="w-10 h-10 rounded-full flex items-center justify-center <%= profile.profileImage?.url && profile.profileImage.url !== '/images/default-avatar.png' ? 'bg-green-500' : 'bg-gray-300' %> text-white text-sm font-semibold">
-                                            <% if (profile.profileImage?.url && profile.profileImage.url !== '/images/default-avatar.png') { %>
-                                                <i class="fas fa-check"></i>
-                                            <% } else { %>
-                                                6
-                                            <% } %>
-                                        </div>
-                                    </div>
-                                    <div class="flex-1 min-w-0">
-                                        <h4 class="font-semibold text-gray-900 text-sm mb-1">Profile Photo</h4>
-                                        <p class="text-gray-600 text-xs mb-2">Upload your profile picture</p>
-                                        <a href="/customer/profile/upload-photo"
-                                            class="inline-flex items-center text-xs font-medium <%= profile.profileImage?.url && profile.profileImage.url !== '/images/default-avatar.png' ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
-                                            <%= profile.profileImage?.url && profile.profileImage.url !== '/images/default-avatar.png' ? 'Change Photo' : 'Upload Photo' %>
-                                            <i class="fas fa-arrow-right ml-1 text-xs"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    <!-- Profile Summary Section -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                        <h3 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-                            <i class="fas fa-id-card mr-2 text-[var(--propload-secondary)]"></i>
-                            Profile Summary
-                        </h3>
-
-                        <div class="grid lg:grid-cols-2 gap-8">
-                            
-                            <!-- Basic Information Column -->
-                            <div class="space-y-6">
-                                
-                                <!-- Basic Info Card -->
-                                <div class="border border-gray-200 rounded-lg p-4">
-                                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                        <i class="fas fa-user-circle mr-2 text-[var(--propload-secondary)]"></i>
-                                        Basic Information
-                                    </h4>
-                                    <div class="space-y-2 text-sm">
-                                        <div class="flex justify-between">
-                                            <span class="text-gray-600">Name:</span>
-                                            <span class="font-medium text-gray-900"><%= profile.name || 'Not provided' %></span>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span class="text-gray-600">Email:</span>
-                                            <span class="font-medium text-gray-900"><%= profile.email || 'Not provided' %></span>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span class="text-gray-600">Phone:</span>
-                                            <span class="font-medium text-gray-900"><%= profile.phone || 'Not provided' %></span>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span class="text-gray-600">Profile Type:</span>
-                                            <span class="font-medium text-gray-900 capitalize"><%= profile.profileType || 'individual' %></span>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span class="text-gray-600">Member Since:</span>
-                                            <span class="font-medium text-gray-900"><%= profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'Not available' %></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Contact Information Card -->
-                                <div class="border border-gray-200 rounded-lg p-4">
-                                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                        <i class="fas fa-map-marker-alt mr-2 text-[var(--propload-secondary)]"></i>
-                                        Contact Information
-                                    </h4>
-                                    <% if (profile.address?.street) { %>
-                                        <div class="space-y-2 text-sm">
-                                            <div class="flex justify-between">
-                                                <span class="text-gray-600">Address:</span>
-                                                <span class="font-medium text-gray-900 text-right"><%= profile.address.street %></span>
-                                            </div>
-                                            <% if (profile.address.city) { %>
-                                                <div class="flex justify-between">
-                                                    <span class="text-gray-600">City:</span>
-                                                    <span class="font-medium text-gray-900"><%= profile.address.city %></span>
-                                                </div>
-                                            <% } %>
-                                            <% if (profile.address.state) { %>
-                                                <div class="flex justify-between">
-                                                    <span class="text-gray-600">State:</span>
-                                                    <span class="font-medium text-gray-900"><%= profile.address.state %></span>
-                                                </div>
-                                            <% } %>
-                                            <% if (profile.address.zipCode) { %>
-                                                <div class="flex justify-between">
-                                                    <span class="text-gray-600">ZIP Code:</span>
-                                                    <span class="font-medium text-gray-900"><%= profile.address.zipCode %></span>
-                                                </div>
-                                            <% } %>
-                                            <% if (profile.address.country) { %>
-                                                <div class="flex justify-between">
-                                                    <span class="text-gray-600">Country:</span>
-                                                    <span class="font-medium text-gray-900"><%= profile.address.country %></span>
-                                                </div>
-                                            <% } %>
-                                        </div>
-                                    <% } else { %>
-                                        <p class="text-gray-500 text-sm italic">No address provided</p>
-                                    <% } %>
-                                </div>
-
-                            </div>
-
-                            <!-- Profile Specific Details Column -->
-                            <div class="space-y-6">
-                                
-                                <% if (profile.profileType === 'individual') { %>
-                                    <!-- Individual Profile Details -->
-                                    <% if (profile.individualProfile?.dateOfBirth || profile.individualProfile?.occupation) { %>
-                                        <div class="border border-gray-200 rounded-lg p-4">
-                                            <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                                <i class="fas fa-user-tie mr-2 text-[var(--propload-secondary)]"></i>
-                                                Personal Details
-                                            </h4>
-                                            <div class="space-y-2 text-sm">
-                                                <% if (profile.individualProfile?.dateOfBirth) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Date of Birth:</span>
-                                                        <span class="font-medium text-gray-900"><%= new Date(profile.individualProfile.dateOfBirth).toLocaleDateString() %></span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (profile.individualProfile?.occupation) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Occupation:</span>
-                                                        <span class="font-medium text-gray-900"><%= profile.individualProfile.occupation %></span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (profile.individualProfile?.annualIncome) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Annual Income:</span>
-                                                        <span class="font-medium text-gray-900"><%= profile.individualProfile.annualIncome %></span>
-                                                    </div>
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                    <% } %>
-
-                                    <!-- Individual Preferences -->
-                                    <% if (profile.individualProfile?.preferences?.budgetRange) { %>
-                                        <div class="border border-gray-200 rounded-lg p-4">
-                                            <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                                <i class="fas fa-star mr-2 text-[var(--propload-secondary)]"></i>
-                                                Project Preferences
-                                            </h4>
-                                            <div class="space-y-2 text-sm">
-                                                <div class="flex justify-between">
-                                                    <span class="text-gray-600">Budget Range:</span>
-                                                    <span class="font-medium text-gray-900">
-                                                        ₹<%= (profile.individualProfile.preferences.budgetRange.min || 0).toLocaleString() %> - 
-                                                        ₹<%= (profile.individualProfile.preferences.budgetRange.max || 0).toLocaleString() %>
-                                                    </span>
-                                                </div>
-                                                <% if (profile.individualProfile.preferences.preferredLocations && profile.individualProfile.preferences.preferredLocations.length > 0) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Preferred Locations:</span>
-                                                        <span class="font-medium text-gray-900 text-right">
-                                                            <%= profile.individualProfile.preferences.preferredLocations.join(', ') %>
-                                                        </span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (profile.individualProfile.preferences.projectTypes && profile.individualProfile.preferences.projectTypes.length > 0) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Project Types:</span>
-                                                        <span class="font-medium text-gray-900 text-right">
-                                                            <%= profile.individualProfile.preferences.projectTypes.join(', ') %>
-                                                        </span>
-                                                    </div>
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                    <% } %>
-
-                                <% } else { %>
-                                    <!-- Company Profile Details -->
-                                    <% if (profile.companyProfile?.companyType || profile.companyProfile?.registrationNumber) { %>
-                                        <div class="border border-gray-200 rounded-lg p-4">
-                                            <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                                <i class="fas fa-building mr-2 text-[var(--propload-secondary)]"></i>
-                                                Company Details
-                                            </h4>
-                                            <div class="space-y-2 text-sm">
-                                                <% if (profile.companyProfile?.companyType) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Company Type:</span>
-                                                        <span class="font-medium text-gray-900 capitalize"><%= profile.companyProfile.companyType %></span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (profile.companyProfile?.registrationNumber) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Registration No:</span>
-                                                        <span class="font-medium text-gray-900"><%= profile.companyProfile.registrationNumber %></span>
-                                                    </div>
-                                                <% } %>
-                                                <% if (profile.companyProfile?.turnover) { %>
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Annual Turnover:</span>
-                                                        <span class="font-medium text-gray-900">₹<%= (profile.companyProfile.turnover || 0).toLocaleString() %></span>
-                                                    </div>
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                    <% } %>
-
-                                    <!-- Team Members Preview -->
-                                    <% if (profile.companyProfile?.keyPersonnel && profile.companyProfile.keyPersonnel.length > 0) { %>
-                                        <div class="border border-gray-200 rounded-lg p-4">
-                                            <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                                <i class="fas fa-users mr-2 text-[var(--propload-secondary)]"></i>
-                                                Team Members (<%= profile.companyProfile.keyPersonnel.length %>)
-                                            </h4>
-                                            <div class="space-y-2 text-sm">
-                                                <% profile.companyProfile.keyPersonnel.slice(0, 3).forEach((member, index) => { %>
-                                                    <div class="flex justify-between items-center py-1">
-                                                        <span class="text-gray-600"><%= member.name || 'Unnamed' %></span>
-                                                        <span class="font-medium text-gray-900 text-xs bg-gray-100 px-2 py-1 rounded">
-                                                            <%= member.designation || 'No designation' %>
-                                                            <% if (member.isPrimary) { %>
-                                                                <i class="fas fa-crown text-yellow-500 ml-1"></i>
-                                                            <% } %>
-                                                        </span>
-                                                    </div>
-                                                <% }); %>
-                                                <% if (profile.companyProfile.keyPersonnel.length > 3) { %>
-                                                    <div class="text-center pt-2">
-                                                        <span class="text-xs text-gray-500">+<%= profile.companyProfile.keyPersonnel.length - 3 %> more team members</span>
-                                                    </div>
-                                                <% } %>
-                                            </div>
-                                        </div>
-                                    <% } %>
-                                <% } %>
-
-                                <!-- Profile Photo Status -->
-                                <div class="border border-gray-200 rounded-lg p-4">
-                                    <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
-                                        <i class="fas fa-camera mr-2 text-[var(--propload-secondary)]"></i>
-                                        Profile Photo
-                                    </h4>
-                                    <div class="flex items-center space-x-3">
-                                        <% if (profile.profileImage && profile.profileImage.url && profile.profileImage.url !== '/images/default-avatar.png') { %>
-                                            <img src="<%= profile.profileImage.url %>" 
-                                                 alt="Profile Photo" 
-                                                 class="w-12 h-12 rounded-full object-cover border-2 border-green-500">
-                                            <div>
-                                                <p class="text-green-600 font-medium text-sm">✓ Photo uploaded</p>
-                                                <p class="text-gray-500 text-xs">Profile photo is set</p>
-                                            </div>
-                                        <% } else { %>
-                                            <div class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
-                                                <i class="fas fa-user text-gray-400"></i>
-                                            </div>
-                                            <div>
-                                                <p class="text-gray-600 text-sm">No profile photo</p>
-                                                <p class="text-gray-500 text-xs">Using default avatar</p>
-                                            </div>
-                                        <% } %>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
+              <button onclick="location.href='/customer/change-password'"
+                class="w-full bg-gray-100 text-gray-700 py-2.5 rounded-lg flex justify-between items-center px-4 hover:bg-gray-200 transition text-xs sm:text-sm">
+                <span> Change Password </span>
+                <i class="fas fa-lock text-xs"></i>
+              </button>
             </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="lg:col-span-3 space-y-6">
+
+          <!-- Complete Your Profile Steps -->
+          <div class="profile-card p-5 sm:p-6">
+
+            <% 
+              // ===== HELPER FLAGS FOR 5-STEP LOGIC =====
+              const isIndividual = profile.profileType === 'individual';
+              const hasBasic = !!(profile.name && profile.email && profile.phone);
+              const hasContact = !!(profile.address && profile.address.street && profile.address.city);
+
+              const hasPersonal = isIndividual
+                ? !!(profile.individualProfile && profile.individualProfile.dateOfBirth && profile.individualProfile.occupation)
+                : !!(profile.companyProfile && profile.companyProfile.companyType && profile.companyProfile.registrationNumber);
+
+              const hasProfessional = isIndividual
+                ? !!(profile.individualProfile && profile.individualProfile.education && profile.individualProfile.education.qualification)
+                : !!(profile.companyProfile && profile.companyProfile.keyPersonnel && profile.companyProfile.keyPersonnel.length > 0);
+
+              const hasPhoto = !!(profile.profileImage && profile.profileImage.url && profile.profileImage.url !== '/images/default-avatar.png');
+            %>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+              <h3 class="text-lg sm:text-xl font-semibold text-gray-900 flex items-center">
+                <i class="fas fa-user-check mr-2 text-[var(--propload-secondary)]"></i>
+                Complete Your Profile
+              </h3>
+              <span class="text-xs sm:text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                <%= profile.profileCompletion?.percentage || 0 %>% Complete
+              </span>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+
+              <!-- STEP 1: Basic Information -->
+              <div class="step-card p-4 <%= hasBasic ? 'completed' : 'current' %>">
+                <div class="flex items-start space-x-3">
+                  <div class="flex-shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                <%= hasBasic ? 'bg-green-500' : 'bg-[var(--propload-secondary)]' %> 
+                                text-white text-xs sm:text-sm font-semibold">
+                      <% if (hasBasic) { %>
+                        <i class="fas fa-check"></i>
+                      <% } else { %>
+                        1
+                      <% } %>
+                    </div>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <h4 class="font-semibold text-gray-900 text-sm mb-1">Basic Information</h4>
+                    <p class="text-gray-600 text-xs mb-2">
+                      Name, email, and phone number
+                    </p>
+                    <a href="/customer/profile/edit/basic"
+                      class="inline-flex items-center text-xs font-medium
+                             <%= hasBasic ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                      <%= hasBasic ? 'Edit Info' : 'Complete Now' %>
+                      <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STEP 2: Contact Details -->
+              <div class="step-card p-4 <%= hasContact ? 'completed' : (hasBasic ? 'current' : '') %>">
+                <div class="flex items-start space-x-3">
+                  <div class="flex-shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                <%= hasContact ? 'bg-green-500' : 'bg-gray-300' %>
+                                text-white text-xs sm:text-sm font-semibold">
+                      <% if (hasContact) { %>
+                        <i class="fas fa-check"></i>
+                      <% } else { %>
+                        2
+                      <% } %>
+                    </div>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <h4 class="font-semibold text-gray-900 text-sm mb-1">Contact Details</h4>
+                    <p class="text-gray-600 text-xs mb-2">
+                      Address and location information
+                    </p>
+                    <a href="/customer/profile/edit/contact"
+                      class="inline-flex items-center text-xs font-medium
+                             <%= hasContact ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                      <%= hasContact ? 'Edit Address' : 'Add Address' %>
+                      <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- STEP 3: Personal / Company Details -->
+              <% if (isIndividual) { %>
+                <div class="step-card p-4 <%= hasPersonal ? 'completed' : (hasContact ? 'current' : '') %>">
+                  <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                  <%= hasPersonal ? 'bg-green-500' : 'bg-gray-300' %>
+                                  text-white text-xs sm:text-sm font-semibold">
+                        <% if (hasPersonal) { %>
+                          <i class="fas fa-check"></i>
+                        <% } else { %>
+                          3
+                        <% } %>
+                      </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <h4 class="font-semibold text-gray-900 text-sm mb-1">Personal Details</h4>
+                      <p class="text-gray-600 text-xs mb-2">
+                        Occupation, income, family details
+                      </p>
+                      <a href="/customer/profile/edit/personal"
+                        class="inline-flex items-center text-xs font-medium
+                               <%= hasPersonal ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                        <%= hasPersonal ? 'Edit Details' : 'Add Details' %>
+                        <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="step-card p-4 <%= hasPersonal ? 'completed' : (hasContact ? 'current' : '') %>">
+                  <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                  <%= hasPersonal ? 'bg-green-500' : 'bg-gray-300' %>
+                                  text-white text-xs sm:text-sm font-semibold">
+                        <% if (hasPersonal) { %>
+                          <i class="fas fa-check"></i>
+                        <% } else { %>
+                          3
+                        <% } %>
+                      </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <h4 class="font-semibold text-gray-900 text-sm mb-1">Company Details</h4>
+                      <p class="text-gray-600 text-xs mb-2">
+                        Business type, registration, documents
+                      </p>
+                      <a href="/customer/profile/edit/company"
+                        class="inline-flex items-center text-xs font-medium
+                               <%= hasPersonal ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                        <%= hasPersonal ? 'Edit Details' : 'Add Details' %>
+                        <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              <% } %>
+
+              <!-- STEP 4: Professional / Team -->
+              <% if (isIndividual) { %>
+                <div class="step-card p-4 <%= hasProfessional ? 'completed' : (hasPersonal ? 'current' : '') %>">
+                  <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                  <%= hasProfessional ? 'bg-green-500' : 'bg-gray-300' %>
+                                  text-white text-xs sm:text-sm font-semibold">
+                        <% if (hasProfessional) { %>
+                          <i class="fas fa-check"></i>
+                        <% } else { %>
+                          4
+                        <% } %>
+                      </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <h4 class="font-semibold text-gray-900 text-sm mb-1">Education & Professional</h4>
+                      <p class="text-gray-600 text-xs mb-2">
+                        Education background and qualifications
+                      </p>
+                      <a href="/customer/profile/edit/professional"
+                        class="inline-flex items-center text-xs font-medium
+                               <%= hasProfessional ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                        <%= hasProfessional ? 'Edit Education' : 'Add Education' %>
+                        <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="step-card p-4 <%= hasProfessional ? 'completed' : (hasPersonal ? 'current' : '') %>">
+                  <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0">
+                      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                  <%= hasProfessional ? 'bg-green-500' : 'bg-gray-300' %>
+                                  text-white text-xs sm:text-sm font-semibold">
+                        <% if (hasProfessional) { %>
+                          <i class="fas fa-check"></i>
+                        <% } else { %>
+                          4
+                        <% } %>
+                      </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <h4 class="font-semibold text-gray-900 text-sm mb-1">Team & Management</h4>
+                      <p class="text-gray-600 text-xs mb-2">
+                        Key team members and management
+                      </p>
+                      <a href="/customer/profile/edit/team"
+                        class="inline-flex items-center text-xs font-medium
+                               <%= hasProfessional ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                        <%= hasProfessional ? 'Edit Team' : 'Add Team' %>
+                        <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              <% } %>
+
+              <!-- STEP 5: Profile Photo -->
+              <div class="step-card p-4 <%= hasPhoto ? 'completed' : (hasProfessional ? 'current' : '') %>">
+                <div class="flex items-start space-x-3">
+                  <div class="flex-shrink-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                                <%= hasPhoto ? 'bg-green-500' : 'bg-gray-300' %>
+                                text-white text-xs sm:text-sm font-semibold">
+                      <% if (hasPhoto) { %>
+                        <i class="fas fa-check"></i>
+                      <% } else { %>
+                        5
+                      <% } %>
+                    </div>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <h4 class="font-semibold text-gray-900 text-sm mb-1">Profile Photo</h4>
+                    <p class="text-gray-600 text-xs mb-2">
+                      Upload your profile picture
+                    </p>
+                    <a href="/customer/profile/upload-photo"
+                      class="inline-flex items-center text-xs font-medium
+                             <%= hasPhoto ? 'text-green-600 hover:text-green-700' : 'text-[var(--propload-secondary)] hover:text-[var(--propload-secondary)]' %>">
+                      <%= hasPhoto ? 'Change Photo' : 'Upload Photo' %>
+                      <i class="fas fa-arrow-right ml-1 text-[10px]"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- PROFILE SUMMARY -->
+          <div class="profile-card p-5 sm:p-6">
+            <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-5 flex items-center">
+              <i class="fas fa-id-card mr-2 text-[var(--propload-secondary)]"></i>
+              Profile Summary
+            </h3>
+
+            <div class="grid lg:grid-cols-2 gap-6">
+
+              <!-- Column 1: Basic + Contact -->
+              <div class="space-y-5">
+
+                <!-- Basic Info -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                  <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                    <i class="fas fa-user-circle mr-2 text-[var(--propload-secondary)]"></i>
+                    Basic Information
+                  </h4>
+                  <div class="space-y-2 text-xs sm:text-sm">
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-600">Name:</span>
+                      <span class="font-medium text-gray-900 text-right"><%= profile.name || 'Not provided' %></span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-600">Email:</span>
+                      <span class="font-medium text-gray-900 text-right"><%= profile.email || 'Not provided' %></span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-600">Phone:</span>
+                      <span class="font-medium text-gray-900 text-right"><%= profile.phone || 'Not provided' %></span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-600">Profile Type:</span>
+                      <span class="font-medium text-gray-900 capitalize text-right"><%= profile.profileType || 'individual' %></span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-600">Member Since:</span>
+                      <span class="font-medium text-gray-900 text-right">
+                        <%= profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'Not available' %>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                  <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                    <i class="fas fa-map-marker-alt mr-2 text-[var(--propload-secondary)]"></i>
+                    Contact Information
+                  </h4>
+                  <% if (profile.address?.street) { %>
+                    <div class="space-y-2 text-xs sm:text-sm">
+                      <div class="flex justify-between gap-2">
+                        <span class="text-gray-600">Address:</span>
+                        <span class="font-medium text-gray-900 text-right"><%= profile.address.street %></span>
+                      </div>
+                      <% if (profile.address.city) { %>
+                        <div class="flex justify-between gap-2">
+                          <span class="text-gray-600">City:</span>
+                          <span class="font-medium text-gray-900 text-right"><%= profile.address.city %></span>
+                        </div>
+                      <% } %>
+                      <% if (profile.address.state) { %>
+                        <div class="flex justify-between gap-2">
+                          <span class="text-gray-600">State:</span>
+                          <span class="font-medium text-gray-900 text-right"><%= profile.address.state %></span>
+                        </div>
+                      <% } %>
+                      <% if (profile.address.zipCode) { %>
+                        <div class="flex justify-between gap-2">
+                          <span class="text-gray-600">ZIP Code:</span>
+                          <span class="font-medium text-gray-900 text-right"><%= profile.address.zipCode %></span>
+                        </div>
+                      <% } %>
+                      <% if (profile.address.country) { %>
+                        <div class="flex justify-between gap-2">
+                          <span class="text-gray-600">Country:</span>
+                          <span class="font-medium text-gray-900 text-right"><%= profile.address.country %></span>
+                        </div>
+                      <% } %>
+                    </div>
+                  <% } else { %>
+                    <p class="text-gray-500 text-xs sm:text-sm italic">
+                      No address provided
+                    </p>
+                  <% } %>
+                </div>
+              </div>
+
+              <!-- Column 2: Specific details + photo -->
+              <div class="space-y-5">
+
+                <% if (isIndividual) { %>
+                  <!-- Individual Details -->
+                  <% if (profile.individualProfile?.dateOfBirth || profile.individualProfile?.occupation) { %>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                      <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                        <i class="fas fa-user-tie mr-2 text-[var(--propload-secondary)]"></i>
+                        Personal Details
+                      </h4>
+                      <div class="space-y-2 text-xs sm:text-sm">
+                        <% if (profile.individualProfile?.dateOfBirth) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Date of Birth:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= new Date(profile.individualProfile.dateOfBirth).toLocaleDateString() %>
+                            </span>
+                          </div>
+                        <% } %>
+                        <% if (profile.individualProfile?.occupation) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Occupation:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= profile.individualProfile.occupation %>
+                            </span>
+                          </div>
+                        <% } %>
+                        <% if (profile.individualProfile?.annualIncome) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Annual Income:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= profile.individualProfile.annualIncome %>
+                            </span>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% } %>
+
+                  <!-- Individual Preferences -->
+                  <% if (profile.individualProfile?.preferences?.budgetRange) { %>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                      <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                        <i class="fas fa-star mr-2 text-[var(--propload-secondary)]"></i>
+                        Project Preferences
+                      </h4>
+                      <div class="space-y-2 text-xs sm:text-sm">
+                        <div class="flex justify-between gap-2">
+                          <span class="text-gray-600">Budget Range:</span>
+                          <span class="font-medium text-gray-900 text-right">
+                            ₹<%= (profile.individualProfile.preferences.budgetRange.min || 0).toLocaleString() %> - 
+                            ₹<%= (profile.individualProfile.preferences.budgetRange.max || 0).toLocaleString() %>
+                          </span>
+                        </div>
+                        <% if (profile.individualProfile.preferences.preferredLocations && profile.individualProfile.preferences.preferredLocations.length > 0) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Preferred Locations:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= profile.individualProfile.preferences.preferredLocations.join(', ') %>
+                            </span>
+                          </div>
+                        <% } %>
+                        <% if (profile.individualProfile.preferences.projectTypes && profile.individualProfile.preferences.projectTypes.length > 0) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Project Types:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= profile.individualProfile.preferences.projectTypes.join(', ') %>
+                            </span>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% } %>
+
+                <% } else { %>
+                  <!-- Company Details -->
+                  <% if (profile.companyProfile?.companyType || profile.companyProfile?.registrationNumber) { %>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                      <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                        <i class="fas fa-building mr-2 text-[var(--propload-secondary)]"></i>
+                        Company Details
+                      </h4>
+                      <div class="space-y-2 text-xs sm:text-sm">
+                        <% if (profile.companyProfile?.companyType) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Company Type:</span>
+                            <span class="font-medium text-gray-900 text-right capitalize">
+                              <%= profile.companyProfile.companyType %>
+                            </span>
+                          </div>
+                        <% } %>
+                        <% if (profile.companyProfile?.registrationNumber) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Registration No:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              <%= profile.companyProfile.registrationNumber %>
+                            </span>
+                          </div>
+                        <% } %>
+                        <% if (profile.companyProfile?.turnover) { %>
+                          <div class="flex justify-between gap-2">
+                            <span class="text-gray-600">Annual Turnover:</span>
+                            <span class="font-medium text-gray-900 text-right">
+                              ₹<%= (profile.companyProfile.turnover || 0).toLocaleString() %>
+                            </span>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% } %>
+
+                  <!-- Team Members -->
+                  <% if (profile.companyProfile?.keyPersonnel && profile.companyProfile.keyPersonnel.length > 0) { %>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                      <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                        <i class="fas fa-users mr-2 text-[var(--propload-secondary)]"></i>
+                        Team Members (<%= profile.companyProfile.keyPersonnel.length %>)
+                      </h4>
+                      <div class="space-y-2 text-xs sm:text-sm">
+                        <% profile.companyProfile.keyPersonnel.slice(0, 3).forEach((member, index) => { %>
+                          <div class="flex justify-between items-center py-1">
+                            <span class="text-gray-600"><%= member.name || 'Unnamed' %></span>
+                            <span class="font-medium text-gray-900 text-[11px] bg-gray-100 px-2 py-1 rounded">
+                              <%= member.designation || 'No designation' %>
+                              <% if (member.isPrimary) { %>
+                                <i class="fas fa-crown text-yellow-500 ml-1"></i>
+                              <% } %>
+                            </span>
+                          </div>
+                        <% }); %>
+                        <% if (profile.companyProfile.keyPersonnel.length > 3) { %>
+                          <div class="text-center pt-2">
+                            <span class="text-[11px] text-gray-500">
+                              +<%= profile.companyProfile.keyPersonnel.length - 3 %> more team members
+                            </span>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  <% } %>
+                <% } %>
+
+                <!-- Profile Photo Status -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                  <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+                    <i class="fas fa-camera mr-2 text-[var(--propload-secondary)]"></i>
+                    Profile Photo
+                  </h4>
+                  <div class="flex items-center space-x-3">
+                    <% if (hasPhoto) { %>
+                      <img src="<%= profile.profileImage.url %>" 
+                            alt="Profile Photo" 
+                            class="w-11 h-11 rounded-full object-cover border-2 border-green-500">
+                      <div>
+                        <p class="text-green-600 font-medium text-xs sm:text-sm">✓ Photo uploaded</p>
+                        <p class="text-gray-500 text-[11px] sm:text-xs">Profile photo is set</p>
+                      </div>
+                    <% } else { %>
+                      <div class="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center">
+                        <i class="fas fa-user text-gray-400 text-sm"></i>
+                      </div>
+                      <div>
+                        <p class="text-gray-600 text-xs sm:text-sm">No profile photo</p>
+                        <p class="text-gray-500 text-[11px] sm:text-xs">Using default avatar</p>
+                      </div>
+                    <% } %>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
 
         </div>
-    </main>
+      </div>
+
+    </div>
+  </main>
 
 </body>
 </html>

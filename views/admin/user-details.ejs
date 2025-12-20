@@ -1,553 +1,897 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
   <title><%= userProfile.name %> - Admin - Propload</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+<style>
+  :root{
+    --propload-primary:#e9e2b3;
+    --propload-500:#2f6c7b;
+    --muted:#6b7280;
+    --card-shadow: 0 10px 30px rgba(47,76,86,0.06);
+  }
 
-  <style>
-    body {
-      background: #f9fafb;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .content-area {
-      margin-left: 280px;
-      transition: margin-left .25s ease;
-    }
-    @media (max-width: 1024px) {
-      .content-area {
-        margin-left: 0;
-      }
-    }
-    .card {
-      background: white;
-      border-radius: 10px;
-      border: 1px solid rgba(0,0,0,0.04);
-      box-shadow: 0 8px 20px rgba(47,76,86,0.06);
-    }
-    .badge {
-      border-radius: 999px;
-      padding: 0.2rem 0.7rem;
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
+  html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+
+  body {
+    background: linear-gradient(180deg,#f7fafc 0%, #f2f6f8 100%);
+    color: #0f172a;
+    line-height: 1.45;
+  }
+
+  /* Keep content offset for admin sidebar on large screens */
+  .content-area { margin-left: 280px; transition: margin-left .25s ease; padding-bottom: 2.5rem; }
+  @media (max-width: 1024px) { .content-area { margin-left: 0; } }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid rgba(2,6,23,0.04);
+    box-shadow: var(--card-shadow);
+  }
+
+  h1,h2{ margin: 0; }
+  .badge { border-radius: 999px; padding: .25rem .7rem; font-size:.72rem; font-weight:700; letter-spacing:.02em; text-transform:uppercase; display:inline-flex; align-items:center; gap:.35rem; }
+  .text-propload-secondary { color: var(--propload-500); }
+  .muted, .text-muted { color: var(--muted); }
+
+  .avatar-frame {
+    width:64px; height:64px; border-radius:9999px; overflow:hidden; border:3px solid rgba(47,108,123,0.08);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+
+  /* ============ CORE LAYOUT FIX ============ */
+  /* Mobile/tablet: use flex column so order-* classes work and sections stack predictably */
+  .full-width-row {
+    display: flex;
+    flex-direction: column;   /* stack vertically on small screens */
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  /* support order classes (these will be used by your markup: order-1 / order-2) */
+  .order-1 { order: 1; }
+  .order-2 { order: 2; }
+
+  /* by default columns take full width stacked */
+  .col-span-12, .col-span-8, .col-span-4 { width: 100%; }
+
+  /* Large screens: switch to 12-column grid layout */
+  @media (min-width: 1024px) {
+    .full-width-row {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1rem;
+      align-items: start;
     }
 
-    /* Propload brand utilities */
-    .text-propload-secondary { color: #2f6c7b; }
-    .bg-propload-secondary   { background-color: #2f6c7b; }
-    .bg-propload-primary     { background-color: #e9e2b3; }
-  </style>
+    /* grid span helpers */
+    .col-span-8 { grid-column: span 8; }
+    .col-span-4 { grid-column: span 4; }
+    .col-span-12 { grid-column: span 12; }
+
+    /* when grid is active, ordering is controlled visually by the DOM layout;
+       if you still need to swap positions on desktop, place elements in desired DOM order */
+    .order-1, .order-2 { order: initial; }
+  }
+
+  /* Tables */
+  .table-responsive { width:100%; overflow:auto; -webkit-overflow-scrolling:touch; }
+  .table-responsive table { width:100%; border-collapse:collapse; }
+  .table-responsive th, .table-responsive td { padding:.75rem; text-align:left; vertical-align:top; }
+  .table-responsive thead th { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+
+  .download-btn {
+    display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem; border-radius:10px;
+    border:1px solid rgba(47,76,86,0.06); background:#fff; font-weight:600; text-decoration:none; color:inherit;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .download-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(47, 108, 123, 0.2);
+    background-color: #f8fafc;
+  }
+
+  .admin-download-btn {
+    background-color: var(--propload-500);
+    color: white;
+    border: none;
+  }
+
+  .admin-download-btn:hover {
+    background-color: #265a6a;
+    color: white;
+  }
+
+  /* small screen tweaks */
+  @media (max-width:640px) {
+    .avatar-frame { width:52px; height:52px; border-width:2px; }
+    .badge { font-size:.66rem; padding:.18rem .5rem; }
+    .download-btn { width:100%; justify-content:center; padding:.45rem .6rem; }
+    .card { border-radius:10px; }
+  }
+
+  @media (min-width:641px) and (max-width:1023px) {
+    /* tablet: keep stacked layout but slightly tighter spacing */
+    .full-width-row { gap: .75rem; }
+  }
+
+  .meta-row { display:flex; justify-content:space-between; align-items:center; gap:.75rem; flex-wrap:wrap; }
+
+  .break-all { word-break:break-word; overflow-wrap:break-word; }
+
+  @media (max-width:420px) {
+    .table-responsive th, .table-responsive td { padding:.5rem .4rem; font-size:.9rem; }
+  }
+
+  .document-section {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .document-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .document-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #e2e8f0;
+    transition: all 0.3s ease;
+  }
+
+  .document-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+  }
+
+  .document-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+  }
+
+  .document-icon.aadhaar {
+    background-color: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+  }
+
+  .document-icon.pan {
+    background-color: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+  }
+
+  .document-icon.tax {
+    background-color: rgba(139, 92, 246, 0.1);
+    color: #8b5cf6;
+  }
+
+  .document-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+
+  .document-status.uploaded {
+    background-color: #d1fae5;
+    color: #065f46;
+  }
+
+  .document-status.not-uploaded {
+    background-color: #fee2e2;
+    color: #991b1b;
+  }
+
+  .tax-document-list {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .tax-doc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+  }
+</style>
+
+
 </head>
-
 <body>
-  <!-- Admin Sidebar -->
+  <!-- include admin sidebar -->
   <%- include('../admin/sideNav', { active: 'users' }) %>
 
-  <main class="content-area min-h-screen px-6 py-8">
+  <main class="content-area min-h-screen px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
     <div class="max-w-7xl mx-auto">
 
-      <!-- Flash messages -->
+      <!-- Flash messages partial -->
       <%- include('../partials/flash-messages1') %>
 
       <!-- Back link -->
-      <div class="mb-4">
-        <a
-          href="/admin/all-users"
-          class="inline-flex items-center text-sm font-medium text-propload-secondary hover:opacity-80"
-        >
-          <i class="fas fa-arrow-left mr-2 text-xs"></i>
-          Back to All Users
+      <div class="mb-4 flex justify-between items-center">
+        <a href="/admin/all-users" class="inline-flex items-center text-sm font-medium text-propload-secondary hover:opacity-80">
+          <i class="fas fa-arrow-left mr-2 text-xs"></i> Back to All Users
         </a>
+
+        <!-- Quick Download All Button (for sellers) -->
+        <% if (userProfile.role === 'seller' && sellerExtras._id) { %>
+        <div class="flex gap-2">
+          <% if (sellerExtras.aadhaar && sellerExtras.aadhaar.secure_url) { %>
+            <a href="/admin/users/<%= userProfile._id %>/documents/aadhaar" 
+               class="admin-download-btn download-btn"
+               title="Download Aadhaar">
+              <i class="fas fa-id-card"></i> Aadhaar
+            </a>
+          <% } %>
+          <% if (sellerExtras.pancard && sellerExtras.pancard.secure_url) { %>
+            <a href="/admin/users/<%= userProfile._id %>/documents/pan" 
+               class="admin-download-btn download-btn"
+               title="Download PAN">
+              <i class="fas fa-address-card"></i> PAN
+            </a>
+          <% } %>
+        </div>
+        <% } %>
       </div>
 
-      <!-- Header -->
-          <!-- Header -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-        <div class="flex items-center gap-4">
-          <!-- Avatar -->
-          <% if (userProfile.profileImageUrl) { %>
-            <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-propload-secondary flex-shrink-0">
-              <img
-                src="<%= userProfile.profile.profileImage.url %>"
-                alt="<%= userProfile.name %>"
-                class="w-full h-full object-cover"
-              />
-            </div>
-          <% } else { %>
-            <div class="w-16 h-16 rounded-full bg-propload-primary border border-propload-secondary flex items-center justify-center flex-shrink-0">
-              <span class="text-propload-secondary font-semibold text-xl">
+      <!-- Header card -->
+      <div class="card p-5 mb-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <% if (userProfile.profileImage && userProfile.profileImage.url) { %>
+              <div class="avatar-frame">
+                <img src="<%= userProfile.profileImage.url %>" alt="<%= userProfile.name %>" class="w-full h-full object-cover" />
+              </div>
+            <% } else { %>
+              <div class="avatar-frame bg-propload-primary text-propload-secondary font-semibold text-xl">
                 <%= (userProfile.name && userProfile.name[0]) ? userProfile.name[0].toUpperCase() : 'U' %>
-              </span>
-            </div>
-          <% } %>
+              </div>
+            <% } %>
 
-          <div>
-            <h1 class="text-3xl font-bold text-slate-800 flex items-center gap-2">
-              <span><%= userProfile.name %></span>
-            </h1>
-            <p class="text-slate-500 mt-1 text-sm">User Details – Admin View</p>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-bold text-slate-900"><%= userProfile.name %></h1>
+              <p class="text-sm text-muted">User Details — Admin View</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="badge <%= userProfile.role === 'customer' ? 'bg-blue-100 text-blue-800' : '' %> <%= userProfile.role === 'seller' ? 'bg-green-100 text-green-800' : '' %> <%= userProfile.role === 'admin' ? 'bg-purple-100 text-purple-800' : '' %>">
+              <%= userProfile.role.toUpperCase() %>
+            </span>
+
+            <span class="badge <%= userProfile.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' %>">
+              <%= userProfile.isActive ? 'ACTIVE' : 'INACTIVE' %>
+            </span>
           </div>
         </div>
-
-        <div class="flex flex-wrap gap-2">
-          <!-- Role badge -->
-          <span class="
-            badge
-            <%= userProfile.role === 'customer' ? 'bg-blue-100 text-blue-800' : '' %>
-            <%= userProfile.role === 'seller' ? 'bg-green-100 text-green-800' : '' %>
-            <%= userProfile.role === 'admin' ? 'bg-purple-100 text-purple-800' : '' %>
-          ">
-            <%= userProfile.role.toUpperCase() %>
-          </span>
-
-          <!-- Active badge -->
-          <span class="badge <%= userProfile.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' %>">
-            <%= userProfile.isActive ? 'ACTIVE' : 'INACTIVE' %>
-          </span>
-        </div>
       </div>
 
+      <!-- Layout: main content (8) + right quick actions (4) -->
+      <div class="full-width-row mb-6">
 
-      <div class="grid lg:grid-cols-3 gap-8">
-        <!-- LEFT: Main info + activity -->
-        <div class="lg:col-span-2 space-y-6">
+        <!-- LEFT: main info (8 columns on large screens) -->
+        <div class="col-span-8 space-y-6 order-2 lg:order-1">
+
           <!-- Basic Information -->
           <div class="card p-6">
-            <h2 class="text-xl font-semibold text-slate-900 mb-4">Basic Information</h2>
+            <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Basic Information</h2>
 
-            <div class="grid md:grid-cols-2 gap-6 text-sm">
-              <!-- Profile details -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
               <div>
                 <h3 class="font-medium text-slate-700 mb-2">Profile Details</h3>
-                <div class="space-y-2">
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Name:</span>
-                    <span class="font-medium text-slate-900"><%= userProfile.name %></span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Email:</span>
-                    <span class="font-medium text-slate-900"><%= userProfile.email %></span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Role:</span>
-                    <span class="font-medium capitalize text-slate-900"><%= userProfile.role %></span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Status:</span>
-                    <span class="font-medium <%= userProfile.isActive ? 'text-emerald-600' : 'text-red-600' %>">
-                      <%= userProfile.isActive ? 'Active' : 'Inactive' %>
-                    </span>
-                  </div>
+                <div class="space-y-3 text-sm">
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Name</span><span class="font-medium text-slate-900"><%= userProfile.name %></span></div>
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Email</span><span class="font-medium text-slate-900 break-all"><%= userProfile.email %></span></div>
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Role</span><span class="font-medium capitalize text-slate-900"><%= userProfile.role %></span></div>
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Status</span><span class="font-medium <%= userProfile.isActive ? 'text-emerald-600' : 'text-red-600' %>"><%= userProfile.isActive ? 'Active' : 'Inactive' %></span></div>
                 </div>
               </div>
 
-              <!-- Account details -->
               <div>
                 <h3 class="font-medium text-slate-700 mb-2">Account Details</h3>
-                <div class="space-y-2">
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Joined:</span>
-                    <span class="font-medium text-slate-900">
-                      <%= moment(userProfile.createdAt).format('MMM D, YYYY') %>
-                    </span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Last Login:</span>
-                    <span class="font-medium text-slate-900">
-                      <%= userProfile.lastLogin ? moment(userProfile.lastLogin).fromNow() : 'Never' %>
-                    </span>
-                  </div>
+                <div class="space-y-3 text-sm">
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Joined</span><span class="font-medium text-slate-900"><%= moment(userProfile.createdAt).format('MMM D, YYYY') %></span></div>
+                  <div class="flex justify-between items-center"><span class="text-slate-500">Last Login</span><span class="font-medium text-slate-900"><%= userProfile.lastLogin ? moment(userProfile.lastLogin).fromNow() : 'Never' %></span></div>
                   <% if (userProfile.phone) { %>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Phone:</span>
-                    <span class="font-medium text-slate-900"><%= userProfile.phone %></span>
-                  </div>
+                    <div class="flex justify-between items-center"><span class="text-slate-500">Phone</span><span class="font-medium text-slate-900"><%= userProfile.phone %></span></div>
                   <% } %>
                   <% if (userProfile.companyName) { %>
-                  <div class="flex justify-between">
-                    <span class="text-slate-500">Company:</span>
-                    <span class="font-medium text-slate-900"><%= userProfile.companyName %></span>
-                  </div>
+                    <div class="flex justify-between items-center"><span class="text-slate-500">Company</span><span class="font-medium text-slate-900"><%= userProfile.companyName %></span></div>
                   <% } %>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Customer Projects -->
-          <% if (userProfile.role === 'customer' && userProjects.length > 0) { %>
-          <div class="card p-6">
-            <h2 class="text-xl font-semibold text-slate-900 mb-4">
-              Customer Projects (<%= userProjects.length %>)
-            </h2>
-            <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                  <tr>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Project</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Bids</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Created</th>
-                  </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-slate-100">
-                  <% userProjects.forEach(project => { %>
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="font-medium text-slate-900">
-                        <a
-                          href="/admin/projects/<%= project._id %>"
-                          class="text-propload-secondary hover:underline"
-                        >
-                          <%= project.title %>
-                        </a>
-                      </div>
-                      <div class="text-xs text-slate-500"><%= project.category %></div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span class="badge
-                        <%= project.status === 'draft' ? 'bg-slate-100 text-slate-700' : '' %>
-                        <%= project.status === 'active' ? 'bg-emerald-100 text-emerald-800' : '' %>
-                        <%= project.status === 'completed' ? 'bg-blue-100 text-blue-800' : '' %>">
-                        <%= project.status %>
-                      </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-slate-600">
-                      <%= project.bids ? project.bids.length : 0 %> bids
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-slate-500">
-                      <%= moment(project.createdAt).format('MMM D, YYYY') %>
-                    </td>
-                  </tr>
-                  <% }) %>
-                </tbody>
-              </table>
+          <!-- Seller section: full width but only shown for sellers -->
+          <% if (userProfile.role === 'seller') { %>
+            <div class="card p-6">
+              <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-3">Seller Profile</h2>
+              <% if (!sellerProfile) { %>
+                <p class="text-sm text-slate-500">No seller profile found for this user.</p>
+              <% } else { %>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <div class="text-slate-500 text-sm">Business Name</div>
+                    <div class="font-medium text-slate-900 mb-2"><%= sellerExtras.businessName || '—' %></div>
+
+                    <div class="text-slate-500 text-sm">Admin Verified</div>
+                    <div class="font-medium <%= sellerExtras.adminVerified ? 'text-emerald-600' : 'text-yellow-600' %> mb-3"><%= sellerExtras.adminVerified ? 'Verified' : 'Pending' %></div>
+
+                    <div class="text-slate-500 text-sm">Personal Details</div>
+                    <% if (sellerExtras.personalDetails && sellerExtras.personalDetails.length) { %>
+                      <ul class="list-disc ml-5 text-slate-900">
+                        <% sellerExtras.personalDetails.forEach(d => { %><li class="text-sm"><%= d %></li><% }) %>
+                      </ul>
+                    <% } else { %>
+                      <div class="text-sm text-slate-400">No personal details provided</div>
+                    <% } %>
+                  </div>
+
+                  <div>
+                    <div class="text-slate-500 text-sm">Business Details</div>
+                    <% if (sellerExtras.businessDetails && sellerExtras.businessDetails.length) { %>
+                      <ul class="list-disc ml-5 text-slate-900">
+                        <% sellerExtras.businessDetails.forEach(d => { %><li class="text-sm"><%= d %></li><% }) %>
+                      </ul>
+                    <% } else { %>
+                      <div class="text-sm text-slate-400">No business details provided</div>
+                    <% } %>
+
+                  </div>
+                </div>
+              <% } %>
+            </div>
+
+         <!-- Office Locations -->
+<div class="card p-6">
+  <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+    <i class="fas fa-building-user mr-2 text-[var(--propload-secondary)]"></i>
+    Office Locations
+  </h2>
+
+  <% if (!sellerExtras.officeLocations || sellerExtras.officeLocations.length === 0) { %>
+    <p class="text-sm text-slate-500">No office locations provided.</p>
+  <% } else { %>
+    <div class="space-y-4 text-sm">
+      <% sellerExtras.officeLocations.forEach(function(office, idx) { %>
+        <div class="border border-gray-200 rounded-lg p-4 sm:p-5">
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-semibold text-slate-900 truncate max-w-[70%]">
+              <%= office.officeName || ('Office ' + (idx + 1)) %>
+            </span>
+            <% if (office.primary) { %>
+              <span class="px-2 py-0.5 rounded-full text-[10px] bg-green-100 text-green-700 flex items-center">
+                <i class="fas fa-check-circle mr-1"></i>Primary
+              </span>
+            <% } %>
+          </div>
+          
+          <!-- Address Details -->
+          <div class="mb-3">
+            <% if (office.address) { %>
+              <div class="text-slate-700 space-y-1">
+                <% if (office.address.fullAddress && office.address.fullAddress.trim() !== '') { %>
+                  <p class="mb-1 text-sm font-medium"><%= office.address.fullAddress %></p>
+                <% } %>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mt-2">
+                  <% if (office.address.city && office.address.city.trim() !== '') { %>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500 text-xs">City:</span>
+                      <span class="font-medium text-slate-900"><%= office.address.city %></span>
+                    </div>
+                  <% } %>
+                  
+                  <% if (office.address.district && office.address.district.trim() !== '') { %>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500 text-xs">District:</span>
+                      <span class="font-medium text-slate-900"><%= office.address.district %></span>
+                    </div>
+                  <% } %>
+                  
+                  <% if (office.address.state && office.address.state.trim() !== '') { %>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500 text-xs">State:</span>
+                      <span class="font-medium text-slate-900"><%= office.address.state %></span>
+                    </div>
+                  <% } %>
+                  
+                  <% if (office.address.pinCode && office.address.pinCode.trim() !== '') { %>
+                    <div class="flex justify-between">
+                      <span class="text-slate-500 text-xs">Pincode:</span>
+                      <span class="font-medium text-blue-600"><%= office.address.pinCode %></span>
+                    </div>
+                  <% } %>
+                </div>
+              </div>
+            <% } else { %>
+              <span class="text-slate-400 italic text-sm">No address details</span>
+            <% } %>
+          </div>
+          
+          <!-- GSTIN and Other Details -->
+          <div class="border-t border-gray-200 pt-3 mt-3">
+            <% if (office.gstin && office.gstin.trim() !== '') { %>
+              <div class="flex justify-between mb-2">
+                <span class="text-slate-500 text-xs">GSTIN:</span>
+                <span class="font-mono font-semibold text-xs bg-slate-100 px-2 py-1 rounded">
+                  <%= office.gstin %>
+                </span>
+              </div>
+            <% } %>
+            
+            <% if (office.createdAt) { %>
+              <div class="flex justify-between">
+                <span class="text-slate-500 text-xs">Added:</span>
+                <span class="font-medium text-slate-700 text-xs">
+                  <%= moment(office.createdAt).format('MMM D, YYYY') %>
+                </span>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+          <!-- Tax Assessments -->
+<div class="card p-6">
+  <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4 flex items-center">
+    <i class="fas fa-file-invoice-dollar mr-2 text-[var(--propload-secondary)]"></i>
+    Tax Assessments
+  </h2>
+
+  <% if (!sellerExtras.taxAssessments || sellerExtras.taxAssessments.length === 0) { %>
+    <p class="text-sm text-slate-500">No tax assessment data added.</p>
+  <% } else { %>
+    <div class="space-y-4 text-sm">
+      <% sellerExtras.taxAssessments.forEach(function(tax, idx) { %>
+        <div class="border border-gray-200 rounded-lg p-4 sm:p-5">
+          <!-- Header with PAN and Year -->
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <div class="text-xs text-slate-500">PAN</div>
+              <div class="font-mono font-semibold text-slate-900"><%= tax.pan || 'N/A' %></div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Assessment Year</div>
+              <div class="font-semibold text-slate-900"><%= tax.assessmentYear || 'N/A' %></div>
             </div>
           </div>
-          <% } %>
-
-          <!-- Seller Bids -->
-          <% if (userProfile.role === 'seller' && userBids.length > 0) { %>
-          <div class="card p-6">
-            <h2 class="text-xl font-semibold text-slate-900 mb-4">
-              Seller Bids (<%= userBids.length %>)
-            </h2>
-            <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                  <tr>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Project</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Amount</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Submitted</th>
-                  </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-slate-100">
-                  <% userBids.forEach(bid => { %>
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="font-medium text-slate-900">
-                        <% if (bid.project) { %>
-                          <a
-                            href="/admin/projects/<%= bid.project._id %>"
-                            class="text-propload-secondary hover:underline"
-                          >
-                            <%= bid.project.title %>
-                          </a>
-                        <% } else { %>
-                          <span class="text-slate-400">Project Deleted</span>
-                        <% } %>
-                      </div>
-                      <% if (bid.project) { %>
-                      <div class="text-xs text-slate-500"><%= bid.project.category %></div>
-                      <% } %>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-900">
-                      $<%= bid.amount.toLocaleString() %>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span class="badge
-                        <%= bid.status === 'submitted' ? 'bg-amber-100 text-amber-800' : '' %>
-                        <%= bid.status === 'won' ? 'bg-emerald-100 text-emerald-800' : '' %>
-                        <%= bid.status === 'lost' ? 'bg-red-100 text-red-800' : '' %>
-                        <%= bid.status === 'completed' ? 'bg-blue-100 text-blue-800' : '' %>">
-                        <%= bid.status %>
-                      </span>
-                      <% if (bid.autoWon) { %>
-                        <span class="ml-1 text-xs text-emerald-600" title="Auto-won by system">
-                          <i class="fas fa-robot"></i>
-                        </span>
-                      <% } %>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-slate-500">
-                      <%= moment(bid.createdAt).format('MMM D, YYYY') %>
-                    </td>
-                  </tr>
-                  <% }) %>
-                </tbody>
-              </table>
+          
+          <!-- Details Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <div class="text-xs text-slate-500">ITR Type</div>
+              <div class="font-medium text-slate-900"><%= tax.itrType || 'N/A' %></div>
             </div>
-          </div>
-          <% } %>
-
-          <!-- Seller Contracts -->
-          <% if (userProfile.role === 'seller' && userContracts.length > 0) { %>
-          <div class="card p-6">
-            <h2 class="text-xl font-semibold text-slate-900 mb-4">
-              Contracts (<%= userContracts.length %>)
-            </h2>
-            <div class="overflow-x-auto">
-              <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                  <tr>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Project</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Customer</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                    <th class="px-6 py-3 text-left font-medium text-slate-500 uppercase tracking-wider">Created</th>
-                  </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-slate-100">
-                  <% userContracts.forEach(contract => { %>
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="font-medium text-slate-900">
-                        <% if (contract.project) { %>
-                          <a
-                            href="/admin/projects/<%= contract.project._id %>"
-                            class="text-propload-secondary hover:underline"
-                          >
-                            <%= contract.project.title %>
-                          </a>
-                        <% } else { %>
-                          <span class="text-slate-400">Project Deleted</span>
-                        <% } %>
-                      </div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-slate-900">
-                        <% if (contract.customer) { %>
-                          <%= contract.customer.name %>
-                        <% } else { %>
-                          <span class="text-slate-400">Customer Deleted</span>
-                        <% } %>
-                      </div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span class="badge
-                        <%= contract.status === 'pending-admin' ? 'bg-amber-100 text-amber-800' : '' %>
-                        <%= contract.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : '' %>
-                        <%= contract.status === 'rejected' ? 'bg-red-100 text-red-800' : '' %>">
-                        <%= contract.status %>
-                      </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-slate-500">
-                      <%= moment(contract.createdAt).format('MMM D, YYYY') %>
-                    </td>
-                  </tr>
-                  <% }) %>
-                </tbody>
-              </table>
+            
+            <div>
+              <div class="text-xs text-slate-500">Acknowledgment No.</div>
+              <div class="font-medium text-blue-600">
+                <%= tax.ackNumber || 'N/A' %>
+              </div>
             </div>
+            
+           
           </div>
-          <% } %>
-
-          <!-- Empty states -->
-          <% if (userProfile.role === 'customer' && userProjects.length === 0) { %>
-          <div class="card p-6 text-center">
-            <i class="fas fa-folder-open text-slate-300 text-4xl mb-3"></i>
-            <h3 class="text-base font-semibold text-slate-800 mb-1">No Projects Created</h3>
-            <p class="text-sm text-slate-500">
-              This customer hasn't created any projects yet.
-            </p>
-          </div>
-          <% } %>
-
-          <% if (userProfile.role === 'seller' && userBids.length === 0) { %>
-          <div class="card p-6 text-center">
-            <i class="fas fa-gavel text-slate-300 text-4xl mb-3"></i>
-            <h3 class="text-base font-semibold text-slate-800 mb-1">No Bids Submitted</h3>
-            <p class="text-sm text-slate-500">
-              This seller hasn't submitted any bids yet.
-            </p>
-          </div>
+          
+          <!-- Tax Documents Download -->
+          <% if (tax.documents && tax.documents.length > 0) { %>
+            <div class="mt-3 pt-3 border-t border-gray-200">
+              <p class="text-xs text-slate-600 mb-2">
+                <i class="fas fa-paperclip mr-1"></i>Tax Documents: <%= tax.documents.length %> file(s)
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <% tax.documents.forEach(function(doc, docIdx) { %>
+                  <a href="/admin/users/<%= userProfile._id %>/documents/tax?taxIndex=<%= idx %>&docIndex=<%= docIdx %>" 
+                     class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] rounded-lg transition-colors download-btn">
+                    <i class="fas fa-download"></i>
+                    Tax Doc <%= docIdx + 1 %>
+                    <% if (doc.format) { %>
+                      <span class="ml-1 text-[9px]">(<%= doc.format.toUpperCase() %>)</span>
+                    <% } %>
+                  </a>
+                <% }) %>
+              </div>
+            </div>
+          <% } else { %>
+            <p class="mt-2 text-xs text-slate-500 italic">No tax documents uploaded.</p>
           <% } %>
         </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+            <!-- ID DOCUMENTS SECTION WITH DOWNLOAD BUTTONS -->
+            <div class="card p-6">
+              <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-6">ID Documents</h2>
 
-        <!-- RIGHT: Actions & meta -->
-        <div class="space-y-6">
-          <!-- Quick Actions -->
-          <div class="card p-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h2>
-
-            <!-- Toggle status -->
-            <form
-              action="/admin/users/<%= userProfile._id %>/toggle-status"
-              method="POST"
-              class="mb-4"
-            >
-              <button
-                type="submit"
-                class="w-full flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium text-white shadow-sm
-                       <%= userProfile.isActive ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700' %>"
-              >
-                <i class="fas <%= userProfile.isActive ? 'fa-user-slash' : 'fa-user-check' %> mr-2 text-xs"></i>
-                <%= userProfile.isActive ? 'Deactivate User' : 'Activate User' %>
-              </button>
-            </form>
-
-            <!-- Change Role -->
-            <form action="/admin/users/<%= userProfile._id %>/update-role" method="POST" class="space-y-3">
-              <div>
-                <label for="role" class="block text-sm font-medium text-slate-700 mb-1">Change Role</label>
-                <select
-                  id="role"
-                  name="role"
-                  class="block w-full rounded-md border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm
-                         focus:outline-none focus:ring-2 focus:ring-propload-secondary focus:border-propload-secondary"
-                >
-                  <option value="customer" <%= userProfile.role === 'customer' ? 'selected' : '' %>>Customer</option>
-                  <option value="seller" <%= userProfile.role === 'seller' ? 'selected' : '' %>>Seller</option>
-                  <option value="admin" <%= userProfile.role === 'admin' ? 'selected' : '' %>>Admin</option>
-                </select>
-              </div>
-              <button
-                type="submit"
-                class="w-full flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium text-white shadow-sm
-                       bg-propload-secondary hover:opacity-90"
-              >
-                <i class="fas fa-sync-alt mr-2 text-xs"></i>
-                Update Role
-              </button>
-            </form>
-          </div>
-
-          <!-- Additional Information -->
-          <div class="card p-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Additional Information</h2>
-
-            <div class="space-y-4 text-sm">
-              <div>
-                <h3 class="font-medium text-slate-500 mb-1">User ID</h3>
-                <p class="font-mono text-xs text-slate-800 break-all"><%= userProfile._id %></p>
-              </div>
-
-              <% if (userProfile.bio) { %>
-              <div>
-                <h3 class="font-medium text-slate-500 mb-1">Bio</h3>
-                <p class="text-slate-800"><%= userProfile.bio %></p>
-              </div>
-              <% } %>
-
-              <% if (userProfile.website) { %>
-              <div>
-                <h3 class="font-medium text-slate-500 mb-1">Website</h3>
-                <a
-                  href="<%= userProfile.website %>"
-                  target="_blank"
-                  class="text-propload-secondary hover:underline break-all"
-                >
-                  <%= userProfile.website %>
-                </a>
-              </div>
-              <% } %>
-
-              <div>
-                <h3 class="font-medium text-slate-500 mb-2">Activity Summary</h3>
-                <div class="space-y-1">
-                  <div class="flex justify-between">
-                    <span class="text-slate-600">Projects Created:</span>
-                    <span class="font-medium">
-                      <%= userProfile.role === 'customer' ? userProjects.length : 0 %>
-                    </span>
+              <div class="document-grid">
+                <!-- Aadhaar Card -->
+                <div class="document-card">
+                  <div class="document-icon aadhaar">
+                    <i class="fas fa-id-card"></i>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-600">Bids Submitted:</span>
-                    <span class="font-medium">
-                      <%= userProfile.role === 'seller' ? userBids.length : 0 %>
-                    </span>
+                  <h3 class="font-semibold text-slate-900 text-lg mb-2">Aadhaar Card</h3>
+                  <p class="text-sm text-slate-600 mb-4">
+                    Government-issued identity proof
+                  </p>
+                  
+                  <% if (sellerExtras.aadhaar && (sellerExtras.aadhaar.secure_url || sellerExtras.aadhaar.url)) { %>
+                    <div class="space-y-4">
+                      <div class="flex items-center justify-between">
+                        <span class="document-status uploaded">
+                          <i class="fas fa-check-circle mr-1"></i> Uploaded
+                        </span>
+                        <% if (sellerExtras.aadhaar.bytes) { %>
+                          <span class="text-xs text-slate-500">
+                            <%= (sellerExtras.aadhaar.bytes / 1024).toFixed(2) %> KB
+                          </span>
+                        <% } %>
+                      </div>
+                      
+                      <div class="flex gap-2">
+                        <a href="<%= sellerExtras.aadhaar.downloadUrl %>" 
+                           class="admin-download-btn download-btn flex-1 justify-center"
+                           title="Download Aadhaar">
+                          <i class="fas fa-download mr-2"></i> Download
+                        </a>
+                        <a href="<%= sellerExtras.aadhaar.secure_url || sellerExtras.aadhaar.url %>" 
+                           target="_blank"
+                           class="download-btn flex-1 justify-center"
+                           title="View Aadhaar">
+                          <i class="fas fa-eye mr-2"></i> View
+                        </a>
+                      </div>
+                    </div>
+                  <% } else { %>
+                    <div class="space-y-4">
+                      <span class="document-status not-uploaded">
+                        <i class="fas fa-exclamation-circle mr-1"></i> Not Uploaded
+                      </span>
+                      <p class="text-sm text-slate-500 italic">
+                        Aadhaar card not provided by the seller
+                      </p>
+                    </div>
+                  <% } %>
+                </div>
+
+                <!-- PAN Card -->
+                <div class="document-card">
+                  <div class="document-icon pan">
+                    <i class="fas fa-address-card"></i>
                   </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-600">Contracts:</span>
-                    <span class="font-medium">
-                      <%= userProfile.role === 'seller' ? userContracts.length : 0 %>
-                    </span>
-                  </div>
+                  <h3 class="font-semibold text-slate-900 text-lg mb-2">PAN Card</h3>
+                  <p class="text-sm text-slate-600 mb-4">
+                    Permanent Account Number for tax purposes
+                  </p>
+                  
+                  <% if (sellerExtras.pancard && (sellerExtras.pancard.secure_url || sellerExtras.pancard.url)) { %>
+                    <div class="space-y-4">
+                      <div class="flex items-center justify-between">
+                        <span class="document-status uploaded">
+                          <i class="fas fa-check-circle mr-1"></i> Uploaded
+                        </span>
+                        <% if (sellerExtras.pancard.bytes) { %>
+                          <span class="text-xs text-slate-500">
+                            <%= (sellerExtras.pancard.bytes / 1024).toFixed(2) %> KB
+                          </span>
+                        <% } %>
+                      </div>
+                      
+                      <div class="flex gap-2">
+                        <a href="<%= sellerExtras.pancard.downloadUrl %>" 
+                           class="admin-download-btn download-btn flex-1 justify-center"
+                           title="Download PAN">
+                          <i class="fas fa-download mr-2"></i> Download
+                        </a>
+                        <a href="<%= sellerExtras.pancard.secure_url || sellerExtras.pancard.url %>" 
+                           target="_blank"
+                           class="download-btn flex-1 justify-center"
+                           title="View PAN">
+                          <i class="fas fa-eye mr-2"></i> View
+                        </a>
+                      </div>
+                    </div>
+                  <% } else { %>
+                    <div class="space-y-4">
+                      <span class="document-status not-uploaded">
+                        <i class="fas fa-exclamation-circle mr-1"></i> Not Uploaded
+                      </span>
+                      <p class="text-sm text-slate-500 italic">
+                        PAN card not provided by the seller
+                      </p>
+                    </div>
+                  <% } %>
                 </div>
               </div>
             </div>
-          </div>
+          <% } %>
 
-          <!-- Danger Zone -->
-          <div class="card p-6 border border-red-200">
-            <h2 class="text-lg font-semibold text-red-900 mb-3">Danger Zone</h2>
-            <p class="text-xs text-red-600 mb-4">
-              These actions are irreversible. Please proceed with caution.
-            </p>
+          <!-- Customer Projects (if customer) -->
+          <% if (userProfile.role === 'customer') { %>
+            <div class="card p-6">
+              <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Customer Projects (<%= userProjects.length %>)</h2>
+              <% if (userProjects.length === 0) { %>
+                <div class="text-center py-6 text-sm text-slate-500">This customer hasn't created any projects yet.</div>
+              <% } else { %>
+                <div class="overflow-x-auto">
+                  <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50">
+                      <tr>
+                        <th class="px-4 py-2 text-left text-slate-500">Project</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Status</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Bids</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Created</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                      <% userProjects.forEach(project => { %>
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3"><a href="/admin/projects/<%= project._id %>" class="text-propload-secondary hover:underline"><%= project.title %></a><div class="text-[11px] text-slate-500"><%= project.category || '' %></div></td>
+                          <td class="px-4 py-3"><span class="badge <%= project.status === 'active' ? 'bg-emerald-100 text-emerald-800' : '' %>"><%= project.status %></span></td>
+                          <td class="px-4 py-3"><%= project.bids ? project.bids.length : 0 %> bids</td>
+                          <td class="px-4 py-3 text-slate-500"><%= moment(project.createdAt).format('MMM D, YYYY') %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
 
-            <div class="space-y-3">
-              <!-- Delete user -->
-              <form
-                action="/admin/users/<%= userProfile._id %>/delete"
-                method="POST"
-                onsubmit="return confirm('Are you sure you want to permanently delete this user? This action cannot be undone.')"
-              >
-                <button
-                  type="submit"
-                  class="w-full flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium text-white shadow-sm
-                         bg-red-600 hover:bg-red-700"
-                >
-                  <i class="fas fa-trash mr-2 text-xs"></i>
-                  Delete User Permanently
-                </button>
-              </form>
+          <!-- Seller: Bids & Contracts, inside left area -->
+          <% if (userProfile.role === 'seller') { %>
+            <div class="card p-6">
+              <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Seller Bids (<%= userBids.length %>)</h2>
+              <% if (userBids.length === 0) { %>
+                <div class="text-center py-6 text-sm text-slate-500">This seller hasn't submitted any bids yet.</div>
+              <% } else { %>
+                <div class="overflow-x-auto">
+                  <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50">
+                      <tr>
+                        <th class="px-4 py-2 text-left text-slate-500">Project</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Amount</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Status</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Submitted</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                      <% userBids.forEach(bid => { %>
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3"><% if (bid.project) { %><a href="/admin/projects/<%= bid.project._id %>" class="text-propload-secondary hover:underline"><%= bid.project.title %></a><div class="text-[11px] text-slate-500"><%= bid.project.category || '' %></div><% } else { %><span class="text-slate-400">Project Deleted</span><% } %></td>
+                          <td class="px-4 py-3 font-medium text-slate-900">₹<%= (bid.amount || 0).toLocaleString() %></td>
+                          <td class="px-4 py-3"><span class="badge <%= bid.status === 'won' ? 'bg-emerald-100 text-emerald-800' : '' %>"><%= bid.status %></span></td>
+                          <td class="px-4 py-3 text-slate-500"><%= moment(bid.createdAt).format('MMM D, YYYY') %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
 
-              <!-- Send password reset (placeholder) -->
-              <button
-                type="button"
-                class="w-full flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium text-slate-700 shadow-sm
-                       border border-slate-300 bg-white hover:bg-slate-50"
-              >
-                <i class="fas fa-key mr-2 text-xs"></i>
-                Send Password Reset
-              </button>
+            <div class="card p-6">
+              <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Contracts (<%= userContracts.length %>)</h2>
+              <% if (userContracts.length === 0) { %>
+                <div class="text-center py-6 text-sm text-slate-500">No contracts for this seller.</div>
+              <% } else { %>
+                <div class="overflow-x-auto">
+                  <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50">
+                      <tr>
+                        <th class="px-4 py-2 text-left text-slate-500">Project</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Customer</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Status</th>
+                        <th class="px-4 py-2 text-left text-slate-500">Created</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                      <% userContracts.forEach(contract => { %>
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3"><% if (contract.project) { %><a href="/admin/projects/<%= contract.project._id %>" class="text-propload-secondary hover:underline"><%= contract.project.title %></a><% } else { %><span class="text-slate-400">Project Deleted</span><% } %></td>
+                          <td class="px-4 py-3"><%= contract.customer ? contract.customer.name : '—' %></td>
+                          <td class="px-4 py-3"><span class="badge <%= contract.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : '' %>"><%= contract.status %></span></td>
+                          <td class="px-4 py-3 text-slate-500"><%= moment(contract.createdAt).format('MMM D, YYYY') %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
+
+        </div>
+
+        <!-- RIGHT: quick actions / summary (4 columns on large screens) -->
+        <div class="col-span-4 space-y-6 order-1 lg:order-2">
+          <div class="card p-5">
+            <h3 class="text-sm font-semibold text-slate-800">Summary</h3>
+            <div class="mt-3 text-sm text-slate-600 space-y-2">
+              <div class="flex justify-between"><span>Projects</span><span class="font-medium"><%= userProjects ? userProjects.length : 0 %></span></div>
+              <div class="flex justify-between"><span>Bids</span><span class="font-medium"><%= userBids ? userBids.length : 0 %></span></div>
+              <div class="flex justify-between"><span>Contracts</span><span class="font-medium"><%= userContracts ? userContracts.length : 0 %></span></div>
+              <% if (userProfile.role === 'seller') { %>
+                <div class="flex justify-between"><span>Tax Documents</span><span class="font-medium">
+                  <% 
+                    let totalTaxDocs = 0;
+                    if (sellerExtras.taxAssessments) {
+                      sellerExtras.taxAssessments.forEach(tax => {
+                        totalTaxDocs += (tax.documents ? tax.documents.length : 0);
+                      });
+                    }
+                  %>
+                  <%= totalTaxDocs %>
+                </span></div>
+              <% } %>
             </div>
           </div>
+
+          <div class="card p-5">
+            <h3 class="text-sm font-semibold text-slate-800">Account Activity</h3>
+            <div class="mt-3 text-sm text-slate-600 space-y-2">
+              <div class="flex justify-between"><span>Joined</span><span class="font-medium"><%= moment(userProfile.createdAt).format('MMM D, YYYY') %></span></div>
+              <div class="flex justify-between"><span>Last Login</span><span class="font-medium"><%= userProfile.lastLogin ? moment(userProfile.lastLogin).fromNow() : 'Never' %></span></div>
+            </div>
+          </div>
+
+          <% if (userProfile.role === 'seller') { %>
+          <div class="card p-5">
+            <h3 class="text-sm font-semibold text-slate-800 mb-3">Quick Document Access</h3>
+            <div class="space-y-3">
+              <% if (sellerExtras.aadhaar && sellerExtras.aadhaar.secure_url) { %>
+                <a href="/admin/users/<%= userProfile._id %>/documents/aadhaar" 
+                   class="admin-download-btn download-btn w-full justify-center">
+                  <i class="fas fa-id-card mr-2"></i> Download Aadhaar
+                </a>
+              <% } else { %>
+                <div class="text-center text-sm text-slate-400 p-2 bg-slate-50 rounded">
+                  <i class="fas fa-id-card mr-1"></i> Aadhaar Not Available
+                </div>
+              <% } %>
+              
+              <% if (sellerExtras.pancard && sellerExtras.pancard.secure_url) { %>
+                <a href="/admin/users/<%= userProfile._id %>/documents/pan" 
+                   class="admin-download-btn download-btn w-full justify-center">
+                  <i class="fas fa-address-card mr-2"></i> Download PAN
+                </a>
+              <% } else { %>
+                <div class="text-center text-sm text-slate-400 p-2 bg-slate-50 rounded">
+                  <i class="fas fa-address-card mr-1"></i> PAN Not Available
+                </div>
+              <% } %>
+              
+              <% 
+                let hasTaxDocs = false;
+                if (sellerExtras.taxAssessments) {
+                  sellerExtras.taxAssessments.forEach(tax => {
+                    if (tax.documents && tax.documents.length > 0) hasTaxDocs = true;
+                  });
+                }
+              %>
+              <% if (hasTaxDocs) { %>
+                <div class="border-t border-slate-200 pt-3 mt-3">
+                  <h4 class="text-xs font-semibold text-slate-600 mb-2">Tax Documents</h4>
+                  <div class="space-y-2">
+                    <% sellerExtras.taxAssessments.forEach(function(tax, taxIndex) { %>
+                      <% if (tax.documents && tax.documents.length > 0) { %>
+                        <% tax.documents.forEach(function(doc, docIndex) { %>
+                          <a href="/admin/users/<%= userProfile._id %>/documents/tax?taxIndex=<%= taxIndex %>&docIndex=<%= docIndex %>" 
+                             class="download-btn w-full justify-center text-sm">
+                            <i class="fas fa-file-invoice mr-2"></i>
+                            Tax Doc <%= docIndex + 1 %> (<%= tax.pan || 'N/A' %>)
+                          </a>
+                        <% }) %>
+                      <% } %>
+                    <% }) %>
+                  </div>
+                </div>
+              <% } %>
+            </div>
+          </div>
+          <% } %>
+
         </div>
+
       </div>
 
     </div>
   </main>
 
   <script>
-    // Confirm role & status changes
+    // confirm forms
     document.addEventListener('DOMContentLoaded', () => {
       const roleForm = document.querySelector('form[action*="update-role"]');
       if (roleForm) {
         roleForm.addEventListener('submit', function (e) {
           const newRole = this.querySelector('#role').value;
-          if (!confirm("Are you sure you want to change this user's role to " + newRole.toUpperCase() + "?")) {
-            e.preventDefault();
-          }
+          if (!confirm("Change role to " + newRole.toUpperCase() + "?")) e.preventDefault();
         });
       }
-
       const statusForm = document.querySelector('form[action*="toggle-status"]');
       if (statusForm) {
         statusForm.addEventListener('submit', function (e) {
           const btn = this.querySelector('button');
-          const isDeactivating = btn.textContent.includes('Deactivate');
+          const isDeactivating = btn && btn.textContent.includes('Deactivate');
           const action = isDeactivating ? 'deactivate' : 'activate';
-          if (!confirm('Are you sure you want to ' + action + ' this user?')) {
-            e.preventDefault();
-          }
+          if (!confirm('Are you sure you want to ' + action + ' this user?')) e.preventDefault();
         });
       }
+    });
+
+    // Enhanced download helper with loading animation
+    function downloadFile(url, filename){
+      if(!url) return alert('File not available');
+      
+      // Show loading state on the clicked button
+      const clickedBtn = event.target.closest('.download-btn');
+      if (clickedBtn) {
+        const originalHTML = clickedBtn.innerHTML;
+        clickedBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Downloading...';
+        clickedBtn.disabled = true;
+      }
+      
+      // Create hidden iframe for download
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      
+      // Reset button after 3 seconds
+      setTimeout(() => {
+        if (clickedBtn) {
+          clickedBtn.innerHTML = originalHTML;
+          clickedBtn.disabled = false;
+        }
+        // Remove iframe after download
+        if (iframe.parentNode) {
+          iframe.parentNode.removeChild(iframe);
+        }
+      }, 3000);
+    }
+
+    // Add loading animation to all download buttons
+    document.querySelectorAll('.download-btn[href*="/documents/"]').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        const href = this.getAttribute('href');
+        if (href && href.includes('/documents/')) {
+          // Let the link work normally
+          return true;
+        }
+      });
     });
   </script>
 </body>

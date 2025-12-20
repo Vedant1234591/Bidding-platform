@@ -145,13 +145,13 @@
                  required
                  class="w-full border-gray-300 rounded-lg px-4 py-3 text-lg font-semibold shadow-sm
                         focus:ring-[var(--propload-secondary)] focus:border-[var(--propload-secondary)]"
-                 min="<%= project.bidSettings.startingBid %>"
+               
                  step="0.01"
                  value="<%= existingBid ? existingBid.amount : project.bidSettings.startingBid %>"
           />
 
           <p class="text-sm text-gray-500 mt-1">
-            Minimum bid: $<%= project.bidSettings.startingBid %> •
+             Expected bid: $<%= project.bidSettings.startingBid %> •
             <span class="text-green-600 font-semibold">Top 3 lowest bids advance</span>
           </p>
         </div>
@@ -280,7 +280,7 @@
 
             <button id="submitBtn"
                     type="submit"
-                    class="px-6 py-3 rounded-lg text-white font-semibold
+                    class="px-0.5 py-3 rounded-lg text-white font-semibold
                            hover:bg-green-700 transition"
                     style="background:#16a34a;">
               <i class="fas fa-paper-plane mr-2"></i>

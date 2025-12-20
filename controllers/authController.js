@@ -1,7 +1,9 @@
 const User = require("../models/User");
 const Seller = require("../models/Seller");
 const bcrypt = require("bcrypt");
+const Notice = require('../models/Notice');
 const qs = require("qs");
+const EmailService = require("../services/emailServices");
 // import { sendEmail } from "../services/emailService.js";
 const {sendEmail} = require("../services/emailService.js")
 
@@ -36,137 +38,140 @@ exports.getContact = (req,res)=>{
 //uttkarsh 23 oct 
 
 
-// Temporary OTP store (in-memory)
-const otpStore = new Map();
-exports.getLogin_otp = (req,res) => {
-  res.render("auth/login-otp")
-}
+// // Temporary OTP store (in-memory)
+// const otpStore = new Map();
+// exports.getLogin_otp = (req,res) => {
+//   res.render("auth/login-otp")
+// }
 
-// controllers/authController.js
+// // controllers/authController.js
 
-exports.getVerify_otp = (req, res) => {
-  const email = req.query.email; // Get email from query param
-  if (!email) {
-    req.flash("error", "Please enter your email first.");
-    return res.redirect("/auth/login-otp");
-  }
-  res.render("auth/verify-otp", { email });
-};
+// exports.getVerify_otp = (req, res) => {
+//   const email = req.query.email; // Get email from query param
+//   if (!email) {
+//     req.flash("error", "Please enter your email first.");
+//     return res.redirect("/auth/login-otp");
+//   }
+//   res.render("auth/verify-otp", { email });
+// };
 
-exports.postSend_otp = async (req, res) => {
-  try {
-    const { email } = req.body;
+// exports.postSend_otp = async (req, res) => {
+//   try {
+//     const { email } = req.body;
 
-    if (!email) {
-      req.flash("error", "Please enter your email.");
-      return res.redirect("/auth/login-otp");
-    }
+//     if (!email) {
+//       req.flash("error", "Please enter your email.");
+//       return res.redirect("/auth/login-otp");
+//     }
 
-    // ✅ Check if user exists in DB
-    const user = await User.findOne({ email }); // replace with your ORM / DB query
-    if (!user) {
-      req.flash("error", "Invalid Email");
-      return res.redirect("/auth/login-otp");
-    }
+//     // ✅ Check if user exists in DB
+//     const user = await User.findOne({ email }); // replace with your ORM / DB query
+//     if (!user) {
+//       req.flash("error", "Invalid Email");
+//       return res.redirect("/auth/login-otp");
+//     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+//     // Generate 6-digit OTP
+//     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Store OTP with 5-minute expiry
-    otpStore.set(email, { otp, expires: Date.now() + 5 * 60 * 1000 });
+//     // Store OTP with 5-minute expiry
+//     otpStore.set(email, { otp, expires: Date.now() + 5 * 60 * 1000 });
 
-    // Email HTML content
-    const html = `
-      <div style="font-family:Arial,sans-serif;padding:20px;">
-        <h2>🔐 Propload Login OTP</h2>
-        <p>Your one-time password (OTP) is:</p>
-        <h1 style="letter-spacing:2px;">${otp}</h1>
-        <p>This code will expire in <b>5 minutes</b>.</p>
-        <p>If you didn't request this, please ignore this email.</p>
-        <hr>
-        <small>© ${new Date().getFullYear()} Propload</small>
-      </div>
-    `;
+//     // Email HTML content
+//     const html = `
+//       <div style="font-family:Arial,sans-serif;padding:20px;">
+//         <h2>🔐 Propload Login OTP</h2>
+//         <p>Your one-time password (OTP) is:</p>
+//         <h1 style="letter-spacing:2px;">${otp}</h1>
+//         <p>This code will expire in <b>5 minutes</b>.</p>
+//         <p>If you didn't request this, please ignore this email.</p>
+//         <hr>
+//         <small>© ${new Date().getFullYear()} Propload</small>
+//       </div>
+//     `;
 
-    // Send OTP email
-    await sendEmail(email, "Your Propload Login OTP", html);
+//     // Send OTP email
+//     await sendEmail(email, "Your Propload Login OTP", html);
 
-    req.flash("success", "OTP sent successfully! Check your email.");
-    return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
-  } catch (error) {
-    console.error("❌ Error in send-otp:", error);
-    req.flash("error", "Something went wrong while sending OTP.");
-    res.redirect("/auth/login-otp");
-  }
-};
+//     req.flash("success", "OTP sent successfully! Check your email.");
+//     return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+//   } catch (error) {
+//     console.error("❌ Error in send-otp:", error);
+//     req.flash("error", "Something went wrong while sending OTP.");
+//     res.redirect("/auth/login-otp");
+//   }
+// };
 
 
 
-exports.postVerify_otp = async (req, res) => {
-  try {
-    const { email, otp } = req.body;
+// exports.postVerify_otp = async (req, res) => {
+//   try {
+//     const { email, otp } = req.body;
 
-    if (!email || !otp) {
-      req.flash("error", "Please enter the OTP.");
-      return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email || "")}`);
-    }
+//     if (!email || !otp) {
+//       req.flash("error", "Please enter the OTP.");
+//       return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email || "")}`);
+//     }
 
-    // Check if user exists
-    const user = await User.findOne({ email });
-    if (!user) {
-      req.flash("error", "This email is not registered with us.");
-      return res.redirect("/auth/login-otp");
-    }
+//     // Check if user exists
+//     const user = await User.findOne({ email });
+//     if (!user) {
+//       req.flash("error", "This email is not registered with us.");
+//       return res.redirect("/auth/login-otp");
+//     }
 
-    // Get OTP record
-    const record = otpStore.get(email);
-    if (!record) {
-      req.flash("error", "No OTP found for this email. Please request a new one.");
-      return res.redirect("/auth/login-otp");
-    }
+//     // Get OTP record
+//     const record = otpStore.get(email);
+//     if (!record) {
+//       req.flash("error", "No OTP found for this email. Please request a new one.");
+//       return res.redirect("/auth/login-otp");
+//     }
 
-    // Check expiry
-    if (Date.now() > record.expires) {
-      otpStore.delete(email);
-      req.flash("error", "OTP has expired. Please request a new one.");
-      return res.redirect("/auth/login-otp");
-    }
+//     // Check expiry
+//     if (Date.now() > record.expires) {
+//       otpStore.delete(email);
+//       req.flash("error", "OTP has expired. Please request a new one.");
+//       return res.redirect("/auth/login-otp");
+//     }
 
-    // Check OTP match
-    if (record.otp !== otp) {
-      req.flash("error", "Invalid OTP. Please try again.");
-      return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
-    }
+//     // Check OTP match
+//     if (record.otp !== otp) {
+//       req.flash("error", "Invalid OTP. Please try again.");
+//       return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+//     }
 
-    // ✅ OTP verified, delete from store
-    otpStore.delete(email);
+//     // ✅ OTP verified, delete from store
+//     otpStore.delete(email);
 
-    // ✅ Set session like in normal login
-    req.session.userId = user._id;
-    req.session.userRole = user.role;
-    req.session.user = {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    };
+//     // ✅ Set session like in normal login
+//     req.session.userId = user._id;
+//     req.session.userRole = user.role;
+//     req.session.user = {
+//       _id: user._id,
+//       name: user.name,
+//       email: user.email,
+//       role: user.role,
+//     };
 
-    // 🔄 Redirect based on role
-    if (user.role === "customer") {
-      return res.redirect("/customer/dashboard");
-    } else if (user.role === "seller") {
-      return res.redirect("/seller/dashboard");
-    } else if (user.role === "admin") {
-      return res.redirect("/admin/dashboard");
-    } else {
-      return res.redirect("/dashboard");
-    }
-  } catch (error) {
-    console.error("❌ Error in verify-otp:", error);
-    req.flash("error", "Something went wrong while verifying OTP.");
-    return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(req.body.email || "")}`);
-  }
-};
+//     // 🔄 Redirect based on role
+//     if (user.role === "customer") {
+//       return res.redirect("/customer/dashboard");
+//     } else if (user.role === "seller") {
+//       return res.redirect("/seller/dashboard");
+//     } else if (user.role === "admin") {
+//       return res.redirect("/admin/dashboard");
+//     } else {
+//       return res.redirect("/dashboard");
+//     }
+//   } catch (error) {
+//     console.error("❌ Error in verify-otp:", error);
+//     req.flash("error", "Something went wrong while verifying OTP.");
+//     return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(req.body.email || "")}`);
+//   }
+// };
+
+
+
 
 
 
@@ -280,6 +285,218 @@ exports.postLogin = async (req, res) => {
     res.redirect("/auth/login");
   }
 };
+
+
+
+
+// controllers/authController.js
+// Ensure you have these imports at top of file:
+// const User = require('../models/User');
+// const sendEmail = require('../utils/sendEmail'); // your mail util
+
+// In-memory store for OTPs (use Redis in production)
+const otpStore = new Map(); // <email, { otp, expires, lastSent }>
+
+function generateOtp() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+function expiryTimestamp(minutes = 5) {
+  return Date.now() + minutes * 60 * 1000;
+}
+const LOGIN_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+
+// Cleanup expired OTPs (optional, recommended)
+setInterval(() => {
+  try {
+    const now = Date.now();
+    for (const [email, rec] of otpStore.entries()) {
+      if (!rec || !rec.expires || now > rec.expires) otpStore.delete(email);
+    }
+  } catch (err) {
+    console.error("OTP cleanup error:", err);
+  }
+}, 60 * 1000);
+
+// GET /auth/login-otp  (shows page to request OTP)
+exports.getLogin_otp = (req, res) => {
+  res.render("auth/login-otp");
+};
+
+// POST /auth/send-otp  (send initial OTP)
+exports.postSend_otp = async (req, res) => {
+  try {
+    const emailRaw = req.body.email;
+    if (!emailRaw) {
+      req.flash("error", "Please enter your email.");
+      return res.redirect("/auth/login-otp");
+    }
+    const email = String(emailRaw).trim().toLowerCase();
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      req.flash("error", "Invalid Email");
+      return res.redirect("/auth/login-otp");
+    }
+
+    // server-side cooldown: if last sent within cooldown, block
+    const existing = otpStore.get(email);
+    const now = Date.now();
+    if (existing && existing.lastSent && (now - existing.lastSent) < LOGIN_RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((LOGIN_RESEND_COOLDOWN_MS - (now - existing.lastSent)) / 1000);
+      req.flash("error", `Please wait ${waitSec} seconds before requesting a new OTP.`);
+      return res.redirect("/auth/login-otp");
+    }
+
+    // generate & store
+    const otp = generateOtp();
+    otpStore.set(email, { otp, expires: expiryTimestamp(5), lastSent: now });
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:20px;">
+        <h2>🔐 Propload Login OTP</h2>
+        <p>Your one-time password (OTP) is:</p>
+        <h1 style="letter-spacing:2px;">${otp}</h1>
+        <p>This code will expire in <b>5 minutes</b>.</p>
+        <p>If you didn't request this, please ignore this email.</p>
+        <hr>
+        <small>© ${new Date().getFullYear()} Propload</small>
+      </div>
+    `;
+    await sendEmail(email, "Your Propload Login OTP", html);
+
+    req.flash("success", "OTP sent successfully! Check your email.");
+    return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+  } catch (error) {
+    console.error("❌ Error in postSend_otp:", error);
+    req.flash("error", "Something went wrong while sending OTP.");
+    return res.redirect("/auth/login-otp");
+  }
+};
+
+// GET /auth/verify-otp?email=...
+exports.getVerify_otp = (req, res) => {
+  const emailRaw = req.query.email;
+  if (!emailRaw) {
+    req.flash("error", "Please enter your email first.");
+    return res.redirect("/auth/login-otp");
+  }
+  const email = String(emailRaw).trim().toLowerCase();
+  const rec = otpStore.get(email) || null;
+  const lastSent = rec && rec.lastSent ? rec.lastSent : '';
+  res.render("auth/verify-otp", { email, lastSent });
+};
+
+// POST /auth/verify-otp  (verify OTP and sign in)
+exports.postVerify_otp = async (req, res) => {
+  try {
+    const { email: emailRaw, otp } = req.body;
+    if (!emailRaw || !otp) {
+      req.flash("error", "Please enter the OTP.");
+      return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(emailRaw || "")}`);
+    }
+    const email = String(emailRaw).trim().toLowerCase();
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      req.flash("error", "This email is not registered with us.");
+      return res.redirect("/auth/login-otp");
+    }
+
+    const record = otpStore.get(email);
+    if (!record) {
+      req.flash("error", "No OTP found for this email. Please request a new one.");
+      return res.redirect("/auth/login-otp");
+    }
+
+    if (Date.now() > record.expires) {
+      otpStore.delete(email);
+      req.flash("error", "OTP has expired. Please request a new one.");
+      return res.redirect("/auth/login-otp");
+    }
+
+    if (record.otp !== otp) {
+      req.flash("error", "Invalid OTP. Please try again.");
+      return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+    }
+
+    // verified
+    otpStore.delete(email);
+
+    // set session
+    req.session.userId = user._id;
+    req.session.userRole = user.role;
+    req.session.user = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+
+    if (user.role === "customer") return res.redirect("/customer/dashboard");
+    if (user.role === "seller") return res.redirect("/seller/dashboard");
+    if (user.role === "admin") return res.redirect("/admin/dashboard");
+    return res.redirect("/dashboard");
+  } catch (err) {
+    console.error("❌ Error in postVerify_otp:", err);
+    req.flash("error", "Something went wrong while verifying OTP.");
+    return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(req.body.email || "")}`);
+  }
+};
+
+// POST /auth/resend-login-otp  (resend OTP with server cooldown)
+exports.postResend_loginOtp = async (req, res) => {
+  try {
+    const emailRaw = req.body.email;
+    if (!emailRaw) {
+      req.flash("error", "Email required to resend OTP.");
+      return res.redirect("/auth/login-otp");
+    }
+    const email = String(emailRaw).trim().toLowerCase();
+
+    const rec = otpStore.get(email);
+    if (!rec) {
+      req.flash("error", "No OTP request found for this email. Please request a new OTP.");
+      return res.redirect("/auth/login-otp");
+    }
+
+    const now = Date.now();
+    if (rec.lastSent && (now - rec.lastSent) < LOGIN_RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((LOGIN_RESEND_COOLDOWN_MS - (now - rec.lastSent)) / 1000);
+      req.flash("error", `Please wait ${waitSec} seconds before requesting a new OTP.`);
+      return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+    }
+
+    const otp = generateOtp();
+    rec.otp = otp;
+    rec.expires = expiryTimestamp(5);
+    rec.lastSent = now;
+    otpStore.set(email, rec);
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:20px;">
+        <h2>🔐 Propload Login OTP (Resent)</h2>
+        <p>Your new OTP is:</p>
+        <h1 style="letter-spacing:2px;">${otp}</h1>
+        <p>This code will expire in <b>5 minutes</b>.</p>
+        <hr>
+        <small>© ${new Date().getFullYear()} Propload</small>
+      </div>
+    `;
+    await sendEmail(email, "Your new Propload Login OTP", html);
+
+    req.flash("success", "OTP resent. Check your email.");
+    return res.redirect(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
+  } catch (err) {
+    console.error("❌ Error in postResend_loginOtp:", err);
+    req.flash("error", "Could not resend OTP.");
+    return res.redirect("/auth/login-otp");
+  }
+};
+
+
+
+
+
 // Update getLandingPage to handle admin redirect
 // exports.getLandingPage = (req, res) => {
 //   if (req.session.userId) {
@@ -403,6 +620,13 @@ exports.getLandingPage = (req, res) => {
       img: "/images/landing/5.png",
       rating: 4,
     },
+     {
+      review: "proud to be a part of this.",
+      name: "Samarpan",
+      profession: "CEO Propload",
+      img: "/images/landing/service-3.webp",
+      rating: 5,
+    },
   ];
 
   res.render("index", { carouselItems, services, blogs, testimonials });
@@ -422,16 +646,122 @@ exports.getRegister = (req, res) => {
   res.render("auth/register", { role });
 };
 
+// exports.postRegister = async (req, res) => {
+//   try {
+//     const { name, email, password, confirmPassword, role, phone, companyName } =
+//       req.body;
+
+//     console.log("=== REGISTRATION ATTEMPT ===");
+//     console.log("Role:", role);
+//     console.log("Email:", email);
+
+//     // Validation
+//     if (password !== confirmPassword) {
+//       req.flash("error", "Passwords do not match");
+//       return res.redirect(`/auth/register?role=${role}`);
+//     }
+
+//     if (password.length < 6) {
+//       req.flash("error", "Password must be at least 6 characters long");
+//       return res.redirect(`/auth/register?role=${role}`);
+//     }
+
+//     // Check if user already exists
+//     const existingUser = await User.findOne({ email });
+//     if (existingUser) {
+//       req.flash("error", "User already exists with this email");
+//       return res.redirect(`/auth/register?role=${role}`);
+//     }
+
+//     // Create user
+//     const userData = {
+//       name,
+//       email,
+//       password,
+//       role,
+//       phone,
+//     };
+
+//     // Add companyName only for sellers
+//     if (role === "seller" && companyName) {
+//       userData.companyName = companyName;
+//     }
+//     if (role !== "seller") {
+//       const user = await User.create(userData);
+//       console.log("User created successfully:", user.email);
+
+//       req.session.userId = user._id;
+//       req.session.userRole = user.role;
+//       req.session.user = {
+//         _id: user._id,
+//         name: user.name,
+//         email: user.email,
+//         role: user.role,
+//       };
+//     }
+
+//     if (role === "seller") {
+//       req.session.seller = userData;
+//       console.log("Seller session ID set:", req.session.sellerId);
+//     }
+
+//     console.log(
+//       "Registration successful, redirecting to:",
+//       `/${role}/dashboard`
+//     );
+
+//     // Redirect based on role
+//     if (role === "customer") {
+//       res.redirect("/customer/dashboard");
+//     } else {
+//       res.render("auth/seller-register");
+//     }
+//   } catch (error) {
+//     console.error("Registration error:", error);
+
+//     // Handle duplicate email error
+//     if (error.code === 11000) {
+//       req.flash("error", "User already exists with this email");
+//     } else if (error.name === "ValidationError") {
+//       const messages = Object.values(error.errors).map((err) => err.message);
+//       req.flash("error", messages.join(", "));
+//     } else {
+//       req.flash("error", "Error creating user account");
+//     }
+
+//     res.redirect(`/auth/register?role=${req.body.role}`);
+//   }
+// };
+
+
+
+
+
+exports.sellerRegisterForm = async (req, res) => {
+  res.render("auth/seller-register");
+};
+
+const pendingRegistrationStore = new Map(); // <email, { data, otp, expires, lastSent }>
+
+function generateOtp() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+function expiryTimestamp(minutes = 10) {
+  return Date.now() + minutes * 60 * 1000;
+}
+
+
+
+// === POST /auth/register ===
 exports.postRegister = async (req, res) => {
   try {
-    const { name, email, password, confirmPassword, role, phone, companyName } =
-      req.body;
+    const { name, email, password, confirmPassword, role, phone, companyName } = req.body;
 
     console.log("=== REGISTRATION ATTEMPT ===");
     console.log("Role:", role);
     console.log("Email:", email);
 
-    // Validation
+    // --- BASIC VALIDATIONS ---
     if (password !== confirmPassword) {
       req.flash("error", "Passwords do not match");
       return res.redirect(`/auth/register?role=${role}`);
@@ -442,60 +772,77 @@ exports.postRegister = async (req, res) => {
       return res.redirect(`/auth/register?role=${role}`);
     }
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const emailNormalized = String(email).trim().toLowerCase();
+
+    const existingUser = await User.findOne({ email: emailNormalized });
     if (existingUser) {
       req.flash("error", "User already exists with this email");
       return res.redirect(`/auth/register?role=${role}`);
     }
 
-    // Create user
+    // Build base user data
     const userData = {
       name,
-      email,
+      email: emailNormalized,
       password,
       role,
       phone,
     };
 
-    // Add companyName only for sellers
     if (role === "seller" && companyName) {
       userData.companyName = companyName;
     }
-    if (role !== "seller") {
-      const user = await User.create(userData);
-      console.log("User created successfully:", user.email);
 
-      req.session.userId = user._id;
-      req.session.userRole = user.role;
-      req.session.user = {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      };
-    }
-
+    // =============================
+    //  SELLER FLOW (STORE IN SESSION, NOT CREATE YET)
+    // =============================
     if (role === "seller") {
+      // Store seller data in session to use in postSellerData
       req.session.seller = userData;
-      console.log("Seller session ID set:", req.session.sellerId);
+      req.session.sellerId = emailNormalized; // For reference
+      
+      console.log("✅ Seller data stored in session, redirecting to seller-register");
+      console.log("Session seller data:", req.session.seller);
+      
+      return res.render("auth/seller-register");
     }
 
-    console.log(
-      "Registration successful, redirecting to:",
-      `/${role}/dashboard`
-    );
+    // =============================
+    // CUSTOMER FLOW → OTP REQUIRED
+    // =============================
 
-    // Redirect based on role
-    if (role === "customer") {
-      res.redirect("/customer/dashboard");
-    } else {
-      res.render("auth/seller-register");
-    }
+    const otp = generateOtp();
+    const now = Date.now();
+
+    // store pending registration with lastSent for cooldown syncing
+    const pending = {
+      data: userData,   // store all registration info (password hashed on create)
+      otp,
+      expires: expiryTimestamp(10), // 10 min expiry
+      lastSent: now
+    };
+
+    pendingRegistrationStore.set(emailNormalized, pending);
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:20px;">
+        <h2>🔐 Propload Registration OTP</h2>
+        <p>Your OTP for completing registration is:</p>
+        <h1 style="letter-spacing:2px;">${otp}</h1>
+        <p>This OTP will expire in <b>10 minutes</b>.</p>
+      </div>
+    `;
+
+    await sendEmail(emailNormalized, "Propload Registration OTP", html);
+
+    console.log("OTP sent for customer registration:", emailNormalized);
+
+    req.flash("success", "OTP sent to your email. Please verify to complete registration.");
+    return res.redirect(`/auth/register-verify?email=${encodeURIComponent(emailNormalized)}`);
+
   } catch (error) {
     console.error("Registration error:", error);
 
-    // Handle duplicate email error
     if (error.code === 11000) {
       req.flash("error", "User already exists with this email");
     } else if (error.name === "ValidationError") {
@@ -509,30 +856,25 @@ exports.postRegister = async (req, res) => {
   }
 };
 
-exports.sellerRegisterForm = async (req, res) => {
-  res.render("auth/seller-register");
-};
-
-
-
 exports.postSellerData = async (req, res) => {
   try {
     console.log("=== 🧾 SELLER REGISTRATION STEP 2 ===");
 
-    // ✅ Parse nested form fields (important!)
+    // ✅ Parse nested form fields
     const body = qs.parse(req.body);
     console.log("📦 Parsed form data:", JSON.stringify(body, null, 2));
 
     // ✅ 1️⃣ Check session
     if (!req.session.seller) {
-      console.log("❌ No seller session found");
+      console.log("❌ No seller session found.");
       req.flash("error", "Session expired. Please register again.");
       return res.redirect("/auth/register?role=seller");
     }
 
     const sessionSeller = req.session.seller;
+    console.log("✅ Session seller data found:", sessionSeller);
 
-    // ✅ 2️⃣ Extract fields from parsed body (NOT req.body)
+    // ✅ 2️⃣ Extract fields
     const {
       BusinessType,
       BusinessName,
@@ -543,138 +885,396 @@ exports.postSellerData = async (req, res) => {
     } = body;
 
     console.log("🏢 OfficeLocations received:", officeLocations);
+    console.log("💰 TaxAssessments received:", taxAssessments);
 
-    // ✅ 3️⃣ Create user if not already
+    // ✅ 3️⃣ CREATE USER
     let user;
-    if (!req.session.userId) {
+    try {
       user = await User.create({
         name: sessionSeller.name,
         email: sessionSeller.email,
         password: sessionSeller.password,
         role: "seller",
         phone: sessionSeller.phone,
-        companyName: sessionSeller.companyName,
+        companyName: sessionSeller.companyName || BusinessName,
       });
-
-      req.session.userId = user._id;
-      req.session.userRole = "seller";
-      console.log("✅ New user created:", user.email);
-    } else {
-      user = await User.findById(req.session.userId);
-      console.log("ℹ️ Existing user found:", user?.email);
+      console.log("✅ New seller user created:", user.email);
+    } catch (userError) {
+      if (userError.code === 11000) {
+        user = await User.findOne({ email: sessionSeller.email });
+        console.log("ℹ️ User already exists, using existing:", user.email);
+      } else {
+        throw userError;
+      }
     }
 
-    // ✅ 4️⃣ Handle uploads (Cloudinary)
+    // Set session
+    req.session.userId = user._id;
+    req.session.userRole = "seller";
+    req.session.user = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+
+    // ✅ 4️⃣ Handle Aadhaar and PAN uploads (Cloudinary)
     const AadhaarFile = req.files?.Aadhaar?.[0];
     const PancardFile = req.files?.Pancard?.[0];
+
+    console.log("📁 Uploaded files received:", {
+      Aadhaar: AadhaarFile ? "Present" : "Missing",
+      Pancard: PancardFile ? "Present" : "Missing",
+      allFiles: Object.keys(req.files || {})
+    });
 
     if (!AadhaarFile || !PancardFile) {
       req.flash("error", "Aadhaar and PAN card are required.");
       return res.redirect("/auth/seller-register");
     }
 
+    // ✅ IMPORTANT: Cloudinary returns different structure than disk storage
     const Aadhaar = {
-      public_id: AadhaarFile.filename,
-      secure_url: AadhaarFile.path,
+      public_id: AadhaarFile.filename || AadhaarFile.public_id,
+      secure_url: AadhaarFile.path || AadhaarFile.secure_url,
       format: AadhaarFile.format,
       resource_type: AadhaarFile.resource_type,
       bytes: AadhaarFile.size,
       created_at: new Date(),
+      verified: false
     };
 
     const Pancard = {
-      public_id: PancardFile.filename,
-      secure_url: PancardFile.path,
+      public_id: PancardFile.filename || PancardFile.public_id,
+      secure_url: PancardFile.path || PancardFile.secure_url,
       format: PancardFile.format,
       resource_type: PancardFile.resource_type,
       bytes: PancardFile.size,
       created_at: new Date(),
+      verified: false
     };
 
-    // ✅ 5️⃣ Tax document uploads (optional)
-    let taxDocs = [];
-    if (req.files?.taxDocuments) {
-      taxDocs = req.files.taxDocuments.map((doc) => ({
-        public_id: doc.filename,
-        secure_url: doc.path,
-        format: doc.format,
-        resource_type: doc.resource_type,
-        bytes: doc.size,
-        created_at: new Date(),
-      }));
+    console.log("✅ Aadhaar document:", { public_id: Aadhaar.public_id, secure_url: Aadhaar.secure_url });
+    console.log("✅ PAN document:", { public_id: Pancard.public_id, secure_url: Pancard.secure_url });
+
+    // ✅ 5️⃣ Prepare office location object
+    const officeData = [];
+    if (officeLocations && officeLocations.length > 0) {
+      const locations = Array.isArray(officeLocations) ? officeLocations : [officeLocations];
+      
+      locations.forEach((o, index) => {
+        if (o && (o.officeName || o.address)) {
+          officeData.push({
+            officeName: o.officeName || `Office ${index + 1}`,
+            address: {
+              state: o.address?.state || o.state || "",
+              district: o.address?.district || o.district || "",
+              city: o.address?.city || o.city || "",
+              pinCode: o.address?.pinCode || o.pinCode || "",
+              fullAddress: o.address?.fullAddress || o.fullAddress || "",
+            },
+            gstin: o.gstin || "",
+            primary: o.primary === "on" || o.primary === true || index === 0,
+            createdAt: new Date()
+          });
+        }
+      });
     }
 
-    // ✅ 6️⃣ Prepare office location object
-    const officeData =
-      officeLocations && officeLocations.length > 0
-        ? officeLocations.map((o) => ({
-            officeName: o.officeName,
-            address: {
-              state: o.address?.state,
-              district: o.address?.district,
-              city: o.address?.city,
-              pinCode: o.address?.pinCode,
-              fullAddress: o.address?.fullAddress,
-            },
-            gstin: o.gstin,
-            primary: o.primary === "on" || o.primary === true,
-          }))
-        : [];
+    console.log("🏢 Office locations processed:", officeData.length);
 
-    // ✅ 7️⃣ Prepare tax assessment object
-    const taxData =
-      taxAssessments && taxAssessments.length > 0
-        ? taxAssessments.map((t) => {
-            let formattedYear = (t.assessmentYear || "").trim();
-            if (/^\d{2}-\d{2}$/.test(formattedYear)) {
-              formattedYear = `20${formattedYear}`;
-            }
-            return {
-              pan: t.pan,
-              itrType: t.itrType,
-              assessmentYear: formattedYear,
-              ackNumber: t.ackNumber,
-              profitGainFromBusiness:
-                Number(t.profitGainFromBusiness) || 0,
-              grossReceipts: Number(t.grossReceipts) || 0,
-              documents: taxDocs,
-            };
-          })
-        : [];
+    // ✅ 6️⃣ Prepare tax assessment object - FIXED for Cloudinary
+    const taxData = [];
+    
+    // Check if we have tax assessment data
+    if (taxAssessments) {
+      const assessments = Array.isArray(taxAssessments) ? taxAssessments : [taxAssessments];
+      
+      assessments.forEach((t, index) => {
+        if (t && (t.pan || t.ackNumber)) {
+          // Process assessment year
+          let formattedYear = (t.assessmentYear || "").trim();
+          if (/^\d{2}-\d{2}$/.test(formattedYear)) {
+            const parts = formattedYear.split('-');
+            formattedYear = `20${parts[0]}-20${parts[1]}`;
+          }
+          
+          // Process tax documents for this specific assessment
+          const taxDocuments = [];
+          
+          // Get tax documents from Cloudinary upload
+          // The field name in the form is: taxAssessments[0][documents]
+          // In multer with Cloudinary, files are stored in req.files
+          const taxFieldName = `taxAssessments[${index}][documents]`;
+          
+          if (req.files && req.files[taxFieldName]) {
+            console.log(`📁 Found tax documents for field: ${taxFieldName}`);
+            
+            const taxFiles = Array.isArray(req.files[taxFieldName]) 
+              ? req.files[taxFieldName] 
+              : [req.files[taxFieldName]];
+            
+            taxFiles.forEach((doc, docIndex) => {
+              if (doc && (doc.filename || doc.public_id)) {
+                taxDocuments.push({
+                  public_id: doc.filename || doc.public_id,
+                  secure_url: doc.path || doc.secure_url,
+                  format: doc.format,
+                  resource_type: doc.resource_type,
+                  bytes: doc.size,
+                  created_at: new Date(),
+                  verified: false
+                });
+                console.log(`   Document ${docIndex + 1}: ${doc.originalname} → ${doc.filename || doc.public_id}`);
+              }
+            });
+          }
+          
+          // Also check if there are any other tax document fields
+          if (taxDocuments.length === 0 && req.files) {
+            // Look for any files that might be tax documents
+            Object.keys(req.files).forEach(fieldName => {
+              if (fieldName.includes('tax') || fieldName.includes('document')) {
+                const files = Array.isArray(req.files[fieldName]) 
+                  ? req.files[fieldName] 
+                  : [req.files[fieldName]];
+                
+                files.forEach(doc => {
+                  if (doc && (doc.filename || doc.public_id)) {
+                    taxDocuments.push({
+                      public_id: doc.filename || doc.public_id,
+                      secure_url: doc.path || doc.secure_url,
+                      format: doc.format,
+                      resource_type: doc.resource_type,
+                      bytes: doc.size,
+                      created_at: new Date(),
+                      verified: false
+                    });
+                  }
+                });
+              }
+            });
+          }
+          
+          console.log(`📋 Tax assessment ${index}: ${t.pan} - Documents: ${taxDocuments.length}`);
+          
+          // Create tax assessment object
+          taxData.push({
+            pan: (t.pan || "").toUpperCase().trim(),
+            itrType: t.itrType || "",
+            assessmentYear: formattedYear,
+            ackNumber: t.ackNumber || "",
+            profitGainFromBusiness: Number(t.profitGainFromBusiness) || 0,
+            grossReceipts: Number(t.grossReceipts) || 0,
+            documents: taxDocuments  // Array of CloudinaryFileSchema objects
+          });
+        }
+      });
+    }
 
-    // ✅ 8️⃣ Create Seller record
-    const seller = await Seller.create({
+    console.log("💰 Tax assessments processed:", taxData.length);
+
+    // ✅ 7️⃣ Create Seller record
+    const sellerData = {
       userId: user._id,
-      BusinessType,
-      BusinessName,
-      BusinessDetails: Array.isArray(BusinessDetails)
-        ? BusinessDetails
-        : [BusinessDetails],
+      BusinessType: BusinessType || "Not specified",
+      BusinessName: BusinessName || sessionSeller.companyName || user.companyName || "Not provided",
+      BusinessDetails: Array.isArray(BusinessDetails) 
+        ? BusinessDetails.filter(item => item && item.trim() !== "")
+        : (BusinessDetails ? [BusinessDetails] : []),
       PersonalDetails: Array.isArray(PersonalDetails)
-        ? PersonalDetails
-        : [PersonalDetails],
+        ? PersonalDetails.filter(item => item && item.trim() !== "")
+        : (PersonalDetails ? [PersonalDetails] : []),
       Aadhaar,
       Pancard,
       officeLocations: officeData,
       taxAssessments: taxData,
-    });
+      adminVerified: false
+    };
+
+    console.log("📝 Creating seller with data...");
+    console.log("Aadhaar URL:", sellerData.Aadhaar.secure_url);
+    console.log("PAN URL:", sellerData.Pancard.secure_url);
+    console.log("Tax assessments count:", sellerData.taxAssessments.length);
+    if (sellerData.taxAssessments.length > 0) {
+      console.log("Tax documents in first assessment:", sellerData.taxAssessments[0].documents.length);
+    }
+
+    const seller = await Seller.create(sellerData);
 
     console.log("✅ Seller registered successfully:", seller._id);
+    console.log("📊 Tax assessments saved:", seller.taxAssessments.length);
 
-    // ✅ 9️⃣ Save session and redirect
-    req.session.userId = user._id;
-    req.session.user = user;
+    // ✅ 8️⃣ Create admin notice
+    try {
+      await Notice.create({
+        title: `New Seller Registration - ${BusinessName || user.companyName || user.name}`,
+        content: `A new seller has completed registration and is pending verification.\n\nName: ${user.name}\nEmail: ${user.email}\nBusiness: ${BusinessName || user.companyName || "N/A"}`,
+        type: "info",
+        targetAudience: ["admin"],
+        specificEmail: "bt23ec019@nitmz.ac.in",
+        priority: "high",
+        isActive: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdBy: user._id,
+      });
+      console.log("✅ Admin notice created");
+    } catch (noticeErr) {
+      console.error("❌ Error creating admin notice:", noticeErr);
+    }
+
+    // ✅ 9️⃣ Clear seller session
+    delete req.session.seller;
+    delete req.session.sellerId;
     await req.session.save();
 
+    console.log("✅ Session updated, redirecting to dashboard");
+    
     req.flash("success", "Seller registration completed successfully!");
     return res.redirect("/seller/dashboard");
+    
   } catch (error) {
     console.error("❌ Seller registration error:", error);
-    req.flash(
-      "error",
-      `Error during seller registration: ${error.message || error}`
-    );
+    console.error("Error details:", {
+      name: error.name,
+      code: error.code,
+      message: error.message,
+      errors: error.errors
+    });
+    
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      req.flash("error", `Validation error: ${messages.join(', ')}`);
+    } else if (error.code === 11000) {
+      req.flash("error", "A seller profile already exists for this user.");
+    } else {
+      req.flash("error", `Error during seller registration: ${error.message}`);
+    }
+    
     return res.redirect("/auth/seller-register");
+  }
+};
+
+// controllers/authController.js (add these)
+
+// === OTP / Pending Registration helpers (place near top of file) ===
+
+// === GET /auth/register-verify ===
+exports.getRegisterVerify = (req, res) => {
+  const email = req.query.email;
+  if (!email) {
+    req.flash("error", "No email provided.");
+    return res.redirect("/auth/register");
+  }
+  const emailNormalized = String(email).trim().toLowerCase();
+  const pending = pendingRegistrationStore.get(emailNormalized) || null;
+  // pass 'pending' to view so the template can read pending.lastSent if desired
+  res.render("auth/register-verify", { email: emailNormalized, pending });
+};
+
+// === POST /auth/register-verify ===
+exports.postRegisterVerify = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      req.flash("error", "Please enter the OTP.");
+      return res.redirect(`/auth/register-verify?email=${encodeURIComponent(email || "")}`);
+    }
+
+    const emailNormalized = String(email).trim().toLowerCase();
+    const pending = pendingRegistrationStore.get(emailNormalized);
+    if (!pending) {
+      req.flash("error", "No pending registration found. Please register first.");
+      return res.redirect("/auth/register");
+    }
+
+    if (Date.now() > pending.expires) {
+      pendingRegistrationStore.delete(emailNormalized);
+      req.flash("error", "OTP has expired. Please register again.");
+      return res.redirect("/auth/register");
+    }
+
+    if (pending.otp !== otp) {
+      req.flash("error", "Invalid OTP. Please try again.");
+      return res.redirect(`/auth/register-verify?email=${encodeURIComponent(emailNormalized)}`);
+    }
+
+    // OTP verified -> create user
+    const user = await User.create(pending.data); // password will be hashed by pre-save
+    pendingRegistrationStore.delete(emailNormalized);
+
+    // Auto-login
+    req.session.userId = user._id;
+    req.session.userRole = user.role;
+    req.session.user = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+
+    req.flash("success", "Registration complete — welcome!");
+    return res.redirect(user.role === "customer" ? "/customer/dashboard" : "/dashboard");
+  } catch (err) {
+    console.error("Verify OTP Error:", err);
+    req.flash("error", "Something went wrong during verification.");
+    return res.redirect(`/auth/register-verify?email=${encodeURIComponent(req.body.email || "")}`);
+  }
+};
+
+// === POST /auth/register-resend-otp ===
+exports.postResendRegisterOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      req.flash("error", "Email required to resend OTP.");
+      return res.redirect("/auth/register");
+    }
+
+    const emailNormalized = String(email).trim().toLowerCase();
+    const pending = pendingRegistrationStore.get(emailNormalized);
+    if (!pending) {
+      req.flash("error", "No pending registration found. Please register first.");
+      return res.redirect("/auth/register");
+    }
+
+    // Server-side rate-limit: 60 seconds between resends
+    const now = Date.now();
+    const LAST_SENT_COOLDOWN_MS = 60 * 1000; // 60 seconds
+
+    if (pending.lastSent && (now - pending.lastSent) < LAST_SENT_COOLDOWN_MS) {
+      const waitSec = Math.ceil((LAST_SENT_COOLDOWN_MS - (now - pending.lastSent)) / 1000);
+      req.flash("error", `Please wait ${waitSec} seconds before requesting a new OTP.`);
+      return res.redirect(`/auth/register-verify?email=${encodeURIComponent(emailNormalized)}`);
+    }
+
+    // Generate new OTP and update pending record
+    const otp = generateOtp();
+    pending.otp = otp;
+    pending.expires = expiryTimestamp(10);
+    pending.lastSent = now;
+    pendingRegistrationStore.set(emailNormalized, pending);
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;padding:20px;">
+        <h2>🔐 Propload Registration OTP (Resent)</h2>
+        <p>Your new OTP is:</p>
+        <h1 style="letter-spacing:2px;">${otp}</h1>
+        <p>This code will expire in <b>10 minutes</b>.</p>
+        <hr>
+        <small>© ${new Date().getFullYear()} Propload</small>
+      </div>
+    `;
+
+    await sendEmail(emailNormalized, "Your new Propload Registration OTP", html);
+
+    req.flash("success", "OTP resent. Check your email.");
+    return res.redirect(`/auth/register-verify?email=${encodeURIComponent(emailNormalized)}`);
+  } catch (error) {
+    console.error("❌ Error in resendRegisterOtp:", error);
+    req.flash("error", "Could not resend OTP.");
+    return res.redirect("/auth/register");
   }
 };
 

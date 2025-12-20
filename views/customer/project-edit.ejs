@@ -7,134 +7,121 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body class="bg-gray-50">
-    <%- include('../partials/header') %>
-
-    <div class="max-w-4xl mx-auto px-4 py-8">
+<body class="bg-gray-50 text-sm md:text-base">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 md:py-8">
         <%- include('../partials/flash-messages') %>
 
-        <div class="bg-white shadow rounded-lg p-8">
-            <div class="flex justify-between items-center mb-6">
-                <h1 class="text-3xl font-bold text-gray-900">Edit Project</h1>
-                <div class="text-right">
-                    <span class="px-4 py-2 bg-yellow-100 text-yellow-800 rounded-full text-sm font-medium">
+        <div class="bg-white shadow rounded-lg p-4 sm:p-6 md:p-8">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 sm:mb-6">
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Edit Project</h1>
+                <div class="text-left sm:text-right">
+                    <span class="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-yellow-100 text-yellow-800 rounded-full text-xs sm:text-sm font-medium">
                         <%= project.adminStatus === 'rejected' || project.adminStatus === 'defected' ? 'NEEDS CORRECTION' : 'DRAFTED - Editable' %>
                     </span>
                     <% if (project.adminStatus === 'rejected' || project.adminStatus === 'defected') { %>
-                    <p class="text-xs text-red-600 mt-1">Please correct and resubmit for verification</p>
+                    <p class="text-[11px] sm:text-xs text-red-600 mt-1">Please correct and resubmit for verification</p>
                     <% } %>
                 </div>
             </div>
 
-            <!-- Admin Remarks (if rejected/defected) -->
             <% if (project.adminRemarks && (project.adminStatus === 'rejected' || project.adminStatus === 'defected')) { %>
-            <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-                <h3 class="text-lg font-semibold text-red-800 mb-2">Admin Remarks</h3>
-                <p class="text-red-700"><%= project.adminRemarks %></p>
-                <p class="text-sm text-red-600 mt-2">Please address these concerns and resubmit for verification.</p>
+            <div class="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4 mb-4 sm:mb-6">
+                <h3 class="text-base sm:text-lg font-semibold text-red-800 mb-1.5 sm:mb-2">Admin Remarks</h3>
+                <p class="text-sm sm:text-base text-red-700"><%= project.adminRemarks %></p>
+                <p class="text-xs sm:text-sm text-red-600 mt-2">Please address these concerns and resubmit for verification.</p>
             </div>
             <% } %>
 
-            <!-- Regular Update Form -->
-            <form id="updateForm" action="/customer/update-project/<%= project._id %>" method="POST" enctype="multipart/form-data" class="space-y-6">
+            <form id="updateForm" action="/customer/update-project/<%= project._id %>" method="POST" enctype="multipart/form-data" class="space-y-5 sm:space-y-6">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="hidden" name="resubmit" id="resubmitField" value="false">
-                
-                <div class="grid md:grid-cols-2 gap-6">
+                <input type="hidden" name="category" value="<%= category %>">
+
+                <div class="grid gap-4 sm:gap-6 md:grid-cols-2">
                     <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700">Project Title *</label>
-                        <input type="text" id="title" name="title" required 
-                               value="<%= project.title %>"
-                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                        <label for="title" class="block text-xs sm:text-sm font-medium text-gray-700">Project Title *</label>
+                        <input type="text" id="title" name="title" required value="<%= project.title %>"
+                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                     </div>
 
                     <div>
-                        <label for="phone" class="block text-sm font-medium text-gray-700">Contact Phone *</label>
-                        <input type="tel" id="phone" name="phone" required 
-                               value="<%= project.contact.phone %>"
-                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                        <label for="phone" class="block text-xs sm:text-sm font-medium text-gray-700">Contact Phone *</label>
+                        <input type="tel" id="phone" name="phone" required value="<%= project.contact.phone %>"
+                               class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                     </div>
                 </div>
 
                 <div>
-                    <label for="description" class="block text-sm font-medium text-gray-700">Project Description *</label>
+                    <label for="description" class="block text-xs sm:text-sm font-medium text-gray-700">Project Description *</label>
                     <textarea id="description" name="description" rows="4" required
-                              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"><%= project.description %></textarea>
+                              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm"><%= project.description %></textarea>
                 </div>
 
                 <div>
-                    <label for="requirements" class="block text-sm font-medium text-gray-700">Detailed Requirements *</label>
+                    <label for="requirements" class="block text-xs sm:text-sm font-medium text-gray-700">Detailed Requirements *</label>
                     <textarea id="requirements" name="requirements" rows="6" required
-                              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"><%= project.requirements %></textarea>
+                              class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm"><%= project.requirements %></textarea>
                 </div>
 
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Location Details</h3>
-                    <div class="grid md:grid-cols-2 gap-6">
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Location Details</h3>
+                    <div class="grid gap-4 sm:gap-6 md:grid-cols-2">
                         <div>
-                            <label for="address" class="block text-sm font-medium text-gray-700">Address *</label>
-                            <input type="text" id="address" name="address" required 
-                                   value="<%= project.location.address %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="address" class="block text-xs sm:text-sm font-medium text-gray-700">Address *</label>
+                            <input type="text" id="address" name="address" required value="<%= project.location.address %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label for="city" class="block text-sm font-medium text-gray-700">City *</label>
-                            <input type="text" id="city" name="city" required 
-                                   value="<%= project.location.city %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="city" class="block text-xs sm:text-sm font-medium text-gray-700">City *</label>
+                            <input type="text" id="city" name="city" required value="<%= project.location.city %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label for="state" class="block text-sm font-medium text-gray-700">State *</label>
-                            <input type="text" id="state" name="state" required 
-                                   value="<%= project.location.state %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="state" class="block text-xs sm:text-sm font-medium text-gray-700">State *</label>
+                            <input type="text" id="state" name="state" required value="<%= project.location.state %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
 
                         <div>
-                            <label for="zipCode" class="block text-sm font-medium text-gray-700">ZIP Code *</label>
-                            <input type="text" id="zipCode" name="zipCode" required 
-                                   value="<%= project.location.zipCode %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="zipCode" class="block text-xs sm:text-sm font-medium text-gray-700">ZIP Code *</label>
+                            <input type="text" id="zipCode" name="zipCode" required value="<%= project.location.zipCode %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
                     </div>
                 </div>
 
                 <!-- Category-specific fields -->
                 <% if (category === 'electrification') { %>
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Electrical Specifications</h3>
-                    <div class="grid md:grid-cols-2 gap-6">
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Electrical Specifications</h3>
+                    <div class="grid gap-4 sm:gap-6 md:grid-cols-2">
                         <div>
-                            <label for="voltage" class="block text-sm font-medium text-gray-700">Voltage Requirements</label>
-                            <input type="text" id="voltage" name="specifications[voltage]" 
-                                   value="<%= project.specifications.get('voltage') || '' %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="voltage" class="block text-xs sm:text-sm font-medium text-gray-700">Voltage Requirements</label>
+                            <input type="text" id="voltage" name="specifications[voltage]" value="<%= project.specifications.get('voltage') || '' %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
                         <div>
-                            <label for="wiringType" class="block text-sm font-medium text-gray-700">Wiring Type</label>
-                            <input type="text" id="wiringType" name="specifications[wiringType]" 
-                                   value="<%= project.specifications.get('wiringType') || '' %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="wiringType" class="block text-xs sm:text-sm font-medium text-gray-700">Wiring Type</label>
+                            <input type="text" id="wiringType" name="specifications[wiringType]" value="<%= project.specifications.get('wiringType') || '' %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
                     </div>
                 </div>
                 <% } else if (category === 'architecture') { %>
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Architectural Specifications</h3>
-                    <div class="grid md:grid-cols-2 gap-6">
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Architectural Specifications</h3>
+                    <div class="grid gap-4 sm:gap-6 md:grid-cols-2">
                         <div>
-                            <label for="buildingType" class="block text-sm font-medium text-gray-700">Building Type</label>
-                            <input type="text" id="buildingType" name="specifications[buildingType]" 
-                                   value="<%= project.specifications.get('buildingType') || '' %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="buildingType" class="block text-xs sm:text-sm font-medium text-gray-700">Building Type</label>
+                            <input type="text" id="buildingType" name="specifications[buildingType]" value="<%= project.specifications.get('buildingType') || '' %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
                         <div>
-                            <label for="floorArea" class="block text-sm font-medium text-gray-700">Floor Area (sq ft)</label>
-                            <input type="number" id="floorArea" name="specifications[floorArea]" 
-                                   value="<%= project.specifications.get('floorArea') || '' %>"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <label for="floorArea" class="block text-xs sm:text-sm font-medium text-gray-700">Floor Area (sq ft)</label>
+                            <input type="number" id="floorArea" name="specifications[floorArea]" value="<%= project.specifications.get('floorArea') || '' %>"
+                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
                         </div>
                     </div>
                 </div>
@@ -142,71 +129,129 @@
 
                 <!-- Current Images Section -->
                 <% if (project.images && project.images.length > 0) { %>
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Current Images</h3>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Current Images</h3>
+                    <p class="text-xs sm:text-sm text-gray-600 mb-3">Existing images will be replaced if you upload new ones.</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4">
                         <% project.images.forEach((image, index) => { %>
                         <div class="relative group">
-                            <img src="<%= image.url %>" 
-                                 alt="Project image <%= index + 1 %>" 
-                                 class="w-full h-24 object-cover rounded-lg shadow-sm">
-                            <form action="/customer/project/<%= project._id %>/remove-image/<%= image.public_id %>" method="POST" class="absolute top-1 right-1">
-                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                <button type="submit" 
-                                        onclick="return confirm('Are you sure you want to remove this image?')"
-                                        class="bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition duration-300">
-                                    <i class="fas fa-times text-xs"></i>
-                                </button>
-                            </form>
+                            <img src="<%= image.url %>" alt="Project image <%= index + 1 %>" 
+                                 class="w-full h-24 sm:h-28 object-cover rounded-lg shadow-sm">
+                            <div class="text-xs text-gray-500 mt-1 truncate"><%= image.filename || 'Image ' + (index + 1) %></div>
                         </div>
                         <% }) %>
                     </div>
                 </div>
                 <% } %>
 
-                <!-- Add Images Section -->
-                <div class="border-t pt-6">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Add More Images</h3>
-                    <div class="grid md:grid-cols-2 gap-6">
-                        <div>
-                            <label for="images" class="block text-sm font-medium text-gray-700">Project Images</label>
-                            <input type="file" id="images" name="images" multiple accept="image/*"
-                                   class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
-                            <p class="text-xs text-gray-500 mt-1">Upload additional images for your project</p>
-                        </div>
-                    </div>
+                <!-- Replace Images Section -->
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Replace All Images</h3>
+                    <p class="text-xs text-slate-500 mb-2">Upload new images to replace all current images. Leave empty to keep existing images.</p>
+                    <input type="file" name="images" multiple accept="image/*" class="block w-full text-sm border border-gray-300 rounded-md p-2">
+                    <p class="text-xs text-gray-500 mt-1">You can select multiple images (JPG, PNG, etc.)</p>
                 </div>
 
-                <div class="flex justify-between pt-6 border-t">
-                    <a href="/customer/my-projects" 
-                       class="bg-gray-300 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-400 transition duration-300">
+                <!-- Featured Image Section -->
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Update Featured Image (Optional)</h3>
+                    <p class="text-xs text-slate-500 mb-2">Upload a new featured image. If not provided, first uploaded image will be set as featured.</p>
+                    
+                    <% if (project.featuredImage && project.featuredImage.url) { %>
+                    <div class="mb-3 flex items-center gap-3">
+                        <img src="<%= project.featuredImage.url %>" alt="Featured" class="w-28 h-20 object-cover rounded-md shadow-sm">
+                        <div>
+                            <div class="text-sm font-medium text-slate-800">Current featured image</div>
+                            <div class="text-xs text-slate-500"><%= project.featuredImage.public_id %></div>
+                        </div>
+                    </div>
+                    <% } %>
+                    
+                    <input type="file" name="projectImage" accept="image/*" class="block w-full text-sm border border-gray-300 rounded-md p-2">
+                </div>
+
+                <!-- Current Documents Section -->
+               <% if (project.documents && project.documents.length > 0) { %>
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+                    <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">
+                      Project Documents (<%= project.documents.length %>)
+                    </h2>
+                    <div class="space-y-3">
+                        <% project.documents.forEach((doc, index) => { 
+                            // Get file icon based on type
+                            let fileIcon = 'fa-file-alt';
+                            let fileColor = 'text-gray-600';
+                            
+                            if (doc.format === 'pdf' || doc.originalName && doc.originalName.toLowerCase().endsWith('.pdf')) {
+                                fileIcon = 'fa-file-pdf';
+                                fileColor = 'text-red-600';
+                            } else if (doc.format === 'doc' || doc.format === 'docx' || 
+                                      (doc.originalName && (doc.originalName.toLowerCase().endsWith('.doc') || 
+                                       doc.originalName.toLowerCase().endsWith('.docx')))) {
+                                fileIcon = 'fa-file-word';
+                                fileColor = 'text-blue-600';
+                            } else if (doc.format && ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(doc.format.toLowerCase())) {
+                                fileIcon = 'fa-file-image';
+                                fileColor = 'text-green-600';
+                            }
+                            
+                            // Generate filename for download
+                            const downloadFilename = doc.originalName || doc.filename || `document_${index}${doc.fileExtension ? '.' + doc.fileExtension : ''}`;
+                            
+                            // Generate download URL with fl_attachment
+                            let downloadUrl = doc.url;
+                            if (doc.downloadUrl) {
+                                downloadUrl = doc.downloadUrl;
+                            } else if (downloadFilename) {
+                                // Add fl_attachment transformation for download
+                                downloadUrl = doc.url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(downloadFilename)}/`);
+                            }
+                        %>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-300 gap-3">
+                            <div class="flex items-center space-x-3">
+                                <i class="fas <%= fileIcon %> <%= fileColor %> text-xl"></i>
+                                <div>
+                                    <p class="font-medium text-gray-900 text-sm break-words"><%= doc.originalName || doc.filename %></p>
+                                    <p class="text-xs sm:text-sm text-gray-500">
+                                        <%= doc.bytes ? (doc.bytes / 1024 / 1024).toFixed(2) + ' MB' : 'Unknown size' %> • 
+                                        <%= new Date(doc.uploadedAt).toLocaleDateString() %>
+                                        <% if (doc.format) { %> • <%= doc.format.toUpperCase() %><% } %>
+                                    </p>
+                                </div>
+                            </div>
+                            <button onclick="forceDownload('<%= doc.url %>', '<%= downloadFilename %>')" 
+                                    class="bg-blue-600 text-white px-3 py-1.5 rounded-md hover:bg-blue-700 transition duration-300 text-xs sm:text-sm text-center w-full sm:w-auto">
+                                Download
+                            </button>
+                        </div>
+                        <% }) %>
+                    </div>
+                </div>
+                <% } %>
+
+                <!-- Replace Documents Section -->
+                <div class="border-t pt-4 sm:pt-6">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Replace All Documents</h3>
+                    <p class="text-xs text-slate-500 mb-2">Upload new documents to replace all current documents. Leave empty to keep existing documents.</p>
+                    
+                    <input type="file" name="documents" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png" 
+                           class="block w-full text-sm border border-gray-300 rounded-md p-2">
+                    <p class="text-xs text-gray-500 mt-1">PDF, DOC, DOCX, TXT, JPG, PNG files only</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between pt-4 sm:pt-6 border-t gap-3 sm:gap-4">
+                    <a href="/customer/my-projects"
+                       class="w-full sm:w-auto text-center bg-gray-300 text-gray-700 px-4 sm:px-6 py-2 rounded-md hover:bg-gray-400 transition duration-300 text-sm sm:text-base">
                         Cancel
                     </a>
-                    <div class="flex space-x-4">
-                        <!-- Allow deletion for both drafted and defected projects -->
-                        <% if (project.status === 'drafted' || project.status === 'defected') { %>
-                        <form action="/customer/delete-project/<%= project._id %>" method="POST" 
-                              onsubmit="return confirm('Are you sure you want to delete this project? This action cannot be undone.')">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                            <button type="submit" 
-                                    class="bg-red-600 text-white px-6 py-2 rounded-md hover:bg-red-700 transition duration-300">
-                                Delete Project
-                            </button>
-                        </form>
-                        <% } %>
-                        
-                        <!-- Single submit button that changes behavior based on which button is clicked -->
-                        <button type="button" id="updateBtn" 
-                                class="bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition duration-300">
-                            Update Project
-                        </button>
-                        
+
+                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                      
+                     
+
                         <!-- Resubmit button for rejected/defected projects -->
                         <% if (project.adminStatus === 'rejected' || project.adminStatus === 'defected') { %>
-                        <button type="button" id="resubmitBtn"
-                                class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition duration-300">
-                            Update & Resubmit
-                        </button>
+                        <button type="button" id="resubmitBtn" class="w-full sm:w-auto bg-green-600 text-white px-4 sm:px-6 py-2 rounded-md hover:bg-green-700 transition">Update & Resubmit</button>
                         <% } %>
                     </div>
                 </div>
@@ -215,6 +260,71 @@
     </div>
 
     <script>
+          function forceDownload(url, filename) {
+            // Show loading indicator
+            const button = event.target;
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i><span>Downloading...</span>';
+            button.disabled = true;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(blobUrl);
+                    document.body.removeChild(a);
+                    
+                    // Restore button
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.disabled = false;
+                    }, 1000);
+                    
+                    // Show success toast
+                    showToast('File downloaded successfully!', 'green');
+                })
+                .catch(error => {
+                    console.error('Download failed:', error);
+                    
+                    // Restore button
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                    
+                    // Fallback: Try direct download with Cloudinary transformation
+                    const fallbackUrl = url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(filename)}/`);
+                    const fallbackLink = document.createElement('a');
+                    fallbackLink.href = fallbackUrl;
+                    fallbackLink.target = '_blank';
+                    document.body.appendChild(fallbackLink);
+                    fallbackLink.click();
+                    document.body.removeChild(fallbackLink);
+                    
+                    showToast('Downloading file...', 'blue');
+                });
+        }
+             function showToast(message, color = 'green') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 bg-${color}-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-up`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
         document.addEventListener('DOMContentLoaded', function() {
             const updateForm = document.getElementById('updateForm');
             const resubmitField = document.getElementById('resubmitField');
@@ -225,7 +335,7 @@
             if (updateBtn) {
                 updateBtn.addEventListener('click', function() {
                     resubmitField.value = 'false';
-                    updateForm.submit();
+                    // simply submit the form normally
                 });
             }
 
@@ -236,9 +346,38 @@
                     updateForm.submit();
                 });
             }
+            
+            // ZIP code auto-fill
+            const zipInput = document.getElementById("zipCode");
+            if (zipInput) {
+                zipInput.addEventListener("input", async function () {
+                    const pin = this.value.trim();
+
+                    if (pin.length === 6 && /^\d{6}$/.test(pin)) {
+                        try {
+                            const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+                            const data = await response.json();
+
+                            if (data[0].Status === "Success") {
+                                const postOffice = data[0].PostOffice[0];
+                                document.getElementById("state").value = postOffice.State;
+                                document.getElementById("city").value = postOffice.District;
+                            } else {
+                                document.getElementById("state").value = "";
+                                document.getElementById("city").value = "";
+                                alert("Invalid PIN code. Please check and try again.");
+                            }
+                        } catch (err) {
+                            console.error("Error fetching location:", err);
+                            alert("Unable to fetch location. Please try again later.");
+                        }
+                    } else {
+                        document.getElementById("state").value = "";
+                        document.getElementById("city").value = "";
+                    }
+                });
+            }
         });
     </script>
-
-    <%- include('../partials/footer') %>
 </body>
 </html>

@@ -293,16 +293,7 @@
                       View
                     </a>
 
-                    <form action="/admin/users/<%= user.userId._id %>/toggle-status"
-                          method="POST"
-                          class="inline">
-                      <button type="submit"
-                              class="inline-flex items-center text-xs
-                                <%= user.userId.isActive ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900' %>">
-                        <i class="fas <%= user.userId.isActive ? 'fa-user-slash' : 'fa-user-check' %> mr-1"></i>
-                        <%= user.userId.isActive ? 'Deactivate' : 'Activate' %>
-                      </button>
-                    </form>
+                   
                   </td>
                 </tr>
               <% }) %>
@@ -387,16 +378,7 @@
                         View
                       </a>
 
-                      <form action="/admin/users/<%= user._id %>/toggle-status"
-                            method="POST"
-                            class="inline">
-                        <button type="submit"
-                                class="inline-flex items-center text-xs
-                                  <%= user.isActive ? 'text-red-600 hover:text-red-900' : 'text-green-600 hover:text-green-900' %>">
-                          <i class="fas <%= user.isActive ? 'fa-user-slash' : 'fa-user-check' %> mr-1"></i>
-                          <%= user.isActive ? 'Deactivate' : 'Activate' %>
-                        </button>
-                      </form>
+                  
                     </td>
                   </tr>
                 <% } %>

@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -107,9 +106,7 @@
       font-size: 1.05rem;
     }
 
-    .muted {
-      color: var(--muted);
-    }
+    .muted { color: var(--muted); }
 
     .status-badge {
       font-weight: 700;
@@ -119,14 +116,10 @@
       display: inline-block;
     }
 
-    .table-row-hover tbody tr:hover {
-      background: #fbfdff;
-    }
+    .table-row-hover tbody tr:hover { background: #fbfdff; }
 
     @media (max-width: 640px) {
-      .stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     .drawer-backdrop {
@@ -136,34 +129,28 @@
       z-index: 30;
       display: none;
     }
+    .drawer-backdrop.show { display: block; }
 
-    .drawer-backdrop.show {
-      display: block;
-    }
+    .notice-item { cursor: pointer; transition: background .15s ease; }
+    .notice-item:hover { background: #f9fafb; }
 
-    .notice-item {
-      cursor: pointer;
-      transition: background .15s ease;
-    }
-
-    .notice-item:hover {
-      background: #f9fafb;
+    /* ensure notices column stacks nicely on mobile and uses full width on small devices */
+    @media (max-width: 1024px) {
+      .notices-column { grid-column: 1 / -1; }
     }
   </style>
 </head>
-
 <body class="bg-gray-50 text-slate-800 antialiased">
 
   <!-- Hidden chart data (only the statuses you provided) -->
-  <!-- data-* names map to dataset camelCase (e.g. data-awarded -> dataset.awarded) -->
   <div id="chartData"
-    data-submitted="<%= (stats && stats.submitted) ? stats.submitted : 0 %>"
-    data-defected="<%= (stats && stats.defected) ? stats.defected : 0 %>"
-    data-completed="<%= (stats && stats.completed) ? stats.completed : 0 %>"
-    data-active="<%= (stats && stats.active) ? stats.active : 0 %>"
-    data-awarded="<%= (stats && stats.awarded) ? stats.awarded : 0 %>"
-    data-failed="<%= (stats && stats.failed) ? stats.failed : 0 %>"
-    style="display:none;">
+       data-submitted="<%= (stats && stats.submitted) ? stats.submitted : 0 %>"
+       data-defected="<%= (stats && stats.defected) ? stats.defected : 0 %>"
+       data-completed="<%= (stats && stats.completed) ? stats.completed : 0 %>"
+       data-active="<%= (stats && stats.active) ? stats.active : 0 %>"
+       data-awarded="<%= (stats && stats.awarded) ? stats.awarded : 0 %>"
+       data-failed="<%= (stats && stats.failed) ? stats.failed : 0 %>"
+       style="display:none;">
   </div>
 
   <%- include('./sideNav') %>
@@ -175,17 +162,16 @@
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
         <div class="min-w-0">
           <h1 class="text-2xl md:text-3xl font-bold" style="color: var(--muted);">Dashboard</h1>
-          <p class="text-sm text-slate-500 mt-1">Welcome back, <span class="font-semibold text-slate-700">
-              <%= user.name %>
-            </span>. Here's your project overview.</p>
+          <p class="text-sm text-slate-500 mt-1">
+            Welcome back, <span class="font-semibold text-slate-700"><%= user.name %></span>.
+            Here's your project overview.
+          </p>
         </div>
 
         <div class="flex items-center gap-3 w-full md:w-auto">
-        
-
           <a href="/customer/add-project"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-slate-800 text-md font-semibold shadow"
-            style="background-color: var(--propload-primary);">
+             class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-slate-800 text-md font-semibold shadow"
+             style="background-color: var(--propload-primary);">
             <i class="fas fa-plus"></i> Add Project
           </a>
         </div>
@@ -209,8 +195,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 stats-grid">
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(47,108,123,0.12);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(47,108,123,0.06)"><i class="fas fa-file-alt"
-                style="color:var(--propload-secondary)"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(47,108,123,0.06)"><i class="fas fa-file-alt" style="color:var(--propload-secondary)"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Total Projects</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= totalProjects %></p>
@@ -220,8 +205,7 @@
 
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(14,165,233,0.08);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(14,165,233,0.06)"><i
-                class="fas fa-upload" style="color:#0ea5e9"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(14,165,233,0.06)"><i class="fas fa-upload" style="color:#0ea5e9"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Submitted</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_submitted %></p>
@@ -231,8 +215,7 @@
 
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(59,130,246,0.08);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(59,130,246,0.06)"><i
-                class="fas fa-bolt" style="color:#3b82f6"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(59,130,246,0.06)"><i class="fas fa-bolt" style="color:#3b82f6"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Active</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_active %></p>
@@ -242,8 +225,7 @@
 
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(16,185,129,0.08);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(16,185,129,0.06)"><i
-                class="fas fa-award" style="color:#10b981"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(16,185,129,0.06)"><i class="fas fa-award" style="color:#10b981"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Awarded</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_awarded %></p>
@@ -254,32 +236,30 @@
         <!-- Second row cards (can wrap on smaller screens) -->
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(250,204,21,0.12);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(250,204,21,0.06)"><i class="fas fa-check-circle"
-                style="color:#b45309"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(250,204,21,0.06)"><i class="fas fa-check-circle" style="color:#b45309"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Completed</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_completed %></p>
             </div>
           </div>
         </div>
-   <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(250,204,21,0.12);">
+
+        <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(250,204,21,0.12);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(250,204,21,0.06)"><i class="fas fa-check-circle"
-                style="color:#b45309"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(250,204,21,0.06)"><i class="fas fa-check-circle" style="color:#b45309"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
               <h3 class="text-xs sm:text-sm font-medium muted">Defected</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_defected %></p>
             </div>
           </div>
         </div>
+
         <div class="card p-4 sm:p-6 border-l-4" style="border-color: rgba(239,68,68,0.08);">
           <div class="flex items-center">
-            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(239,68,68,0.06)"><i
-                class="fas fa-times-circle" style="color:#ef4444"></i></div>
+            <div class="p-2 sm:p-3 rounded-lg" style="background: rgba(239,68,68,0.06)"><i class="fas fa-times-circle" style="color:#ef4444"></i></div>
             <div class="ml-3 sm:ml-4 min-w-0">
-              <h3 class="text-xs sm:text-sm font-medium muted">Failed / Defected</h3>
+              <h3 class="text-xs sm:text-sm font-medium muted">Failed</h3>
               <p class="text-xl sm:text-2xl font-bold text-slate-800"><%= s_failed %></p>
-        
             </div>
           </div>
         </div>
@@ -287,7 +267,9 @@
 
       <!-- Notices + Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-        <div class="lg:col-span-1">
+
+        <!-- Notices column: ALWAYS rendered (even when empty) -->
+        <div class="lg:col-span-1 notices-column">
           <div class="card overflow-hidden">
             <div class="px-4 sm:px-6 py-4 border-b border-gray-100">
               <h3 class="text-base sm:text-lg font-semibold text-slate-800 flex items-center gap-2">
@@ -295,11 +277,14 @@
                 Top Notices
               </h3>
             </div>
+
             <div class="p-4 sm:p-6 space-y-3">
-              <% if (notices && notices.length> 0) { %>
-                <% notices.slice(0,5).forEach(notice=> { %>
+              <% const displayNotices = (notices && notices.length) ? notices.slice(0,5) : []; %>
+
+              <% if (displayNotices.length > 0) { %>
+                <% displayNotices.forEach(function(notice) { %>
                   <div
-                    class="notice-item border border-gray-100 rounded-lg p-3 sm:p-4 hover:bg-gray-50 transition cursor-pointer"
+                    class="notice-item border border-gray-100 rounded-lg p-3 sm:p-4 hover:bg-gray-50 transition"
                     onclick="window.location.href='/customer/notices'">
                     <div class="flex justify-between items-start mb-1">
                       <h4 class="font-semibold text-slate-800 truncate text-sm sm:text-base flex-1 mr-2">
@@ -309,22 +294,34 @@
                         <%= new Date(notice.createdAt).toLocaleDateString() %>
                       </span>
                     </div>
-                    <p class="text-xs muted truncate">
-                      <%= notice.description %>
-                    </p>
+                    <p class="text-xs muted truncate"><%= notice.content %></p>
                   </div>
                 <% }) %>
               <% } else { %>
-                <p class="text-sm muted">No notices available</p>
+                <!-- Empty state (keeps column visible but shows helpful message) -->
+                <div class="text-center py-8">
+                  <i class="fas fa-bell-slash text-slate-300 text-4xl mb-3"></i>
+                  <h3 class="text-sm font-semibold text-slate-700 mb-1">No notices</h3>
+                  <p class="text-xs text-slate-500">
+                    There are no active notices for you right now. We'll show them here when available.
+                  </p>
+                  <div class="mt-4">
+                    <a href="/customer/notices" class="inline-flex items-center px-3 py-2 text-sm rounded-md border shadow-sm" style="background:white">
+                      View all notices
+                    </a>
+                  </div>
+                </div>
               <% } %>
             </div>
           </div>
         </div>
 
+        <!-- Chart column: always spans 2 cols so notices column is shown alongside -->
         <div class="lg:col-span-2 card p-4 sm:p-6">
           <canvas id="projectsChart" height="180"></canvas>
         </div>
       </div>
+
     </div>
   </main>
 
@@ -379,5 +376,4 @@
 
   <!-- <%- include('../partials/footer') %> -->
 </body>
-
 </html>

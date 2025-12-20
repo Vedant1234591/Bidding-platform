@@ -29,6 +29,14 @@
     @media (max-width: 1024px) {
       .content-area { margin-left: 0; }
     }
+    
+    /* Extra responsive adjustments */
+    @media (max-width: 640px) {
+      .card { padding: 1rem !important; }
+      h1 { font-size: 1.5rem; }
+      h2 { font-size: 1.25rem; }
+      h3 { font-size: 1.125rem; }
+    }
   </style>
 </head>
 <body class="bg-gray-50">
@@ -36,25 +44,25 @@
   <!-- Admin Sidebar -->
   <%- include('../admin/sideNav', { active: 'pending-contracts' }) %>
 
-  <main class="content-area min-h-screen px-6 py-8">
+  <main class="content-area min-h-screen px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
     <div class="max-w-7xl mx-auto">
 
       <%- include('../partials/flash-messages') %>
 
       <!-- Header -->
-      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-        <div>
-          <h1 class="text-3xl font-bold text-gray-500 flex items-center gap-2">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-4 mb-4 md:mb-6">
+        <div class="mb-3 md:mb-0">
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-500 flex items-center gap-2">
             <i class="fas fa-file-contract text-propload-secondary"></i>
             <span>Contract Details</span>
           </h1>
-          <p class="text-gray-600 text-sm md:text-base">
+          <p class="text-gray-600 text-xs sm:text-sm md:text-base">
             Complete contract information and document management
           </p>
         </div>
         <a
           href="/admin/pending-contracts"
-          class="inline-flex items-center px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm text-slate-700 hover:bg-gray-100 shadow-sm"
+          class="inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm text-slate-700 hover:bg-gray-100 shadow-sm w-full md:w-auto"
         >
           <i class="fas fa-arrow-left mr-2 text-xs"></i>
           Back to Pending Contracts
@@ -62,17 +70,17 @@
       </div>
 
       <!-- Status Card -->
-      <div class="card p-6 mb-6">
+      <div class="card p-4 md:p-6 mb-4 md:mb-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-semibold text-slate-900"><%= contract.project.title %></h2>
-            <p class="text-gray-600 text-sm capitalize">
+          <div class="mb-3 md:mb-0">
+            <h2 class="text-lg md:text-xl font-semibold text-slate-900 break-words"><%= contract.project.title %></h2>
+            <p class="text-gray-600 text-xs md:text-sm capitalize">
               <%= contract.project.category.replace('-', ' ') %>
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-semibold
+            <span class="px-3 py-1 rounded-full text-xs font-semibold w-fit
               <%= contract.status === 'pending-admin' ? 'bg-yellow-100 text-yellow-800' : '' %>
               <%= contract.status === 'completed' ? 'bg-green-100 text-green-800' : '' %>
               <%= contract.status === 'rejected' ? 'bg-red-100 text-red-800' : '' %>
@@ -92,22 +100,22 @@
 
         <!-- Correction warning -->
         <% if (contract.status === 'correcting' && contract.currentRejection) { %>
-          <div class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <div class="mt-4 p-3 md:p-4 bg-red-50 border border-red-200 rounded-lg">
             <div class="flex items-start">
-              <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+              <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-2 md:mr-3 text-sm md:text-base"></i>
               <div class="flex-1">
-                <h4 class="font-semibold text-red-800 mb-2">Correction Required</h4>
-                <p class="text-red-700 mb-2"><%= contract.currentRejection.reason %></p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div>
+                <h4 class="font-semibold text-red-800 mb-1 md:mb-2 text-sm md:text-base">Correction Required</h4>
+                <p class="text-red-700 mb-2 text-xs md:text-sm"><%= contract.currentRejection.reason %></p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 text-xs md:text-sm">
+                  <div class="break-words">
                     <span class="font-medium text-red-800">Party Required:</span>
-                    <span class="ml-2 capitalize text-red-700">
+                    <span class="ml-1 md:ml-2 capitalize text-red-700">
                       <%= contract.currentRejection.partyRequired %>
                     </span>
                   </div>
-                  <div>
+                  <div class="break-words">
                     <span class="font-medium text-red-800">Deadline:</span>
-                    <span class="ml-2 text-red-700">
+                    <span class="ml-1 md:ml-2 text-red-700">
                       <%= moment(contract.currentRejection.deadline).format('MMM D, YYYY h:mm A') %>
                       (<%= contract.getRemainingCorrectionTime ? contract.getRemainingCorrectionTime() : 'Calculating...' %>)
                     </span>
@@ -121,45 +129,45 @@
 
       <!-- Bidding Round Information -->
       <% if (contract.project.biddingRounds) { %>
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-          <h3 class="text-lg font-semibold text-blue-900 mb-3 flex items-center gap-2">
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 md:p-4 mb-4 md:mb-6">
+          <h3 class="text-base md:text-lg font-semibold text-blue-900 mb-2 md:mb-3 flex items-center gap-2">
             <i class="fas fa-gavel text-blue-700"></i>
             <span>Bidding Process Information</span>
           </h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 md:gap-4 text-xs md:text-sm">
             <div>
               <span class="font-medium text-blue-800">Current Round:</span>
-              <span class="ml-2">Round <%= contract.project.biddingRounds.currentRound %></span>
+              <span class="ml-1 md:ml-2">Round <%= contract.project.biddingRounds.currentRound %></span>
             </div>
             <div>
               <span class="font-medium text-blue-800">Round 1 Status:</span>
-              <span class="ml-2 capitalize"><%= contract.project.biddingRounds.round1.status %></span>
+              <span class="ml-1 md:ml-2 capitalize"><%= contract.project.biddingRounds.round1.status %></span>
             </div>
             <div>
               <span class="font-medium text-blue-800">Round 2 Status:</span>
-              <span class="ml-2 capitalize"><%= contract.project.biddingRounds.round2.status %></span>
+              <span class="ml-1 md:ml-2 capitalize"><%= contract.project.biddingRounds.round2.status %></span>
             </div>
           </div>
         </div>
       <% } %>
 
-      <div class="grid lg:grid-cols-3 gap-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
         <!-- LEFT: Main Details -->
-        <div class="lg:col-span-2 space-y-6">
+        <div class="lg:col-span-2 space-y-4 md:space-y-6">
 
           <!-- Document Status -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-file-signature text-propload-secondary"></i>
               <span>Document Status</span>
             </h3>
 
-            <div class="grid md:grid-cols-2 gap-4 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 mb-4 md:mb-6">
               <!-- Customer Contract -->
-              <div class="border rounded-lg p-4
+              <div class="border rounded-lg p-3 md:p-4
                   <%= contract.customerSignedContract ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50' %>">
-                <div class="flex justify-between items-start mb-3">
-                  <h4 class="font-semibold <%= contract.customerSignedContract ? 'text-green-800' : 'text-red-800' %>">
+                <div class="flex justify-between items-start mb-2 md:mb-3">
+                  <h4 class="font-semibold text-sm md:text-base <%= contract.customerSignedContract ? 'text-green-800' : 'text-red-800' %>">
                     Customer Contract
                   </h4>
                   <span class="px-2 py-1 text-xs rounded-full
@@ -169,40 +177,39 @@
                 </div>
 
                 <% if (contract.customerSignedContract) { %>
-                  <div class="space-y-2 text-sm">
-                    <p class="text-gray-600">
-                      <strong>Uploaded:</strong>
+                  <div class="space-y-1 md:space-y-2 text-xs md:text-sm">
+                    <p class="text-gray-600 break-words">
+                      <strong class="font-medium">Uploaded:</strong>
                       <%= moment(contract.customerSignedContract.uploadedAt).format('MMM D, YYYY h:mm A') %>
                     </p>
-                    <p class="text-gray-600">
-                      <strong>File:</strong>
+                    <p class="text-gray-600 break-words">
+                      <strong class="font-medium">File:</strong>
                       <%= contract.customerSignedContract.originalName || contract.customerSignedContract.filename %>
                     </p>
                     <p class="text-gray-600">
-                      <strong>Size:</strong>
+                      <strong class="font-medium">Size:</strong>
                       <%= (contract.customerSignedContract.bytes / 1024 / 1024).toFixed(2) %> MB
                     </p>
-                    <div class="flex flex-wrap gap-2 mt-3">
+                    <div class="flex flex-wrap gap-2 mt-2 md:mt-3">
                       <a
                         href="/admin/contracts/<%= contract._id %>/download-customer"
                         target="_blank"
-                        class="bg-propload-secondary text-white px-3 py-1 rounded text-xs hover:opacity-90 flex items-center"
+                        class="bg-propload-secondary text-white px-2 md:px-3 py-1 rounded text-xs hover:opacity-90 flex items-center"
                       >
-                        <i class="fas fa-eye mr-1"></i>View Signed
+                        <i class="fas fa-eye mr-1 text-xs"></i>View Signed
                       </a>
-                    
                     </div>
                   </div>
                 <% } else { %>
-                  <p class="text-sm text-red-700">Waiting for customer to upload signed contract</p>
+                  <p class="text-xs md:text-sm text-red-700">Waiting for customer to upload signed contract</p>
                 <% } %>
               </div>
 
               <!-- Seller Contract -->
-              <div class="border rounded-lg p-4
+              <div class="border rounded-lg p-3 md:p-4
                   <%= contract.sellerSignedContract ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50' %>">
-                <div class="flex justify-between items-start mb-3">
-                  <h4 class="font-semibold <%= contract.sellerSignedContract ? 'text-green-800' : 'text-red-800' %>">
+                <div class="flex justify-between items-start mb-2 md:mb-3">
+                  <h4 class="font-semibold text-sm md:text-base <%= contract.sellerSignedContract ? 'text-green-800' : 'text-red-800' %>">
                     Seller Contract
                   </h4>
                   <span class="px-2 py-1 text-xs rounded-full
@@ -212,72 +219,75 @@
                 </div>
 
                 <% if (contract.sellerSignedContract) { %>
-                  <div class="space-y-2 text-sm">
-                    <p class="text-gray-600">
-                      <strong>Uploaded:</strong>
+                  <div class="space-y-1 md:space-y-2 text-xs md:text-sm">
+                    <p class="text-gray-600 break-words">
+                      <strong class="font-medium">Uploaded:</strong>
                       <%= moment(contract.sellerSignedContract.uploadedAt).format('MMM D, YYYY h:mm A') %>
                     </p>
-                    <p class="text-gray-600">
-                      <strong>File:</strong>
+                    <p class="text-gray-600 break-words">
+                      <strong class="font-medium">File:</strong>
                       <%= contract.sellerSignedContract.originalName || contract.sellerSignedContract.filename %>
                     </p>
                     <p class="text-gray-600">
-                      <strong>Size:</strong>
+                      <strong class="font-medium">Size:</strong>
                       <%= (contract.sellerSignedContract.bytes / 1024 / 1024).toFixed(2) %> MB
                     </p>
-                    <div class="flex flex-wrap gap-2 mt-3">
+                    <div class="flex flex-wrap gap-2 mt-2 md:mt-3">
                       <a
                         href="/admin/contracts/<%= contract._id %>/download-seller"
                         target="_blank"
-                        class="bg-propload-secondary text-white px-3 py-1 rounded text-xs hover:opacity-90 flex items-center"
+                        class="bg-propload-secondary text-white px-2 md:px-3 py-1 rounded text-xs hover:opacity-90 flex items-center"
                       >
-                        <i class="fas fa-eye mr-1"></i>View Signed
+                        <i class="fas fa-eye mr-1 text-xs"></i>View Signed
                       </a>
-                      
                     </div>
                   </div>
                 <% } else { %>
-                  <p class="text-sm text-red-700">Waiting for seller to upload signed contract</p>
+                  <p class="text-xs md:text-sm text-red-700">Waiting for seller to upload signed contract</p>
                 <% } %>
               </div>
             </div>
 
             <!-- Ready / Waiting Indicator -->
             <% if (contract.customerSignedContract && contract.sellerSignedContract) { %>
-              <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded flex items-center text-sm">
-                <i class="fas fa-check-circle text-green-600 mr-2"></i>
-                <span class="text-green-800 font-medium">Ready for Approval</span>
-                <span class="text-green-700 ml-2">Both parties have uploaded signed contracts</span>
+              <div class="mt-3 p-2 md:p-3 bg-green-50 border border-green-200 rounded flex items-center text-xs md:text-sm">
+                <i class="fas fa-check-circle text-green-600 mr-2 text-sm md:text-base"></i>
+                <div>
+                  <span class="text-green-800 font-medium">Ready for Approval</span>
+                  <span class="text-green-700 ml-0 md:ml-2 block md:inline">Both parties have uploaded signed contracts</span>
+                </div>
               </div>
             <% } else { %>
-              <div class="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded flex items-center text-sm">
-                <i class="fas fa-clock text-yellow-600 mr-2"></i>
-                <span class="text-yellow-800 font-medium">Waiting for Documents</span>
-                <span class="text-yellow-700 ml-2">
-                  <% if (!contract.customerSignedContract && !contract.sellerSignedContract) { %>
-                    Customer and seller need to upload contracts
-                  <% } else if (!contract.customerSignedContract) { %>
-                    Customer needs to upload contract
-                  <% } else if (!contract.sellerSignedContract) { %>
-                    Seller needs to upload contract
-                  <% } %>
-                </span>
+              <div class="mt-3 p-2 md:p-3 bg-yellow-50 border border-yellow-200 rounded flex items-center text-xs md:text-sm">
+                <i class="fas fa-clock text-yellow-600 mr-2 text-sm md:text-base"></i>
+                <div>
+                  <span class="text-yellow-800 font-medium">Waiting for Documents</span>
+                  <span class="text-yellow-700 ml-0 md:ml-2 block md:inline">
+                    <% if (!contract.customerSignedContract && !contract.sellerSignedContract) { %>
+                      Customer and seller need to upload contracts
+                    <% } else if (!contract.customerSignedContract) { %>
+                      Customer needs to upload contract
+                    <% } else if (!contract.sellerSignedContract) { %>
+                      Seller needs to upload contract
+                    <% } %>
+                  </span>
+                </div>
               </div>
             <% } %>
           </div>
 
           <!-- Contract Terms -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-file-alt text-propload-secondary"></i>
               <span>Contract Terms</span>
             </h3>
 
-            <div class="grid md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               <div>
-                <h4 class="font-medium text-gray-700 mb-2">Project Details</h4>
-                <dl class="space-y-2 text-sm">
-                  <div>
+                <h4 class="font-medium text-gray-700 mb-2 text-sm md:text-base">Project Details</h4>
+                <dl class="space-y-1 md:space-y-2 text-xs md:text-sm">
+                  <div class="break-words">
                     <dt class="font-medium text-gray-500">Project Title</dt>
                     <dd class="text-gray-900"><%= contract.project.title %></dd>
                   </div>
@@ -287,7 +297,7 @@
                       <%= contract.project.category.replace('-', ' ') %>
                     </dd>
                   </div>
-                  <div>
+                  <div class="break-words">
                     <dt class="font-medium text-gray-500">Description</dt>
                     <dd class="text-gray-900"><%= contract.project.description %></dd>
                   </div>
@@ -295,8 +305,8 @@
               </div>
 
               <div>
-                <h4 class="font-medium text-gray-700 mb-2">Financial Details</h4>
-                <dl class="space-y-2 text-sm">
+                <h4 class="font-medium text-gray-700 mb-2 text-sm md:text-base">Financial Details</h4>
+                <dl class="space-y-1 md:space-y-2 text-xs md:text-sm">
                   <div>
                     <dt class="font-medium text-gray-500">Contract Value</dt>
                     <dd class="text-gray-900">
@@ -321,15 +331,15 @@
             </div>
 
             <% if (contract.terms && contract.terms.size > 0) { %>
-              <div class="mt-6">
-                <h4 class="font-medium text-gray-700 mb-2">Additional Terms</h4>
-                <div class="bg-gray-50 rounded-lg p-4 text-sm">
+              <div class="mt-4 md:mt-6">
+                <h4 class="font-medium text-gray-700 mb-2 text-sm md:text-base">Additional Terms</h4>
+                <div class="bg-gray-50 rounded-lg p-3 md:p-4 text-xs md:text-sm">
                   <% Array.from(contract.terms.entries()).forEach(([key, value]) => { %>
-                    <div class="flex justify-between py-1 border-b border-gray-200 last:border-b-0">
-                      <span class="font-medium text-gray-600 capitalize">
+                    <div class="flex flex-col sm:flex-row sm:justify-between py-1 md:py-2 border-b border-gray-200 last:border-b-0">
+                      <span class="font-medium text-gray-600 capitalize break-words">
                         <%= key.replace(/([A-Z])/g, ' $1').toLowerCase() %>
                       </span>
-                      <span class="text-gray-900"><%= value %></span>
+                      <span class="text-gray-900 break-words sm:text-right"><%= value %></span>
                     </div>
                   <% }) %>
                 </div>
@@ -339,17 +349,17 @@
 
           <!-- Admin Actions -->
           <% if (contract.status === 'pending-admin' || contract.status === 'correcting') { %>
-            <div class="card p-6">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4">Admin Actions</h3>
+            <div class="card p-4 md:p-6">
+              <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4">Admin Actions</h3>
 
-              <div class="grid md:grid-cols-3 gap-6 text-sm">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 text-xs md:text-sm">
                 <!-- Approve -->
-                <div class="border border-green-200 rounded-lg p-4 bg-green-50">
-                  <h4 class="font-semibold text-green-800 mb-2 flex items-center gap-2">
+                <div class="border border-green-200 rounded-lg p-3 md:p-4 bg-green-50">
+                  <h4 class="font-semibold text-green-800 mb-1 md:mb-2 flex items-center gap-2 text-sm md:text-base">
                     <i class="fas fa-check-circle"></i>
                     <span>Approve Contract</span>
                   </h4>
-                  <p class="text-green-700 mb-4">
+                  <p class="text-green-700 mb-3 md:mb-4">
                     <% if (contract.project.biddingRounds?.currentRound === 3) { %>
                       <i class="fas fa-trophy mr-1"></i>
                       This contract resulted from three-round competitive bidding. Approval will complete the project.
@@ -362,18 +372,18 @@
                     <label class="block text-xs font-medium text-gray-700 mb-1">Approval Notes (Optional)</label>
                     <textarea
                       name="adminNotes"
-                      rows="3"
-                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 mb-3"
+                      rows="2"
+                      class="w-full border border-gray-300 rounded-lg px-2 md:px-3 py-1 md:py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-green-500 mb-2 md:mb-3"
                       placeholder="Add any notes about this approval..."
                     ></textarea>
                     <button
                       type="submit"
-                      class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center text-sm"
+                      class="w-full bg-green-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center text-xs md:text-sm"
                       onclick="return confirm('Approve this contract and generate completion certificates?')"
                     >
                       <i class="fas fa-check mr-2 text-xs"></i>
                       <% if (contract.project.biddingRounds?.currentRound === 3) { %>
-                        Approve & Complete Three-Round Bidding
+                        Approve & Complete
                       <% } else { %>
                         Approve & Generate Certificates
                       <% } %>
@@ -382,12 +392,12 @@
                 </div>
 
                 <!-- Reject Customer -->
-                <div class="border border-red-200 rounded-lg p-4 bg-red-50">
-                  <h4 class="font-semibold text-red-800 mb-2 flex items-center gap-2">
+                <div class="border border-red-200 rounded-lg p-3 md:p-4 bg-red-50">
+                  <h4 class="font-semibold text-red-800 mb-1 md:mb-2 flex items-center gap-2 text-sm md:text-base">
                     <i class="fas fa-user-times"></i>
                     <span>Reject Customer Contract</span>
                   </h4>
-                  <p class="text-red-700 mb-4">
+                  <p class="text-red-700 mb-3 md:mb-4">
                     <% if (contract.rejectionHistory && contract.rejectionHistory.length > 0) { %>
                       <i class="fas fa-exclamation-triangle mr-1"></i>
                       This contract has been rejected <%= contract.rejectionHistory.length %> time(s) before.
@@ -408,15 +418,15 @@
                       type="text"
                       name="rejectionReason"
                       required
-                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 mb-3"
-                      placeholder="Specific reason for rejecting customer contract..."
+                      class="w-full border border-gray-300 rounded-lg px-2 md:px-3 py-1 md:py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-red-500 mb-2 md:mb-3"
+                      placeholder="Specific reason for rejecting..."
                     >
 
                     <label class="block text-xs font-medium text-gray-700 mb-1">Re-upload Deadline (Hours)</label>
                     <select
                       name="deadlineHours"
                       required
-                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 mb-3"
+                      class="w-full border border-gray-300 rounded-lg px-2 md:px-3 py-1 md:py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-red-500 mb-2 md:mb-3"
                     >
                       <option value="24">24 Hours</option>
                       <option value="48" selected>48 Hours</option>
@@ -425,22 +435,22 @@
 
                     <button
                       type="submit"
-                      class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center justify-center text-sm"
+                      class="w-full bg-red-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-red-700 flex items-center justify-center text-xs md:text-sm"
                       onclick="return confirm('Reject customer contract? Customer will be notified to re-upload.')"
                     >
                       <i class="fas fa-times mr-2 text-xs"></i>
-                      Reject Customer Contract Only
+                      Reject Customer Contract
                     </button>
                   </form>
                 </div>
 
                 <!-- Reject Seller -->
-                <div class="border border-yellow-200 rounded-lg p-4 bg-yellow-50">
-                  <h4 class="font-semibold text-yellow-700 mb-2 flex items-center gap-2">
+                <div class="border border-yellow-200 rounded-lg p-3 md:p-4 bg-yellow-50">
+                  <h4 class="font-semibold text-yellow-700 mb-1 md:mb-2 flex items-center gap-2 text-sm md:text-base">
                     <i class="fas fa-user-tie-times"></i>
                     <span>Reject Seller Contract</span>
                   </h4>
-                  <p class="text-yellow-700 mb-4">
+                  <p class="text-yellow-700 mb-3 md:mb-4">
                     <% if (contract.rejectionHistory && contract.rejectionHistory.length > 0) { %>
                       <i class="fas fa-exclamation-triangle mr-1"></i>
                       This contract has been rejected <%= contract.rejectionHistory.length %> time(s) before.
@@ -461,15 +471,15 @@
                       type="text"
                       name="rejectionReason"
                       required
-                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-3"
-                      placeholder="Specific reason for rejecting seller contract..."
+                      class="w-full border border-gray-300 rounded-lg px-2 md:px-3 py-1 md:py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-2 md:mb-3"
+                      placeholder="Specific reason for rejecting..."
                     >
 
                     <label class="block text-xs font-medium text-gray-700 mb-1">Re-upload Deadline (Hours)</label>
                     <select
                       name="deadlineHours"
                       required
-                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-3"
+                      class="w-full border border-gray-300 rounded-lg px-2 md:px-3 py-1 md:py-2 text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-2 md:mb-3"
                     >
                       <option value="24">24 Hours</option>
                       <option value="48" selected>48 Hours</option>
@@ -478,11 +488,11 @@
 
                     <button
                       type="submit"
-                      class="w-full bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 flex items-center justify-center text-sm"
+                      class="w-full bg-yellow-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-yellow-700 flex items-center justify-center text-xs md:text-sm"
                       onclick="return confirm('Reject seller contract? Seller will be notified to re-upload.')"
                     >
                       <i class="fas fa-times mr-2 text-xs"></i>
-                      Reject Seller Contract Only
+                      Reject Seller Contract
                     </button>
                   </form>
                 </div>
@@ -492,24 +502,24 @@
 
           <!-- Certificates -->
           <% if (contract.status === 'completed') { %>
-            <div class="card p-6">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+            <div class="card p-4 md:p-6">
+              <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
                 <i class="fas fa-award text-propload-secondary"></i>
                 <span>Generated Certificates</span>
               </h3>
 
-              <div class="grid md:grid-cols-3 gap-6 text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 text-xs md:text-sm">
                 <!-- Customer Certificate -->
-                <div class="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
-                  <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fas fa-user text-lg"></i>
+                <div class="text-center p-4 md:p-6 bg-green-50 border border-green-200 rounded-lg">
+                  <div class="w-10 h-10 md:w-14 md:h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-2 md:mb-3">
+                    <i class="fas fa-user text-sm md:text-lg"></i>
                   </div>
-                  <h4 class="font-semibold text-green-800 mb-1">Customer Certificate</h4>
-                  <p class="text-green-700 text-xs mb-3">Formatted for customer records</p>
+                  <h4 class="font-semibold text-green-800 mb-1 text-sm md:text-base">Customer Certificate</h4>
+                  <p class="text-green-700 text-xs mb-2 md:mb-3">Formatted for customer records</p>
                   <a
-                    href="/admin/contracts/<%= contract._id %>/download-customer-certificate"
+               href="/admin/contracts/<%= contract._id %>/download-customer"
                     target="_blank"
-                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 inline-flex items-center justify-center w-full text-sm"
+                    class="bg-green-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-green-700 inline-flex items-center justify-center w-full text-xs md:text-sm"
                   >
                     <i class="fas fa-download mr-2 text-xs"></i>Download
                   </a>
@@ -521,16 +531,16 @@
                 </div>
 
                 <!-- Seller Certificate -->
-                <div class="text-center p-6 bg-blue-50 border border-blue-200 rounded-lg">
-                  <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fas fa-user-tie text-lg"></i>
+                <div class="text-center p-4 md:p-6 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div class="w-10 h-10 md:w-14 md:h-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-2 md:mb-3">
+                    <i class="fas fa-user-tie text-sm md:text-lg"></i>
                   </div>
-                  <h4 class="font-semibold text-blue-800 mb-1">Seller Certificate</h4>
-                  <p class="text-blue-700 text-xs mb-3">Formatted for seller records</p>
+                  <h4 class="font-semibold text-blue-800 mb-1 text-sm md:text-base">Seller Certificate</h4>
+                  <p class="text-blue-700 text-xs mb-2 md:mb-3">Formatted for seller records</p>
                   <a
-                    href="/admin/contracts/<%= contract._id %>/download-seller-certificate"
+                   href="/admin/contracts/<%= contract._id %>/download-seller"
                     target="_blank"
-                    class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 inline-flex items-center justify-center w-full text-sm"
+                    class="bg-blue-600 text-white px-3 md:px-4 py-2 rounded-lg hover:bg-blue-700 inline-flex items-center justify-center w-full text-xs md:text-sm"
                   >
                     <i class="fas fa-download mr-2 text-xs"></i>Download
                   </a>
@@ -541,48 +551,29 @@
                   <% } %>
                 </div>
 
-                <!-- Final Certificate -->
-                <div class="text-center p-6 bg-purple-50 border border-purple-200 rounded-lg">
-                  <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fas fa-file-contract text-lg"></i>
-                  </div>
-                  <h4 class="font-semibold text-purple-800 mb-1">Final Certificate</h4>
-                  <p class="text-purple-700 text-xs mb-3">Complete project completion certificate</p>
-                  <a
-                    href="/admin/contracts/<%= contract._id %>/download-final-certificate"
-                    target="_blank"
-                    class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 inline-flex items-center justify-center w-full text-sm"
-                  >
-                    <i class="fas fa-download mr-2 text-xs"></i>Download
-                  </a>
-                  <% if (contract.finalCertificate && contract.finalCertificate.generatedAt) { %>
-                    <p class="text-xs text-purple-600 mt-2">
-                      Generated: <%= moment(contract.finalCertificate.generatedAt).format('MMM D, YYYY h:mm A') %>
-                    </p>
-                  <% } %>
-                </div>
+              
               </div>
 
               <!-- Approval info -->
-              <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
-                <h4 class="font-semibold text-gray-800 mb-2">Approval Information</h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="mt-4 md:mt-6 p-3 md:p-4 bg-gray-50 border border-gray-200 rounded-lg text-xs md:text-sm">
+                <h4 class="font-semibold text-gray-800 mb-2 text-sm md:text-base">Approval Information</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
                   <div>
                     <span class="font-medium text-gray-600">Approved By:</span>
-                    <span class="ml-2 text-gray-900">
+                    <span class="ml-1 md:ml-2 text-gray-900 break-words">
                       <%= contract.adminApprovedBy?.name || 'Admin' %>
                     </span>
                   </div>
                   <div>
                     <span class="font-medium text-gray-600">Approved At:</span>
-                    <span class="ml-2 text-gray-900">
+                    <span class="ml-1 md:ml-2 text-gray-900">
                       <%= moment(contract.adminApprovedAt).format('MMM D, YYYY h:mm A') %>
                     </span>
                   </div>
                   <% if (contract.adminNotes) { %>
                     <div class="md:col-span-2">
                       <span class="font-medium text-gray-600">Admin Notes:</span>
-                      <p class="mt-1 text-gray-900"><%= contract.adminNotes %></p>
+                      <p class="mt-1 text-gray-900 break-words"><%= contract.adminNotes %></p>
                     </div>
                   <% } %>
                 </div>
@@ -592,18 +583,18 @@
 
           <!-- Rejection History -->
           <% if (contract.rejectionHistory && contract.rejectionHistory.length > 0) { %>
-            <div class="card p-6">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+            <div class="card p-4 md:p-6">
+              <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
                 <i class="fas fa-history text-propload-secondary"></i>
                 <span>Rejection History</span>
               </h3>
 
-              <div class="space-y-4 text-sm">
+              <div class="space-y-3 md:space-y-4 text-xs md:text-sm">
                 <% contract.rejectionHistory.forEach((rejection, index) => { %>
-                  <div class="border rounded-lg p-4
+                  <div class="border rounded-lg p-3 md:p-4
                     <%= rejection.resolved ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50' %>">
-                    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-2">
-                      <div>
+                    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-1 md:gap-2 mb-1 md:mb-2">
+                      <div class="mb-1 md:mb-0">
                         <p class="font-medium <%= rejection.resolved ? 'text-green-800' : 'text-red-800' %>">
                           Rejection #<%= index + 1 %> –
                           <%= moment(rejection.rejectedAt).format('MMM D, YYYY h:mm A') %>
@@ -612,7 +603,7 @@
                           <strong>Reason:</strong> <%= rejection.reason %>
                         </p>
                       </div>
-                      <div class="flex flex-col items-end gap-1">
+                      <div class="flex flex-col items-start md:items-end gap-1">
                         <span class="px-2 py-1 text-xs rounded-full
                           <%= rejection.resolved ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800' %>">
                           <%= rejection.partyRequired.toUpperCase() %>
@@ -623,9 +614,9 @@
                         </span>
                       </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-1 md:gap-4
                       <%= rejection.resolved ? 'text-green-700' : 'text-red-700' %>">
-                      <div>
+                      <div class="break-words">
                         <span class="font-medium">Deadline:</span>
                         <span class="ml-1">
                           <%= moment(rejection.deadline).format('MMM D, YYYY h:mm A') %>
@@ -644,14 +635,14 @@
         </div>
 
         <!-- RIGHT: Sidebar -->
-        <div class="space-y-6">
+        <div class="space-y-4 md:space-y-6">
           <!-- Project Info -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-folder-open text-propload-secondary"></i>
               <span>Project Information</span>
             </h3>
-            <div class="space-y-3 text-sm">
+            <div class="space-y-2 md:space-y-3 text-xs md:text-sm">
               <div>
                 <p class="font-medium text-gray-500">Project ID</p>
                 <p class="font-mono text-gray-900 text-xs break-all"><%= contract.project._id %></p>
@@ -690,21 +681,21 @@
           </div>
 
           <!-- Customer Info -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-user text-propload-secondary"></i>
               <span>Customer Information</span>
             </h3>
-            <div class="space-y-2 text-sm">
-              <p class="font-semibold text-gray-900"><%= contract.customer.name %></p>
-              <p class="text-gray-600"><%= contract.customer.email %></p>
+            <div class="space-y-1 md:space-y-2 text-xs md:text-sm">
+              <p class="font-semibold text-gray-900 break-words"><%= contract.customer.name %></p>
+              <p class="text-gray-600 break-words"><%= contract.customer.email %></p>
               <% if (contract.customer.phone) { %>
                 <p class="text-gray-600">
                   <i class="fas fa-phone mr-2 text-xs"></i><%= contract.customer.phone %>
                 </p>
               <% } %>
               <% if (contract.customer.address) { %>
-                <p class="text-gray-600">
+                <p class="text-gray-600 break-words">
                   <i class="fas fa-map-marker-alt mr-2 text-xs"></i>
                   <%= contract.customer.address.street %>,
                   <%= contract.customer.address.city %>,
@@ -712,19 +703,24 @@
                 </p>
               <% } %>
             </div>
+            <div class="mt-3">
+              <a href="/admin/users/<%= contract.customer._id %>" class="text-xs md:text-sm text-propload-secondary hover:underline">
+                View Customer Details
+              </a>
+            </div>
           </div>
 
           <!-- Seller Info -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-user-tie text-propload-secondary"></i>
               <span>Seller Information</span>
             </h3>
-            <div class="space-y-2 text-sm">
-              <p class="font-semibold text-gray-900"><%= contract.seller.name %></p>
-              <p class="text-gray-600"><%= contract.seller.email %></p>
+            <div class="space-y-1 md:space-y-2 text-xs md:text-sm">
+              <p class="font-semibold text-gray-900 break-words"><%= contract.seller.name %></p>
+              <p class="text-gray-600 break-words"><%= contract.seller.email %></p>
               <% if (contract.seller.companyName) { %>
-                <p class="text-gray-600">
+                <p class="text-gray-600 break-words">
                   <i class="fas fa-building mr-2 text-xs"></i>
                   <strong>Company:</strong> <%= contract.seller.companyName %>
                 </p>
@@ -735,111 +731,82 @@
                 </p>
               <% } %>
               <% if (contract.seller.taxId) { %>
-                <p class="text-gray-600">
+                <p class="text-gray-600 break-words">
                   <i class="fas fa-id-card mr-2 text-xs"></i>
                   <strong>Tax ID:</strong> <%= contract.seller.taxId %>
                 </p>
               <% } %>
             </div>
+            <div class="mt-3">
+              <a href="/admin/users/<%= contract.seller._id %>" class="text-xs md:text-sm text-propload-secondary hover:underline">
+                View Seller Details
+              </a>
+            </div>
           </div>
 
           <!-- Quick Actions -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-bolt text-propload-secondary"></i>
               <span>Quick Actions</span>
             </h3>
 
-            <div class="space-y-3 text-sm">
-              <a
-                href="/admin/projects/<%= contract.project._id %>"
-                class="w-full bg-propload-secondary text-white px-4 py-2 rounded-lg hover:opacity-90 flex items-center justify-center"
-              >
-                <i class="fas fa-external-link-alt mr-2 text-xs"></i>
-                View Project Details
-              </a>
-
-              <a
-                href="/admin/all-bids?project=<%= contract.project._id %>"
-                class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center justify-center"
-              >
-                <i class="fas fa-gavel mr-2 text-xs"></i>
-                View All Bids
-              </a>
+            <div class="space-y-2 md:space-y-3 text-xs md:text-sm">
+              <div>
+                <a href="/admin/projects/<%= contract.project._id %>" class="block w-full text-center bg-propload-secondary text-white px-3 py-2 rounded hover:opacity-90">
+                  View Bid Details
+                </a>
+              </div>
+              <div>
+                <a href="/admin/projects/<%= contract.project._id %>/verify" class="block w-full text-center bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700">
+                  View Project Details
+                </a>
+              </div>
 
               <!-- Download Docs -->
-              <div class="border-t border-gray-200 pt-3 mt-3">
-                <h4 class="font-medium text-gray-700 mb-2 text-sm">Download Documents</h4>
-                <div class="grid grid-cols-1 gap-2">
+              <div class="border-t border-gray-200 pt-2 md:pt-3 mt-2 md:mt-3">
+                <h4 class="font-medium text-gray-700 mb-1 md:mb-2 text-sm">Download Documents</h4>
+                <div class="grid grid-cols-1 gap-1 md:gap-2">
                   <% if (contract.customerSignedContract) { %>
                     <a
                       href="/admin/contracts/<%= contract._id %>/download-customer"
                       target="_blank"
-                      class="bg-blue-600 text-white px-3 py-2 rounded text-xs hover:bg-blue-700 flex items-center justify-center"
+                      class="bg-blue-600 text-white px-2 md:px-3 py-1 md:py-2 rounded text-xs hover:bg-blue-700 flex items-center justify-center"
                     >
-                      <i class="fas fa-user mr-2 text-xs"></i>Customer Contract
+                      <i class="fas fa-user mr-1 md:mr-2 text-xs"></i>Customer Contract
                     </a>
                   <% } %>
                   <% if (contract.sellerSignedContract) { %>
                     <a
                       href="/admin/contracts/<%= contract._id %>/download-seller"
                       target="_blank"
-                      class="bg-green-600 text-white px-3 py-2 rounded text-xs hover:bg-green-700 flex items-center justify-center"
+                      class="bg-green-600 text-white px-2 md:px-3 py-1 md:py-2 rounded text-xs hover:bg-green-700 flex items-center justify-center"
                     >
-                      <i class="fas fa-user-tie mr-2 text-xs"></i>Seller Contract
+                      <i class="fas fa-user-tie mr-1 md:mr-2 text-xs"></i>Seller Contract
                     </a>
                   <% } %>
-                 
                 </div>
               </div>
 
-              <!-- Certificates Quick Download -->
-              <% if (contract.status === 'completed') { %>
-                <div class="border-t border-gray-200 pt-3 mt-3">
-                  <h4 class="font-medium text-gray-700 mb-2 text-sm">Download Certificates</h4>
-                  <div class="grid grid-cols-1 gap-2">
-                    <a
-                      href="/admin/contracts/<%= contract._id %>/download-customer-certificate"
-                      target="_blank"
-                      class="bg-green-600 text-white px-3 py-2 rounded text-xs hover:bg-green-700 flex items-center justify-center"
-                    >
-                      <i class="fas fa-user mr-2 text-xs"></i>Customer Certificate
-                    </a>
-                    <a
-                      href="/admin/contracts/<%= contract._id %>/download-seller-certificate"
-                      target="_blank"
-                      class="bg-blue-600 text-white px-3 py-2 rounded text-xs hover:bg-blue-700 flex items-center justify-center"
-                    >
-                      <i class="fas fa-user-tie mr-2 text-xs"></i>Seller Certificate
-                    </a>
-                    <a
-                      href="/admin/contracts/<%= contract._id %>/download-final-certificate"
-                      target="_blank"
-                      class="bg-purple-600 text-white px-3 py-2 rounded text-xs hover:bg-purple-700 flex items-center justify-center"
-                    >
-                      <i class="fas fa-file-contract mr-2 text-xs"></i>Final Certificate
-                    </a>
-                  </div>
-                </div>
-              <% } %>
+             
             </div>
           </div>
 
           <!-- Timeline -->
-          <div class="card p-6">
-            <h3 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <div class="card p-4 md:p-6">
+            <h3 class="text-base md:text-lg font-semibold text-slate-900 mb-3 md:mb-4 flex items-center gap-2">
               <i class="fas fa-timeline text-propload-secondary"></i>
               <span>Contract Timeline</span>
             </h3>
 
-            <div class="space-y-4 text-sm">
+            <div class="space-y-3 md:space-y-4 text-xs md:text-sm">
               <!-- Step 1 -->
-              <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-xs font-bold">
+              <div class="flex items-start gap-2 md:gap-3">
+                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-xs font-bold flex-shrink-0">
                   1
                 </div>
                 <div class="flex-1">
-                  <h4 class="font-medium text-gray-900">Customer Upload</h4>
+                  <h4 class="font-medium text-gray-900 text-sm md:text-base">Customer Upload</h4>
                   <p class="text-gray-600">Customer downloads template, signs, and uploads</p>
                   <% if (contract.customerSignedContract && contract.customerSignedContract.url) { %>
                     <p class="text-xs text-green-600 mt-1">
@@ -855,12 +822,12 @@
               </div>
 
               <!-- Step 2 -->
-              <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-full bg-green-100 text-green-800 flex items-center justify-center text-xs font-bold">
+              <div class="flex items-start gap-2 md:gap-3">
+                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full bg-green-100 text-green-800 flex items-center justify-center text-xs font-bold flex-shrink-0">
                   2
                 </div>
                 <div class="flex-1">
-                  <h4 class="font-medium text-gray-900">Seller Upload</h4>
+                  <h4 class="font-medium text-gray-900 text-sm md:text-base">Seller Upload</h4>
                   <p class="text-gray-600">Seller downloads template, signs, and uploads</p>
                   <% if (contract.sellerSignedContract && contract.sellerSignedContract.url) { %>
                     <p class="text-xs text-green-600 mt-1">
@@ -876,12 +843,12 @@
               </div>
 
               <!-- Step 3 -->
-              <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center text-xs font-bold">
+              <div class="flex items-start gap-2 md:gap-3">
+                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center text-xs font-bold flex-shrink-0">
                   3
                 </div>
                 <div class="flex-1">
-                  <h4 class="font-medium text-gray-900">Admin Review</h4>
+                  <h4 class="font-medium text-gray-900 text-sm md:text-base">Admin Review</h4>
                   <p class="text-gray-600">Admin reviews both contracts</p>
                   <% if (contract.status === 'completed') { %>
                     <p class="text-xs text-green-600 mt-1">
@@ -901,12 +868,12 @@
               </div>
 
               <!-- Step 4 -->
-              <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-bold">
+              <div class="flex items-start gap-2 md:gap-3">
+                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-bold flex-shrink-0">
                   4
                 </div>
                 <div class="flex-1">
-                  <h4 class="font-medium text-gray-900">Certificate Generation</h4>
+                  <h4 class="font-medium text-gray-900 text-sm md:text-base">Certificate Generation</h4>
                   <p class="text-gray-600">Generate completion certificates</p>
                   <% if (contract.status === 'completed') { %>
                     <p class="text-xs text-green-600 mt-1">

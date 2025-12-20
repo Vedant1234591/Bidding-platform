@@ -245,7 +245,7 @@ bidSchema.methods.handleDefectWithDeadline = function(remarks, adminId = null) {
   this.isActiveInRound = false;
   
   // Set resubmission deadline (24 hours)
-  this.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  this.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000);
   
   // Add to defect history
   this.agreementResponses.defectHistory.push({
@@ -257,55 +257,67 @@ bidSchema.methods.handleDefectWithDeadline = function(remarks, adminId = null) {
   return this.save();
 };
 
-// Method to resubmit after defect
-bidSchema.methods.resubmitAfterDefect = async function(amount, proposal, agreementResponses) {
+// models/Bid.js
+// Paste inside your bidSchema methods area
+
+// Method to resubmit after defect - robust version
+bidSchema.methods.resubmitAfterDefect = async function (amount, proposal, agreementResponses) {
   try {
-    // Check if deadline has passed
-    if (this.isResubmissionDeadlinePassed()) {
-      throw new Error('Resubmission deadline has passed');
+    // Defensive init
+    this.agreementResponses = this.agreementResponses || {};
+    this.agreementResponses.defectCount = this.agreementResponses.defectCount || 0;
+    this.agreementResponses.maxDefectCount = this.agreementResponses.maxDefectCount || 3;
+    if (!Array.isArray(this.agreementResponses.defectHistory)) this.agreementResponses.defectHistory = [];
+
+    // Deadline check (if function exists)
+    if (typeof this.isResubmissionDeadlinePassed === "function" && this.isResubmissionDeadlinePassed()) {
+      throw new Error("Resubmission deadline has passed");
     }
 
-    // Check max defect count
+    // Max attempts check
     if (this.agreementResponses.defectCount >= this.agreementResponses.maxDefectCount) {
-      throw new Error('Maximum resubmission attempts reached');
+      throw new Error("Maximum resubmission attempts reached");
     }
 
     // Update bid details
     this.amount = amount;
     this.proposal = proposal;
     this.agreementResponses.responses = agreementResponses;
-    this.agreementResponses.status = 'resubmitted';
+    this.agreementResponses.status = "resubmitted";
     this.agreementResponses.submittedAt = new Date();
-    this.selectionStatus = 'selected-round1';
-    this.status = 'selected';
+
+    this.selectionStatus = "selected-round1";
+    this.status = "selected";
     this.isActiveInRound = true;
     this.resubmissionDeadline = null;
-    
-    // Update defect history
-    const lastDefect = this.agreementResponses.defectHistory[this.agreementResponses.defectHistory.length - 1];
-    if (lastDefect) {
-      lastDefect.resubmittedAt = new Date();
+
+    // Update last defect entry as resubmittedAt
+    if (Array.isArray(this.agreementResponses.defectHistory) && this.agreementResponses.defectHistory.length > 0) {
+      const last = this.agreementResponses.defectHistory[this.agreementResponses.defectHistory.length - 1];
+      if (last && !last.resubmittedAt) last.resubmittedAt = new Date();
     }
-    
-    // Add revision
+
+    // Revision tracking
+    this.revisions = this.revisions || [];
     this.revisions.push({
       round: this.round,
       amount: amount,
       proposal: proposal,
       agreementResponses: agreementResponses,
       revisedAt: new Date(),
-      revisionType: 'resubmission'
+      revisionType: "resubmission",
     });
-    
-    this.revisionCount += 1;
+
+    this.revisionCount = (this.revisionCount || 0) + 1;
     this.lastRevisedAt = new Date();
 
     return this.save();
   } catch (error) {
-    console.error('Resubmit after defect error:', error);
+    console.error("Resubmit after defect error:", error);
     throw error;
   }
 };
+
 
 // Method to update bid for Round 2
 bidSchema.methods.updateForRound2 = async function(amount, proposal) {
@@ -350,12 +362,62 @@ bidSchema.methods.updateForRound2 = async function(amount, proposal) {
   }
 };
 
-// Method to check if resubmission deadline has passed
 bidSchema.methods.isResubmissionDeadlinePassed = function() {
   if (!this.resubmissionDeadline) return false;
-  return new Date() > this.resubmissionDeadline;
+  return new Date() > new Date(this.resubmissionDeadline);
 };
+// models/Bid.js
+// Bid.autoMarkAsLostIfExpired
+bidSchema.methods.autoMarkAsLostIfExpired = async function () {
+  const Project = mongoose.model('Project');
 
+  try {
+    // Check if deadline passed
+    if (!this.isResubmissionDeadlinePassed() || this.selectionStatus !== 'defected') {
+      return { promoted: false };
+    }
+
+    console.log('⏰ autoMarkAsLostIfExpired triggered for bid', this._id);
+
+    // Mark bid lost
+    this.selectionStatus = 'lost';
+    this.status = 'lost';
+    this.isActiveInRound = false;
+    this.isInWaitingQueue = false;
+    this.queuePosition = null;
+    await this.save();
+
+    // Get project
+    const project = await Project.findById(this.project);
+    if (!project) {
+      console.error('❌ Project not found:', this.project);
+      return { promoted: false };
+    }
+
+    // Find the promotion record
+    const promotionIndex = project.round1Selections.promotions.findIndex(
+      p => p.defectedBid && p.defectedBid.toString() === this._id.toString()
+    );
+
+    if (promotionIndex === -1) {
+      console.log('⚠️ No promotion record found for defected bid:', this._id);
+      return { promoted: false };
+    }
+
+    const promotion = project.round1Selections.promotions[promotionIndex];
+    
+    // Return the promotion info - NOTICES WILL BE SENT FROM STATUS AUTOMATION
+    return {
+      promoted: !!promotion.promotedBid,
+      promotedBidId: promotion.promotedBid || null,
+      promotionRecord: promotion
+    };
+
+  } catch (err) {
+    console.error('autoMarkAsLostIfExpired error:', err);
+    throw err;
+  }
+};
 // Method to get remaining resubmission time
 bidSchema.methods.getRemainingResubmissionTime = function() {
   if (!this.resubmissionDeadline) return null;
@@ -369,18 +431,6 @@ bidSchema.methods.getRemainingResubmissionTime = function() {
   const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
   
   return `${hours}h ${minutes}m`;
-};
-
-// Method to automatically mark as lost if resubmission deadline passed
-bidSchema.methods.autoMarkAsLostIfExpired = async function() {
-  if (this.isResubmissionDeadlinePassed() && this.selectionStatus === 'defected') {
-    this.selectionStatus = 'lost';
-    this.status = 'lost';
-    this.isActiveInRound = false;
-    await this.save();
-    return true;
-  }
-  return false;
 };
 
 // Method to mark as selected in round 1 (top 3)

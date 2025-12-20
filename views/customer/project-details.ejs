@@ -6,64 +6,77 @@
     <title><%= project.title %> - Propload</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.3s ease-out;
+        }
+    </style>
 </head>
-<body class="bg-gray-50 pl-3">
+<body class="bg-gray-50 min-h-screen">
+
     <%- include('./sideNav') %>
 
-    <div class=" ml-64 max-w-7xl mx-auto px-4">
+    <div class="ml-0 md:ml-64 max-w-7xl mx-auto px-3 sm:px-4 page-container">
         <%- include('../partials/flash-messages') %>
 
-        <div>
-            <h1 class="text-4xl font-semibold m-6 text-gray-500">
-                Detailed overview
-            </h1>
-        </div>
-
         <!-- Project Header with Featured Image -->
-        <div class="bg-white shadow rounded-lg p-6 mb-6">
-          <div class="flex justify-between items-center mb-4 space-x-4">
-  
+        <div class="bg-white shadow rounded-lg p-4 sm:p-6 mb-6">
+          <div class="project-header-main mb-4">
+
             <!-- Title & Description -->
-            <div class="flex-1">
-              <h1 class="text-3xl font-bold text-gray-900"><%= project.title %></h1>
-              <p class="text-gray-600 mt-2"><%= project.description %></p>
+            <div class="flex-1 min-w-[60%]">
+              <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 break-words"><%= project.title %></h1>
+              <p class="text-gray-600 mt-2 text-sm sm:text-base break-words"><%= project.description %></p>
             </div>
 
-            <!-- PROP Badge -->
-            <div class="border border-blue-200 rounded p-2 text-center flex-shrink-0">
-              <h2 class="text-lg uppercase text-gray-600">
-                PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id %>
-              </h2>
-            </div>
+            <!-- PROP Badge + Status -->
+            <div class="project-header-right">
+              <!-- PROP Badge -->
+              <div class="border border-blue-200 rounded px-2 py-1 sm:p-2 text-center flex-shrink-0 project-code-badge">
+                <h2 class="uppercase text-xs sm:text-sm md:text-lg text-gray-600 break-all">
+                  PROP/<%= new Date(project.createdAt).getFullYear() %>/<%= project._id %>
+                </h2>
+              </div>
 
-            <!-- Status Badges -->
-            <div class="text-right flex flex-col items-end space-y-2">
-              <!-- Project Status -->
-              <span class="px-4 py-2 rounded-full text-sm font-medium 
-                <%= project.status === 'active' ? 'bg-blue-100 text-blue-800' : '' %>
-                <%= project.status === 'defected' ? 'bg-red-100 text-red-800' : '' %>
-                <%= project.status === 'failed' ? 'bg-red-100 text-red-800' : '' %>
-                <%= project.status === 'awarded' ? 'bg-red-100 text-red-800' : '' %>
-                <%= project.status === 'submitted' ? 'bg-red-100 text-red-800' : '' %>
-                <%= project.status === 'completed' ? 'bg-green-100 text-green-800' : '' %>">
-                <%= project.status.toUpperCase() %>
-              </span>
+              <!-- Status Badges -->
+              <div class="text-left md:text-right flex flex-row md:flex-col flex-wrap md:items-end items-start gap-2 md:space-y-2 mt-2 md:mt-0">
+                <!-- Project Status -->
+                <span class="project-status-pill px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium 
+                  <%= project.status === 'active' ? 'bg-blue-100 text-blue-800' : '' %>
+                  <%= project.status === 'defected' ? 'bg-red-100 text-red-800' : '' %>
+                  <%= project.status === 'failed' ? 'bg-red-100 text-red-800' : '' %>
+                  <%= project.status === 'awarded' ? 'bg-yellow-100 text-yellow-800' : '' %>
+                  <%= project.status === 'submitted' ? 'bg-indigo-100 text-indigo-800' : '' %>
+                  <%= project.status === 'completed' ? 'bg-green-100 text-green-800' : '' %>">
+                  <%= project.status.toUpperCase() %>
+                </span>
 
-              <!-- Admin Verification Status -->
-              <% if (project.adminStatus === 'pending') { %>
-                <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
-                  <i class="fas fa-clock mr-1"></i>Pending Verification
-                </span>
-              <% } else if (project.adminStatus === 'approved') { %>
-                <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
-                  <i class="fas fa-check-circle mr-1"></i>Approved
-                </span>
-              <% } else if (project.adminStatus === 'rejected' || project.adminStatus === 'defected') { %>
-                <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">
-                  <i class="fas fa-times-circle mr-1"></i>
-                  <%= project.adminStatus === 'rejected' ? 'Rejected' : 'Defected' %>
-                </span>
-              <% } %>
+                <!-- Admin Verification Status -->
+                <% if (project.adminStatus === 'pending') { %>
+                  <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                    <i class="fas fa-clock mr-1"></i>Pending Verification
+                  </span>
+                <% } else if (project.adminStatus === 'approved') { %>
+                  <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                    <i class="fas fa-check-circle mr-1"></i>Approved
+                  </span>
+                <% } else if (project.adminStatus === 'rejected' || project.adminStatus === 'defected') { %>
+                  <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">
+                    <i class="fas fa-times-circle mr-1"></i>
+                    <%= project.adminStatus === 'rejected' ? 'Rejected' : 'Defected' %>
+                  </span>
+                <% } %>
+              </div>
             </div>
           </div>
 
@@ -72,47 +85,50 @@
           <div class="mb-4">
               <img src="<%= project.featuredImage.url %>" 
                   alt="<%= project.title %>" 
-                  class="w-full h-64 object-cover rounded-lg shadow-md">
+                  class="w-full h-48 sm:h-64 object-cover rounded-lg shadow-md project-main-image">
           </div>
           <% } %>
 
-          <div class="grid md:grid-cols-4 gap-6 text-sm">
+          <div class="grid md:grid-cols-4 gap-4 md:gap-6 text-sm">
               <div class="flex items-center">
                   <i class="fas fa-tag mr-3 text-indigo-500"></i>
                   <div>
-                      <p class="text-gray-500">Category</p>
-                      <p class="font-medium capitalize"><%= project.category.replace('-', ' ') %></p>
+                      <p class="text-gray-500 text-xs">Category</p>
+                      <p class="font-medium capitalize text-sm"><%= project.category.replace('-', ' ') %></p>
                   </div>
               </div>
               <div class="flex items-center">
                   <i class="fas fa-map-marker-alt mr-3 text-red-500"></i>
                   <div>
-                      <p class="text-gray-500">Location</p>
-                      <p class="font-medium"><%= project.location.city %>, <%= project.location.state %></p>
+                      <p class="text-gray-500 text-xs">Location</p>
+                      <p class="font-medium text-sm"><%= project.location.city %>, <%= project.location.state %></p>
                   </div>
               </div>
               <div class="flex items-center">
                   <i class="fas fa-calendar mr-3 text-green-500"></i>
                   <div>
-                      <p class="text-gray-500">Timeline</p>
-                      <p class="font-medium"><%= moment(project.timeline.startDate).format('MMM D') %> - <%= moment(project.timeline.endDate).format('MMM D, YYYY') %></p>
+                      <p class="text-gray-500 text-xs">Timeline</p>
+                      <p class="font-medium text-sm">
+                        <%= moment(project.timeline.startDate).format('MMM D') %> - 
+                        <%= moment(project.timeline.endDate).format('MMM D, YYYY') %>
+                      </p>
                   </div>
               </div>
               <div class="flex items-center">
                   <i class="fas fa-dollar-sign mr-3 text-green-500"></i>
                   <div>
-                      <p class="text-gray-500">Starting Bid</p>
-                      <p class="font-medium">$<%= project.bidSettings.startingBid %></p>
+                      <p class="text-gray-500 text-xs">Starting Bid</p>
+                      <p class="font-medium text-sm">$<%= project.bidSettings.startingBid %></p>
                   </div>
               </div>
           </div>
 
           <!-- Bid Status -->
           <div class="mt-4 p-4 bg-gray-50 rounded-lg">
-              <div class="flex items-center justify-between">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
                       <p class="text-sm font-medium text-gray-700">Bid Status</p>
-                      <p class="text-sm text-gray-600">
+                      <p class="text-xs sm:text-sm text-gray-600 mt-1">
                           <% if (project.adminStatus === 'approved' && project.biddingRounds && project.biddingRounds.currentRound === 1 && project.biddingRounds.round1.status === 'active') { %>
                               Round 1 accepting bids until <%= moment(project.biddingRounds.round1.endDate).format('MMM D, YYYY h:mm A') %>
                               (<%= moment(project.biddingRounds.round1.endDate).fromNow() %>)
@@ -127,7 +143,7 @@
                           <% } %>
                       </p>
                   </div>
-                  <div class="text-right">
+                  <div class="text-left sm:text-right">
                       <p class="text-sm font-medium text-gray-700"><%= bids.length %> Bids Received</p>
                   </div>
               </div>
@@ -135,11 +151,12 @@
 
           <% if (project.biddingRounds && project.biddingRounds.currentRound) { %>
           <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
-              <h4 class="font-semibold text-purple-800 mb-2">Bidding Round Status</h4>
-              <div class="flex items-center justify-between">
-                  <div class="flex items-center space-x-4">
-                      <span class="text-sm font-medium text-purple-700">
-                          Current Round: <span class="font-bold">
+              <h4 class="font-semibold text-purple-800 mb-2 text-sm sm:text-base">Bidding Round Status</h4>
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <div class="flex flex-col md:flex-row md:items-center md:space-x-4 space-y-2 md:space-y-0">
+                      <span class="text-xs sm:text-sm font-medium text-purple-700">
+                          Current Round:
+                          <span class="font-bold">
                               <% if (project.biddingRounds.currentRound === 1) { %>
                                   Round 1 - Active
                               <% } else if (project.biddingRounds.currentRound === 1.5) { %>
@@ -155,22 +172,22 @@
                       </span>
                       <% if (project.biddingRounds.currentRound === 1.5) { %>
                       <a href="/customer/project/<%= project._id %>/round1-selection" 
-                        class="bg-purple-600 text-white px-4 py-2 rounded text-sm hover:bg-purple-700 transition duration-300">
+                        class="bg-purple-600 text-white px-3 sm:px-4 py-2 rounded text-xs sm:text-sm hover:bg-purple-700 transition duration-300 text-center">
                           Select Top 3
                       </a>
                       <% } else if (project.biddingRounds.currentRound === 2.5) { %>
                       <a href="/customer/project/<%= project._id %>/round2-selection" 
-                        class="bg-purple-600 text-white px-4 py-2 rounded text-sm hover:bg-purple-700 transition duration-300">
+                        class="bg-purple-600 text-white px-3 sm:px-4 py-2 rounded text-xs sm:text-sm hover:bg-purple-700 transition duration-300 text-center">
                           Select Winner
                       </a>
                       <% } %>
                   </div>
-                  <div class="text-sm text-purple-600">
+                  <div class="text-xs sm:text-sm text-purple-600">
                       <% if (project.biddingRounds.round1 && project.biddingRounds.round1.selectedBids) { %>
                       Top 10 Selected: <%= project.biddingRounds.round1.selectedBids.length %>
                       <% } %>
                       <% if (project.biddingRounds.round2 && project.biddingRounds.round2.selectedBids) { %>
-                      Top 3 Selected: <%= project.biddingRounds.round2.selectedBids.length %>
+                      <span class="block md:inline md:ml-3">Top 3 Selected: <%= project.biddingRounds.round2.selectedBids.length %></span>
                       <% } %>
                   </div>
               </div>
@@ -181,8 +198,8 @@
         <!-- ===================== -->
         <!-- CONTRACT PROCESS FIX  -->
         <!-- ===================== -->
-        <div class="bg-white shadow rounded-lg p-6 mb-6">
-          <h2 class="text-xl font-semibold text-gray-900 mb-4">Contract Process</h2>
+        <div class="bg-white shadow rounded-lg p-4 sm:p-6 mb-6">
+          <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Contract Process</h2>
           
           <% 
             // Unify contract variable
@@ -218,16 +235,16 @@
 
           <!-- 5-Step Process Visualization -->
           <div class="mb-6">
-            <div class="flex items-center justify-between">
+            <div class="contract-steps">
               <% steps.forEach((step, index) => { %>
-                <div class="flex flex-col items-center flex-1">
+                <div class="flex flex-col items-center flex-1 min-w-[120px] mb-2">
                   <div class="w-10 h-10 rounded-full 
                               <%= currentStep >= step.number ? 'bg-green-500' : 'bg-gray-300' %> 
-                              text-white flex items-center justify-center mb-2">
+                              text-white flex items-center justify-center mb-2 text-sm">
                     <%= currentStep >= step.number ? '✓' : step.number %>
                   </div>
-                  <p class="text-sm font-medium text-gray-700 text-center"><%= step.title %></p>
-                  <p class="text-xs text-gray-500 text-center hidden md:block"><%= step.description %></p>
+                  <p class="text-xs sm:text-sm font-medium text-gray-700 text-center"><%= step.title %></p>
+                  <p class="text-[0.65rem] sm:text-xs text-gray-500 text-center hidden md:block"><%= step.description %></p>
                   <% if (index < steps.length - 1) { %>
                     <div class="hidden md:block w-full h-1 mt-4 
                                 <%= currentStep > step.number ? 'bg-green-500' : 'bg-gray-300' %>">
@@ -242,25 +259,25 @@
             <% if (currentContract) { %>
               <% if (currentContract.status === 'pending-customer') { %>
                 <!-- Step 1: Customer needs to download and upload -->
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-blue-800 mb-4">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-blue-800 mb-4">
                     Step 1: Download & Sign Your Contract
                   </h3>
-                  <div class="grid md:grid-cols-2 gap-6">
+                  <div class="grid md:grid-cols-2 gap-4 sm:gap-6">
                     <!-- Download template -->
                     <div class="text-center p-4 bg-white rounded-lg border border-blue-200">
-                      <i class="fas fa-file-download text-blue-500 text-3xl mb-3"></i>
-                      <h4 class="font-semibold text-blue-700 mb-2">Download Contract Template</h4>
+                      <i class="fas fa-file-download text-blue-500 text-2xl sm:text-3xl mb-3"></i>
+                      <h4 class="font-semibold text-blue-700 mb-2 text-sm sm:text-base">Download Contract Template</h4>
                       <a href="/customer/download-contract-template/<%= selectedBidId %>"
-                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 inline-block mt-2">
+                        class="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 inline-block mt-2 text-sm">
                         <i class="fas fa-download mr-2"></i>Download Template
                       </a>
                     </div>
 
                     <!-- Upload signed -->
                     <div class="text-center p-4 bg-white rounded-lg border border-blue-200">
-                      <i class="fas fa-file-upload text-green-500 text-3xl mb-3"></i>
-                      <h4 class="font-semibold text-green-700 mb-2">Upload Signed Contract</h4>
+                      <i class="fas fa-file-upload text-green-500 text-2xl sm:text-3xl mb-3"></i>
+                      <h4 class="font-semibold text-green-700 mb-2 text-sm sm:text-base">Upload Signed Contract</h4>
                       <form action="/customer/upload-customer-contract"
                             method="POST"
                             enctype="multipart/form-data"
@@ -272,12 +289,12 @@
                         <input type="file" name="contract"
                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                                required
-                               class="w-full text-sm text-gray-500
-                                      file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
-                                      file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 
+                               class="w-full text-xs sm:text-sm text-gray-500
+                                      file:mr-2 sm:file:mr-4 file:py-2 file:px-3 sm:file:px-4 file:rounded-lg file:border-0
+                                      file:text-xs sm:file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 
                                       hover:file:bg-green-100">
                         <button type="submit"
-                                class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 w-full">
+                                class="bg-green-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 w-full text-sm">
                           <i class="fas fa-upload mr-2"></i>Upload Signed Contract
                         </button>
                       </form>
@@ -287,9 +304,9 @@
 
               <% } else if (currentContract.status === 'pending-seller') { %>
                 <!-- Step 2: Waiting for seller -->
-                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-yellow-800 mb-4">Step 2: Waiting for Seller</h3>
-                  <p class="text-yellow-700 mb-4">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-yellow-800 mb-4">Step 2: Waiting for Seller</h3>
+                  <p class="text-xs sm:text-sm text-yellow-700 mb-4">
                     Your contract has been uploaded. Waiting for seller to upload their contract.
                   </p>
 
@@ -297,7 +314,7 @@
                     <% bids.forEach(function(bid) { %>
                       <% if (bid.selectionStatus === 'won') { %>
                         <a href="/customer/download-customer-contract/<%= bid._id %>" target="_blank"
-                          class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 inline-block mb-2">
+                          class="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 inline-block mb-2 text-sm">
                           <i class="fas fa-download mr-2"></i>Download Your Contract
                         </a>
                       <% } %>
@@ -307,12 +324,12 @@
 
               <% } else if (currentContract.status === 'correcting' && currentContract.currentRejection) { %>
                 <!-- Step: Contract Requires Correction -->
-                <div class="bg-red-50 border border-red-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-red-800 mb-4">⚠️ Contract Requires Correction</h3>
-                  <p class="text-red-700 mb-2">
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-red-800 mb-4">⚠️ Contract Requires Correction</h3>
+                  <p class="text-xs sm:text-sm text-red-700 mb-2">
                     <strong>Reason:</strong> <%= currentContract.currentRejection.reason %>
                   </p>
-                  <p class="text-red-700 mb-4">
+                  <p class="text-xs sm:text-sm text-red-700 mb-4">
                     <strong>Time Remaining:</strong>
                     <span class="font-bold">
                       <%= currentContract.getRemainingCorrectionTime
@@ -326,7 +343,7 @@
                     currentContract.currentRejection.partyRequired === 'both'
                   ) { %>
                     <div class="mt-4">
-                      <h4 class="font-semibold text-red-800 mb-2">Your Action Required:</h4>
+                      <h4 class="font-semibold text-red-800 mb-2 text-sm">Your Action Required:</h4>
                       <form action="/customer/upload-customer-contract"
                             method="POST"
                             enctype="multipart/form-data"
@@ -338,12 +355,12 @@
                         <input type="file" name="contract"
                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                                required
-                               class="w-full text-sm text-gray-500 
-                                      file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 
-                                      file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 
+                               class="w-full text-xs sm:text-sm text-gray-500 
+                                      file:mr-2 sm:file:mr-4 file:py-2 file:px-3 sm:file:px-4 file:rounded-lg file:border-0 
+                                      file:text-xs sm:file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 
                                       hover:file:bg-red-100">
                         <button type="submit"
-                                class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 w-full">
+                                class="bg-red-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-red-700 w-full text-sm">
                           <i class="fas fa-upload mr-2"></i>Upload Corrected Contract
                         </button>
                       </form>
@@ -353,19 +370,19 @@
 
               <% } else if (currentContract.status === 'pending-admin') { %>
                 <!-- Step 3: Waiting for admin approval -->
-                <div class="bg-purple-50 border border-purple-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-purple-800 mb-4">Step 3: Waiting for Admin Approval</h3>
-                  <p class="text-purple-700 mb-4">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-purple-800 mb-4">Step 3: Waiting for Admin Approval</h3>
+                  <p class="text-xs sm:text-sm text-purple-700 mb-4">
                     Both contracts have been uploaded. Waiting for admin manual approval.
                     This process typically takes 1–2 business days.
                   </p>
 
-                  <div class="flex flex-wrap gap-4">
+                  <div class="flex flex-wrap gap-3 sm:gap-4">
                     <% if (currentContract.customerSignedContract && currentContract.customerSignedContract.url) { %>
                       <% bids.forEach(function(bid) { %>
                         <% if (bid.selectionStatus === 'won') { %>
                           <a href="/customer/download-customer-contract/<%= bid._id %>" target="_blank"
-                            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 inline-block">
+                            class="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 inline-block text-sm">
                             <i class="fas fa-download mr-2"></i>Your Contract
                           </a>
                         <% } %>
@@ -373,66 +390,68 @@
                     <% } %>
 
                     <% if (currentContract.sellerSignedContract && currentContract.sellerSignedContract.url) { %>
-                      <a href="/customer/download-seller-contract/<%= selectedBidId %>" 
+                        <% bids.forEach(function(bid) { %>
+                        <% if (bid.selectionStatus === 'won') { %>
+                      <a href="/customer/download-seller-contract/<%= bid._id %>" 
                         target="_blank"
-                        class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 inline-block">
+                        class="bg-green-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 inline-block text-sm">
                         <i class="fas fa-download mr-2"></i>Seller Contract
-                      </a>
+                      </a>  <% } %>
+                      <% }); %>
                     <% } %>
                   </div>
                 </div>
 
               <% } else if (currentContract.status === 'completed') { %>
                 <!-- Step 4/5: Completed - Show certificates -->
-                <div class="bg-green-50 border border-green-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-green-800 mb-4">✓ Contract Successfully Completed</h3>
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-green-800 mb-4">✓ Contract Successfully Completed</h3>
 
-                  <div class="grid md:grid-cols-3 gap-4 mb-4">
+                  <div class="grid md:grid-cols-3 gap-3 sm:gap-4 mb-2">
                     <!-- Your Certificate -->
                     <div class="text-center p-4 bg-white rounded-lg border border-green-200">
                       <i class="fas fa-file-contract text-blue-500 text-2xl mb-2"></i>
-                      <h4 class="font-semibold text-blue-700 mb-1">Your Certificate</h4>
-                        <% 
-                        const selectedBidId = project.selectedBid?._id || project.selectedBid; 
-                    %>
+                      <h4 class="font-semibold text-blue-700 mb-1 text-sm">Your Certificate</h4>
+                      <% 
+                        const selectedBidId2 = project.selectedBid?._id || project.selectedBid; 
+                      %>
 
-                    <% if (contract?.customerSignedContract?.url && selectedBidId) { %>
-                        <a href="/customer/download-customer-contract/<%= selectedBidId %>" 
-                        class="text-green-600 text-sm hover:text-green-800 inline-block">
+                      <% if (contract?.customerSignedContract?.url && selectedBidId2) { %>
+                        <a href="/customer/download-customer-contract/<%= selectedBidId2 %>" 
+                           class="text-green-600 text-xs sm:text-sm hover:text-green-800 inline-block mt-1">
                           <i class="fas fa-download mr-1"></i>Download
                         </a>
-                    <% } %>>
+                      <% } else { %>
+                        <p class="text-gray-500 text-xs mt-1">Not available</p>
+                      <% } %>
                     </div>
 
                     <!-- Seller Contract -->
                     <div class="text-center p-4 bg-white rounded-lg border border-green-200">
                       <i class="fas fa-file-signature text-green-500 text-2xl mb-2"></i>
-                      <h4 class="font-semibold text-green-700 mb-1">Seller Contract</h4>
+                      <h4 class="font-semibold text-green-700 mb-1 text-sm">Seller Contract</h4>
                       <% if (currentContract.sellerSignedContract && currentContract.sellerSignedContract.url) { %>
-                        <a href="/customer/download-seller-contract/<%= selectedBidId %>"
-                          class="text-green-600 text-sm hover:text-green-800 inline-block">
+                        <a href="/customer/download-seller-contract/<%= selectedBidId2 %>"
+                          class="text-green-600 text-xs sm:text-sm hover:text-green-800 inline-block mt-1">
                           <i class="fas fa-download mr-1"></i>Download
                         </a>
                       <% } else { %>
-                        <p class="text-gray-500 text-sm">Not available</p>
+                        <p class="text-gray-500 text-xs mt-1">Not available</p>
                       <% } %>
                     </div>
-
-
-
                   </div>
                 </div>
               <% } %>
 
             <% } else if (project.status === 'awarded') { %>
               <!-- Project awarded but contract not created yet -->
-              <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
-                  <h3 class="text-lg font-semibold text-yellow-800 mb-4">Contract Being Prepared</h3>
-                  <p class="text-yellow-700 mb-4">
+              <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 sm:p-6">
+                  <h3 class="text-base sm:text-lg font-semibold text-yellow-800 mb-4">Contract Being Prepared</h3>
+                  <p class="text-xs sm:text-sm text-yellow-700 mb-3">
                       <i class="fas fa-clock mr-2"></i>
                       Contract is being prepared. You will be able to download the template and upload your signed contract shortly.
                   </p>
-                  <p class="text-sm text-yellow-600">
+                  <p class="text-xs sm:text-sm text-yellow-600">
                       This process is automatic and usually takes less than 5 minutes. Please refresh the page.
                   </p>
               </div>
@@ -440,10 +459,10 @@
 
           <% } else { %>
             <!-- No winning bid selected yet -->
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 sm:p-6 text-center">
                 <i class="fas fa-file-contract text-gray-400 text-3xl mb-3"></i>
-                <h3 class="text-lg font-semibold text-gray-700 mb-2">Contract Process</h3>
-                <p class="text-gray-600">Contract process will begin once a winning bid is selected in Round 2.</p>
+                <h3 class="text-base sm:text-lg font-semibold text-gray-700 mb-1">Contract Process</h3>
+                <p class="text-xs sm:text-sm text-gray-600">Contract process will begin once a winning bid is selected in Round 2.</p>
             </div>
           <% } %>
         </div>
@@ -451,19 +470,21 @@
         <!-- END CONTRACT PROCESS  -->
         <!-- ===================== -->
 
-        <div class="grid lg:grid-cols-3 gap-8">
+        <div class="grid lg:grid-cols-3 gap-6 lg:gap-8">
             <!-- Left Column - Project Details -->
             <div class="lg:col-span-2 space-y-6">
                 <!-- Project Images Gallery -->
                 <% if (project.images && project.images.length > 0) { %>
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Project Images (<%= project.images.length %>)</h2>
-                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+                    <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">
+                      Project Images (<%= project.images.length %>)
+                    </h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                         <% project.images.forEach((image, index) => { %>
                         <div class="relative group">
                             <img src="<%= image.url %>" 
                                  alt="Project image <%= index + 1 %>" 
-                                 class="w-full h-32 object-cover rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition duration-300"
+                                 class="w-full h-24 sm:h-32 object-cover rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition duration-300"
                                  onclick="openImageModal('<%= image.url %>')">
                             <% if (project.status === 'drafted') { %>
                             <form action="/customer/project/<%= project._id %>/remove-image/<%= image.public_id %>" method="POST" class="absolute top-2 right-2">
@@ -482,11 +503,11 @@
                     <!-- Add Image Form (only for drafted projects) -->
                     <% if (project.status === 'drafted') { %>
                     <div class="mt-4 pt-4 border-t border-gray-200">
-                        <form action="/customer/project/<%= project._id %>/add-image" method="POST" enctype="multipart/form-data" class="flex items-center space-x-4">
+                        <form action="/customer/project/<%= project._id %>/add-image" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-3 sm:space-y-0">
                             <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                             <input type="file" name="image" accept="image/*" required
-                                   class="flex-1 text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition duration-300 text-sm">
+                                   class="flex-1 text-xs sm:text-sm text-gray-500 file:mr-2 sm:file:mr-4 file:py-2 file:px-3 sm:file:px-4 file:rounded-md file:border-0 file:text-xs sm:file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition duration-300 text-xs sm:text-sm w-full sm:w-auto">
                                 Add Image
                             </button>
                         </form>
@@ -495,27 +516,59 @@
                 </div>
                 <% } %>
 
-                <!-- Project Documents -->
+                <!-- Project Documents with Fixed Download -->
                 <% if (project.documents && project.documents.length > 0) { %>
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Project Documents (<%= project.documents.length %>)</h2>
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+                    <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">
+                      Project Documents (<%= project.documents.length %>)
+                    </h2>
                     <div class="space-y-3">
-                        <% project.documents.forEach((doc, index) => { %>
-                        <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-300">
+                        <% project.documents.forEach((doc, index) => { 
+                            // Get file icon based on type
+                            let fileIcon = 'fa-file-alt';
+                            let fileColor = 'text-gray-600';
+                            
+                            if (doc.format === 'pdf' || doc.originalName && doc.originalName.toLowerCase().endsWith('.pdf')) {
+                                fileIcon = 'fa-file-pdf';
+                                fileColor = 'text-red-600';
+                            } else if (doc.format === 'doc' || doc.format === 'docx' || 
+                                      (doc.originalName && (doc.originalName.toLowerCase().endsWith('.doc') || 
+                                       doc.originalName.toLowerCase().endsWith('.docx')))) {
+                                fileIcon = 'fa-file-word';
+                                fileColor = 'text-blue-600';
+                            } else if (doc.format && ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(doc.format.toLowerCase())) {
+                                fileIcon = 'fa-file-image';
+                                fileColor = 'text-green-600';
+                            }
+                            
+                            // Generate filename for download
+                            const downloadFilename = doc.originalName || doc.filename || `document_${index}${doc.fileExtension ? '.' + doc.fileExtension : ''}`;
+                            
+                            // Generate download URL with fl_attachment
+                            let downloadUrl = doc.url;
+                            if (doc.downloadUrl) {
+                                downloadUrl = doc.downloadUrl;
+                            } else if (downloadFilename) {
+                                // Add fl_attachment transformation for download
+                                downloadUrl = doc.url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(downloadFilename)}/`);
+                            }
+                        %>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition duration-300 gap-3">
                             <div class="flex items-center space-x-3">
-                                <i class="fas fa-file-pdf text-red-500 text-xl"></i>
+                                <i class="fas <%= fileIcon %> <%= fileColor %> text-xl"></i>
                                 <div>
-                                    <p class="font-medium text-gray-900"><%= doc.originalName || doc.filename %></p>
-                                    <p class="text-sm text-gray-500">
-                                        <%= (doc.bytes / 1024 / 1024).toFixed(2) %> MB • 
+                                    <p class="font-medium text-gray-900 text-sm break-words"><%= doc.originalName || doc.filename %></p>
+                                    <p class="text-xs sm:text-sm text-gray-500">
+                                        <%= doc.bytes ? (doc.bytes / 1024 / 1024).toFixed(2) + ' MB' : 'Unknown size' %> • 
                                         <%= new Date(doc.uploadedAt).toLocaleDateString() %>
+                                        <% if (doc.format) { %> • <%= doc.format.toUpperCase() %><% } %>
                                     </p>
                                 </div>
                             </div>
-                            <a href="<%= doc.url %>" target="_blank" 
-                               class="bg-blue-600 text-white px-3 py-1 rounded-md hover:bg-blue-700 transition duration-300 text-sm">
+                            <button onclick="forceDownload('<%= doc.url %>', '<%= downloadFilename %>')" 
+                                    class="bg-blue-600 text-white px-3 py-1.5 rounded-md hover:bg-blue-700 transition duration-300 text-xs sm:text-sm text-center w-full sm:w-auto">
                                 Download
-                            </a>
+                            </button>
                         </div>
                         <% }) %>
                     </div>
@@ -523,16 +576,16 @@
                 <% } %>
 
                 <!-- Requirements -->
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Project Requirements</h2>
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+                    <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Project Requirements</h2>
                     <div class="prose max-w-none">
-                        <p class="text-gray-700 whitespace-pre-wrap"><%= project.requirements %></p>
+                        <p class="text-gray-700 whitespace-pre-wrap text-sm sm:text-base break-words"><%= project.requirements %></p>
                     </div>
                 </div>
 
                 <!-- Bids Section -->
-                <div class="bg-white shadow rounded-lg p-6">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
+                    <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">
                         Bids Received (<%= bids.length %>)
                     </h2>
         
@@ -540,48 +593,49 @@
                         <div class="space-y-4">
                             <% bids.forEach(bid => { %>
                             <div class="border border-gray-200 rounded-lg p-4 <%= bid.isSelected ? 'bg-green-50 border-green-200' : '' %>">
-                                <div class="flex justify-between items-start mb-3">
+                                <div class="bid-header-row mb-3">
                                     
                                     <div class="flex items-center space-x-3">
                                         <!-- Seller short profile link -->
                                         <a href="/customer/project/<%= project._id %>/bid/<%= bid._id %>/details" 
                                           class="flex items-center space-x-3 hover:bg-gray-50 p-2 rounded-lg transition duration-300">
                                             <% if (bid.seller.profileImage && bid.seller.profileImage.url) { %>
+                                              
                                             <img src="<%= bid.seller.profileImage.url %>" 
                                                 alt="<%= bid.seller.companyName || bid.seller.name %>"
-                                                class="w-12 h-12 rounded-full object-cover">
+                                                class="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover">
                                             <% } else { %>
-                                            <div class="w-12 h-12 bg-gray-300 rounded-full flex items-center justify-center">
-                                                <i class="fas fa-user text-gray-600"></i>
+                                            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-gray-300 rounded-full flex items-center justify-center">
+                                                <i class="fas fa-user text-gray-600 text-sm sm:text-base"></i>
                                             </div>
                                             <% } %>
                                             <div>
-                                                <h3 class="font-semibold text-gray-900 hover:text-indigo-600">
+                                                <h3 class="font-semibold text-gray-900 hover:text-indigo-600 text-sm sm:text-base break-words">
                                                     <%= bid.seller.companyName || bid.seller.name %>
                                                 </h3>
-                                                <p class="text-sm text-gray-600"><%= bid.seller.email %></p>
+                                                <p class="text-xs sm:text-sm text-gray-600 break-all"><%= bid.seller.email %></p>
                                             </div>
                                         </a>
                                     </div>
 
                                     <div class="text-right">
-                                        <p class="text-2xl font-bold text-green-600">$<%= bid.amount %></p>
-                                        <p class="text-sm text-gray-500">
+                                        <p class="text-xl sm:text-2xl font-bold text-green-600">$<%= bid.amount %></p>
+                                        <p class="text-xs sm:text-sm text-gray-500">
                                             <%= moment(bid.createdAt).format('MMM D, YYYY') %>
                                         </p>
                                         <% if (bid.round) { %>
-                                        <p class="text-xs text-purple-600 font-medium">
+                                        <p class="text-[0.65rem] sm:text-xs text-purple-600 font-medium mt-1">
                                             Round <%= bid.round %>
                                         </p>
                                         <% } %>
                                     </div>
                                 </div>
                                 
-                                <p class="text-gray-700 mb-3"><%= bid.proposal %></p>
+                                <p class="text-gray-700 mb-3 text-sm sm:text-base break-words"><%= bid.proposal %></p>
                                 
                                 <!-- Bid Selection Status -->
-                                <div class="flex justify-between items-center">
-                                    <span class="px-3 py-1 rounded-full text-xs font-medium 
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full text-[0.65rem] sm:text-xs font-medium 
                                         <%= bid.selectionStatus === 'submitted' ? 'bg-blue-100 text-blue-800' : '' %>
                                         <%= bid.selectionStatus === 'selected-round1' ? 'bg-purple-100 text-purple-800' : '' %>
                                         <%= bid.selectionStatus === 'selected-round2' ? 'bg-orange-100 text-orange-800' : '' %>
@@ -591,7 +645,7 @@
                                     </span>
                                     
                                     <% if (bid.isSelected) { %>
-                                    <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full">
+                                    <span class="px-3 py-1 bg-green-100 text-green-800 text-xs rounded-full">
                                         WINNING BID
                                     </span>
                                     <% } %>
@@ -600,20 +654,20 @@
                             <% }) %>
                         </div>
                     <% } else { %>
-                        <p class="text-gray-500 text-center py-8">No bids received yet</p>
+                        <p class="text-gray-500 text-center py-8 text-sm sm:text-base">No bids received yet</p>
                     <% } %>
                 </div>
             </div>
 
             <!-- Right Column - Actions & Info -->
-            <div class="space-y-6">
+            <div class="space-y-6 empty-right-card">
                 <!-- Project Actions -->
-                <div class="bg-white shadow rounded-lg p-6">
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Project Actions</h3>
                     <div class="space-y-3">
                         <% if (project.status === 'drafted' || project.adminStatus === 'rejected' || project.adminStatus === 'defected') { %>
                         <a href="/customer/edit-project/<%= project._id %>"
-                           class="block w-full bg-yellow-600 text-white px-4 py-2 rounded-md hover:bg-yellow-700 transition duration-300 text-center">
+                           class="block w-full bg-yellow-600 text-white px-4 py-2 rounded-md hover:bg-yellow-700 transition duration-300 text-center text-sm">
                             Edit Project
                         </a>
                         <% } %>
@@ -623,7 +677,7 @@
                             <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                             <button type="submit" 
                                     onclick="return confirm('Are you sure you want to delete this project? This will also delete all uploaded files.')"
-                                    class="block w-full bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300">
+                                    class="block w-full bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition duration-300 text-sm">
                                 Delete Project
                             </button>
                         </form>
@@ -631,12 +685,12 @@
                         
                         <% if (project.biddingRounds && project.biddingRounds.currentRound === 1.5) { %>
                         <a href="/customer/project/<%= project._id %>/round1-selection"
-                          class="block w-full bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition duration-300 text-center">
+                          class="block w-full bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition duration-300 text-center text-sm">
                             Select Top 3 Bids
                         </a>
                         <% } else if (project.biddingRounds && project.biddingRounds.currentRound === 2.5) { %>
                         <a href="/customer/project/<%= project._id %>/round2-selection"
-                          class="block w-full bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition duration-300 text-center">
+                          class="block w-full bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition duration-300 text-center text-sm">
                             Select Winner
                         </a>
                         <% } %>
@@ -644,7 +698,7 @@
                         <!-- Contract Status Link -->
                         <% if (project.selectedBid && currentContract) { %>
                         <a href="/customer/contract-status/<%= project._id %>"
-                           class="block w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition duration-300 text-center">
+                           class="block w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition duration-300 text-center text-sm">
                             View Contract Status
                         </a>
                         <% } %>
@@ -652,40 +706,40 @@
                 </div>
 
                 <!-- Timeline -->
-                <div class="bg-white shadow rounded-lg p-6">
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Project Timeline</h3>
-                    <div class="space-y-4">
+                    <div class="space-y-3 text-xs sm:text-sm">
                         <% if (project.biddingRounds && project.biddingRounds.round1 && project.biddingRounds.round1.endDate) { %>
                         <div class="flex justify-between">
                             <span class="text-gray-600">Round 1 End</span>
-                            <span class="font-medium"><%= moment(project.biddingRounds.round1.endDate).format('MMM D, YYYY h:mm A') %></span>
+                            <span class="font-medium ml-2 text-right"><%= moment(project.biddingRounds.round1.endDate).format('MMM D, YYYY h:mm A') %></span>
                         </div>
                         <% } %>
                         <% if (project.biddingRounds && project.biddingRounds.round2 && project.biddingRounds.round2.endDate) { %>
                         <div class="flex justify-between">
                             <span class="text-gray-600">Round 2 End</span>
-                            <span class="font-medium"><%= moment(project.biddingRounds.round2.endDate).format('MMM D, YYYY h:mm A') %></span>
+                            <span class="font-medium ml-2 text-right"><%= moment(project.biddingRounds.round2.endDate).format('MMM D, YYYY h:mm A') %></span>
                         </div>
                         <% } %>
                         <div class="flex justify-between">
                             <span class="text-gray-600">Project Start</span>
-                            <span class="font-medium"><%= moment(project.timeline.startDate).format('MMM D, YYYY') %></span>
+                            <span class="font-medium ml-2 text-right"><%= moment(project.timeline.startDate).format('MMM D, YYYY') %></span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-600">Project End</span>
-                            <span class="font-medium"><%= moment(project.timeline.endDate).format('MMM D, YYYY') %></span>
+                            <span class="font-medium ml-2 text-right"><%= moment(project.timeline.endDate).format('MMM D, YYYY') %></span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-600">Duration</span>
-                            <span class="font-medium"><%= project.timeline.duration %> days</span>
+                            <span class="font-medium ml-2 text-right"><%= project.timeline.duration %> days</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Project Status Info -->
-                <div class="bg-white shadow rounded-lg p-6">
+                <div class="bg-white shadow rounded-lg p-4 sm:p-6">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Status Information</h3>
-                    <div class="space-y-3 text-sm">
+                    <div class="space-y-2 text-xs sm:text-sm">
                         <% if (project.status === 'drafted') { %>
                             <p class="text-gray-700">
                                 <i class="fas fa-info-circle mr-2"></i>
@@ -737,7 +791,7 @@
 
     <!-- Image Modal -->
     <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="max-w-4xl max-h-full">
+        <div class="max-w-4xl max-h-full relative">
             <img id="modalImage" src="" alt="" class="max-w-full max-h-full object-contain">
             <button onclick="closeImageModal()" class="absolute top-4 right-4 text-white text-2xl hover:text-gray-300">
                 <i class="fas fa-times"></i>
@@ -746,6 +800,74 @@
     </div>
 
     <script>
+        // Force download with proper filename
+        function forceDownload(url, filename) {
+            // Show loading indicator
+            const button = event.target;
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i><span>Downloading...</span>';
+            button.disabled = true;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(blobUrl);
+                    document.body.removeChild(a);
+                    
+                    // Restore button
+                    setTimeout(() => {
+                        button.innerHTML = originalHtml;
+                        button.disabled = false;
+                    }, 1000);
+                    
+                    // Show success toast
+                    showToast('File downloaded successfully!', 'green');
+                })
+                .catch(error => {
+                    console.error('Download failed:', error);
+                    
+                    // Restore button
+                    button.innerHTML = originalHtml;
+                    button.disabled = false;
+                    
+                    // Fallback: Try direct download with Cloudinary transformation
+                    const fallbackUrl = url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(filename)}/`);
+                    const fallbackLink = document.createElement('a');
+                    fallbackLink.href = fallbackUrl;
+                    fallbackLink.target = '_blank';
+                    document.body.appendChild(fallbackLink);
+                    fallbackLink.click();
+                    document.body.removeChild(fallbackLink);
+                    
+                    showToast('Downloading file...', 'blue');
+                });
+        }
+        
+        // Show toast message
+        function showToast(message, color = 'green') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 bg-${color}-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-up`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
         function openImageModal(imageUrl) {
             document.getElementById('modalImage').src = imageUrl;
             document.getElementById('imageModal').classList.remove('hidden');

@@ -16,13 +16,14 @@ const mongoose = require("mongoose");
 
 // Import status automation
 const statusAutomation = require("../services/statusAutomation");
+const EmailService = require("../services/emailServices");
 
 // Seller Dashboard - Enhanced with real-time updates
 exports.pendingPage = async (req, res) => {
   res.render("seller/pending");
 };
 
-// Render seller dashboard with full status counts
+
 exports.getDashboard = async (req, res) => {
   try {
     const sellerId = req.session.userId;
@@ -52,30 +53,25 @@ exports.getDashboard = async (req, res) => {
       }
     ]);
 
-    // initialize keys
     const statusCounts = {
       submitted: 0,
       defected: 0,
-      'waiting-queue': 0,
-      'selected-round1': 0,
-      'selected-round2': 0,
+      "waiting-queue": 0,
+      "selected-round1": 0,
+      "selected-round2": 0,
       won: 0,
       lost: 0
     };
 
-    // fill counts
     aggBySelection.forEach((row) => {
       const key = String(row._id);
       if (statusCounts.hasOwnProperty(key)) {
         statusCounts[key] = row.count;
       } else {
-        // Map some legacy or alternate statuses to canonical ones if needed
-        if (key === 'selected') {
-          statusCounts['selected-round1'] += row.count; // heuristic mapping
-        } else if (key === 'waiting') {
-          statusCounts['waiting-queue'] += row.count;
-        } else if (key === 'in-progress') {
-          // nothing to map here for the requested tiles; you can add more mappings
+        if (key === "selected") {
+          statusCounts["selected-round1"] += row.count;
+        } else if (key === "waiting") {
+          statusCounts["waiting-queue"] += row.count;
         }
       }
     });
@@ -93,49 +89,68 @@ exports.getDashboard = async (req, res) => {
       status: { $in: ["drafted", "in-progress"] },
       "bidSettings.bidEndDate": { $gt: new Date() },
       "bidSettings.isActive": true,
-    }).populate("customer", "name companyName").sort({ createdAt: -1 }).limit(5);
+    })
+      .populate("customer", "name companyName")
+      .sort({ createdAt: -1 })
+      .limit(5);
 
     // pending contracts for won bids
-    const wonBids = await Bid.find({ seller: sellerId, selectionStatus: 'won' }).select('_id project customer');
+    const wonBids = await Bid.find({
+      seller: sellerId,
+      selectionStatus: "won",
+    }).select("_id project customer");
+
     const pendingContracts = [];
     for (const wb of wonBids) {
       const contract = await Contract.findOne({
         bid: wb._id,
-        status: { $in: ["pending-seller", "pending-admin"] }
-      }).populate('project', 'title').populate('customer', 'name email');
+        status: { $in: ["pending-seller", "pending-admin"] },
+      })
+        .populate("project", "title")
+        .populate("customer", "name email");
       if (contract) pendingContracts.push({ bid: wb, contract });
     }
 
- const latestNotices = await Notice.find({
+    // 🔹 ONLY notices relevant for THIS seller (global seller + personal)
+    const userEmail = (req.session.user?.email || "").toLowerCase();
+    const sellerObjectId = new mongoose.Types.ObjectId(sellerId);
+    const now = new Date();
+
+    const latestNotices = await Notice.find({
+      isActive: true,
+      startDate: { $lte: now },
       $and: [
+        // 1️⃣ Active date range
         {
           $or: [
-            { targetId: new mongoose.Types.ObjectId(sellerId) },
-            { specificUser: new mongoose.Types.ObjectId(sellerId) },
-            { specificEmail: req.session.user?.email?.toLowerCase() },
-            { targetAudience: { $in: ["all", "seller"] } }
-          ]
+            { endDate: null },
+            { endDate: { $gte: now } },
+          ],
         },
-        {
-          isActive: true,
-          startDate: { $lte: new Date() }
-        },
+        // 2️⃣ Global seller OR personal seller notices
         {
           $or: [
-            { endDate: { $gte: new Date() } },
-            { endDate: null }
-          ]
-        }
-      ]
+            // Global seller (or all) notices with no specific targeting
+            {
+              targetAudience: { $in: ["seller", "all"] },
+              specificUser: null,
+              specificEmail: null,
+              targetId: null,
+            },
+            // Personal for this seller
+            { specificUser: sellerObjectId },
+            { targetId: sellerObjectId },
+            { specificEmail: userEmail },
+          ],
+        },
+      ],
     })
-    .sort({ createdAt: -1 })
-    .limit(10)
-    .lean();
-    
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean();
 
     const userData = req.session.user || { name: "Seller", email: "" };
 
-    // unread/active bid count for badge (example)
     const bidCount = await Bid.countDocuments({
       seller: sellerId,
       status: "submitted",
@@ -144,14 +159,14 @@ exports.getDashboard = async (req, res) => {
     return res.render("seller/dashboard", {
       user: userData,
       currentPage: "dashboard",
-      statusCounts,      // counts by selection statuses
+      statusCounts,
       totalBids,
       activeProjects,
       latestBids,
       latestNotices,
       pendingContracts,
       bidCount,
-      moment: require("moment")
+      moment,
     });
   } catch (error) {
     console.error("Seller dashboard error:", error);
@@ -159,6 +174,7 @@ exports.getDashboard = async (req, res) => {
     return res.redirect("/auth/login");
   }
 };
+
 
 
 // ======================== FIND BIDS PAGE ========================
@@ -489,9 +505,6 @@ exports.uploadCompanyDocument = async (req, res) => {
   }
 };
 
-// Upload Contract - FIXED
-// Enhanced upload seller contract
-// Step 2: Upload Signed Seller Contract
 exports.uploadContract = async (req, res) => {
   try {
     const { bidId } = req.body;
@@ -512,9 +525,10 @@ exports.uploadContract = async (req, res) => {
       return res.redirect("back");
     }
 
-    const bid = await Bid.findOne({ _id: bidId, seller: sellerId }).populate(
-      "project"
-    );
+    // Load bid with project + seller info
+    const bid = await Bid.findOne({ _id: bidId, seller: sellerId })
+      .populate("project")
+      .populate("seller", "name email");
     if (!bid) {
       req.flash("error", "Bid not found or unauthorized");
       return res.redirect("/seller/my-bids");
@@ -525,6 +539,18 @@ exports.uploadContract = async (req, res) => {
       req.flash("error", "Contract not found");
       return res.redirect("/seller/my-bids");
     }
+
+    // Also load customer for emails & notices
+    const customer = await User.findById(bid.project.customer, "name email");
+    const customerName = customer?.name || customer?.email || "Customer";
+    const customerEmail = customer?.email || null;
+
+    const sellerSession = req.session.user || {};
+    const sellerName =
+      sellerSession.name ||
+      sellerSession.email ||
+      bid.seller?.name ||
+      "Seller";
 
     const status = contract.status;
     const rejection = contract.currentRejection || null;
@@ -543,7 +569,7 @@ exports.uploadContract = async (req, res) => {
     }
 
     // Initial flow: make sure customer already uploaded
-    if (isInitialUpload && !contract.customerSignedContract) {
+    if (isInitialUpload && !contract.customerSignedContract?.url) {
       req.flash(
         "error",
         "Cannot upload contract yet. Wait for customer to upload their signed contract."
@@ -556,6 +582,7 @@ exports.uploadContract = async (req, res) => {
         req.flash("error", "No active correction request found.");
         return res.redirect("/seller/my-bids");
       }
+
       const sellerCorrectionRequired =
         partyReq === "seller" || partyReq === "both";
 
@@ -605,10 +632,7 @@ exports.uploadContract = async (req, res) => {
       uploadedBy: "seller",
     };
 
-    const Notice = require("../models/Notice");
-    let sentToAdmin = false;
-
-    // DETERMINE NEXT STATUS
+    // DETERMINE NEXT STATUS + NOTICES + EMAILS
     if (isInitialUpload) {
       // FIRST TIME: seller upload -> pending-admin
       contract.status = "pending-admin";
@@ -616,83 +640,68 @@ exports.uploadContract = async (req, res) => {
       contract.updatedAt = new Date();
       await contract.save();
 
-      // Notify admin that both contracts are ready
+      // 🔔 Notify admin that both contracts are ready
       await Notice.create({
         title: `Contract Ready for Approval - ${bid.project.title}`,
         content:
-          "Both customer and seller have uploaded signed contracts. Please review and approve.",
-        targetAudience: "admin",
-        noticeType: "warning",
+          `Both customer (${customerName}) and seller (${sellerName}) have uploaded signed contracts ` +
+          `for project "${bid.project.title}". Please review and approve.`,
+        targetAudience: ["admin"],
+        type: "warning",
+        priority: "high",
         isActive: true,
         startDate: new Date(),
         endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdBy: sellerId,
       });
+
+      // ✉️ Email to admin
+      await EmailService.sendSellerSignedContractToAdmin(
+        bid.project.title,
+        customerName,
+        sellerName
+      );
 
       req.flash(
         "success",
         "Contract uploaded successfully! Waiting for admin approval."
       );
     } else if (isCorrectionFlow) {
+      // ✅ SIMPLIFIED CORRECTION FLOW:
+      // seller re-uploads -> ALWAYS go to pending-admin (no waiting for customer)
       if (!contract.currentRejection) {
         contract.currentRejection = {};
       }
+
       contract.currentRejection.sellerCorrected = true;
       contract.currentRejection.sellerCorrectedAt = new Date();
 
-      const requiredParty = partyReq || contract.currentRejection.partyRequired;
+      console.log("✅ Seller correction complete; sending to admin review.");
+      await contract.resolveRejection();
 
-      let readyForAdmin = false;
-      if (requiredParty === "seller") {
-        readyForAdmin = true;
-      } else if (requiredParty === "both") {
-        readyForAdmin = !!contract.currentRejection.customerCorrected;
-      }
+      // 🔔 Notice for admin
+      await Notice.create({
+        title: `Corrected Contract Ready - ${bid.project.title}`,
+        content:
+          `Seller (${sellerName}) has uploaded the corrected signed contract for "${bid.project.title}". ` +
+          `The contract is now ready for admin approval.`,
+        targetAudience: ["admin"],
+        type: "warning",
+        priority: "high",
+        isActive: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdBy: sellerId,
+      });
 
-      if (readyForAdmin) {
-        console.log("✅ Seller correction complete; sending to admin review.");
-        await contract.resolveRejection();
-        sentToAdmin = true;
-      } else {
-        // stay in correcting, waiting for customer correction
-        contract.status = "correcting";
-        contract.currentStep = 3;
-        contract.updatedAt = new Date();
-        await contract.save();
-      }
+  
+        await EmailService.sendsellerCorrectedContractReadyToAdmin(bid.project.title);
+      
 
-      if (sentToAdmin) {
-        await Notice.create({
-          title: `Corrected Contract Ready - ${bid.project.title}`,
-          content:
-            "Seller has uploaded the corrected signed contract. Contract is now ready for admin approval.",
-          targetAudience: "admin",
-          noticeType: "warning",
-          isActive: true,
-          startDate: new Date(),
-          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        });
-        req.flash(
-          "success",
-          "Corrected contract uploaded successfully! Waiting for admin approval."
-        );
-      } else {
-        // partyRequired === 'both', customer still pending
-        await Notice.create({
-          title: `Seller Corrected Contract - ${bid.project.title}`,
-          content:
-            "Seller has uploaded the corrected contract. Waiting for customer's corrected contract.",
-          targetAudience: "customer",
-          specificUser: bid.project.customer,
-          noticeType: "info",
-          isActive: true,
-          startDate: new Date(),
-          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        });
-        req.flash(
-          "success",
-          "Corrected contract uploaded! Now waiting for customer to upload their corrected contract."
-        );
-      }
+      req.flash(
+        "success",
+        "Corrected contract uploaded successfully! Waiting for admin approval."
+      );
     }
 
     return res.redirect("/seller/my-bids");
@@ -704,67 +713,39 @@ exports.uploadContract = async (req, res) => {
 };
 
 
+// ✅ Get Seller Notices (ONLY their own + global seller notices)
 exports.getNotices = async (req, res) => {
   try {
     const sellerId = req.session.userId;
-    const userEmail = req.session.user?.email;
+    const sellerEmail = (req.session.user?.email || "").toLowerCase();
+    const now = new Date();
 
-    if (!sellerId) {
-      req.flash("error", "Please log in to view notices");
-      return res.redirect("/auth/login");
-    }
-
-    // Query for notices that apply to this seller
     const notices = await Notice.find({
-      $and: [
+      isActive: true,
+      startDate: { $lte: now },
+      $or: [
+        { endDate: null },
+        { endDate: { $gte: now } }
+      ],
+      $or: [
+        // 1️⃣ Global notices for all sellers
         {
-          $or: [
-            // Notices targeted to all users
-            { targetAudience: "all" },
-            // Notices targeted to sellers
-            { targetAudience: "seller" },
-            // Notices specifically for this seller by ID
-            { targetId: sellerId },
-            { specificUser: sellerId },
-            // Notices for this seller by email
-            { specificEmail: userEmail?.toLowerCase() }
-          ]
+          targetAudience: { $in: ["all", "seller"] },
+          specificUser: null,
+          specificEmail: null
         },
-        {
-          isActive: true,
-          startDate: { $lte: new Date() }
-        },
-        {
-          $or: [
-            { endDate: { $gte: new Date() } },
-            { endDate: null }
-          ]
-        }
+        // 2️⃣ Personal notices for this seller
+        { specificUser: sellerId },
+        { specificEmail: sellerEmail }
       ]
-    })
-    .sort({ 
-      priority: -1,
-      createdAt: -1 
-    });
-
-    const userData = req.session.user || { name: "Seller", email: "" };
-
-    // Get bid count for notifications
-    const bidCount = await Bid.countDocuments({
-      seller: sellerId,
-      status: "submitted",
-    });
+    }).sort({ createdAt: -1 });
 
     res.render("seller/notices", {
-      user: userData,
-      currentPage: "notices",
-      notices: notices || [],
-      bidCount: bidCount,
-      moment: require("moment")
+      notices
     });
-  } catch (error) {
-    console.error("Get notices error:", error);
-    req.flash("error", "Error loading notices: " + error.message);
+  } catch (err) {
+    console.error("Error loading seller notices:", err);
+    req.flash("error", "Error loading notices");
     res.redirect("/seller/dashboard");
   }
 };
@@ -1125,6 +1106,7 @@ function extractPublicIdFromUrl(url) {
   }
 }
 
+
 exports.downloadContract = async (req, res) => {
   try {
     const { bidId } = req.params;
@@ -1208,7 +1190,9 @@ exports.downloadContract = async (req, res) => {
     req.flash('error', 'Download failed: ' + (error.message || error));
     return res.redirect('/seller/my-bids');
   }
-};
+}; 
+
+
 // 2) Download customer-signed contract (customerSignedContract) — seller authorized to download
 exports.downloadCustomerContract = async (req, res) => {
   try {
@@ -1637,29 +1621,30 @@ exports.updateRound2Bid = async (req, res) => {
 };
 
 
-
 exports.serveSellerDocument = async (req, res) => {
   console.log("📥 serveSellerDocument called with params:", req.params);
+  console.log("📥 Query params:", req.query);
 
   try {
     const { sellerId, docType } = req.params;
     const sessionUserId = req.session.userId;
 
-    // 1️⃣ Session check
+    // Session check
     if (!sessionUserId) {
       req.flash("error", "Session expired. Please log in again.");
-      return res.redirect("/seller/login");
+      return res.redirect("/auth/login");
     }
 
-    // 2️⃣ Ensure seller matches logged-in user
+    // Find seller
     const seller = await Seller.findOne({ _id: sellerId, userId: sessionUserId });
     if (!seller) {
+      console.log("Seller not found or unauthorized access");
       req.flash("error", "Unauthorized access to seller document.");
       return res.redirect("/seller/profile");
     }
 
-    // 3️⃣ Validate document type
-    const validDocs = ["aadhaar", "pan"];
+    // Validate document type
+    const validDocs = ["aadhaar", "pan", "tax"];
     const requestedDocType = (docType || "").toLowerCase();
 
     if (!validDocs.includes(requestedDocType)) {
@@ -1667,81 +1652,263 @@ exports.serveSellerDocument = async (req, res) => {
       return res.redirect("/seller/profile");
     }
 
-    // 4️⃣ Pick correct document field
-    const fileData =
-      requestedDocType === "aadhaar" ? seller.Aadhaar : seller.Pancard;
+    // Handle tax documents separately
+    if (requestedDocType === "tax") {
+      const { taxIndex, docIndex } = req.query;
+      
+      if (taxIndex === undefined || docIndex === undefined) {
+        req.flash("error", "Tax document requires taxIndex and docIndex parameters.");
+        return res.redirect("/seller/profile");
+      }
+
+      const taxIdx = parseInt(taxIndex);
+      const docIdx = parseInt(docIndex);
+
+      // Validate indices
+      if (!seller.taxAssessments || 
+          !seller.taxAssessments[taxIdx] || 
+          !seller.taxAssessments[taxIdx].documents ||
+          !seller.taxAssessments[taxIdx].documents[docIdx]) {
+        req.flash("error", "Tax document not found at the specified index.");
+        return res.redirect("/seller/profile");
+      }
+
+      const fileData = seller.taxAssessments[taxIdx].documents[docIdx];
+      
+      if (!fileData) {
+        req.flash("error", "Tax document not found.");
+        return res.redirect("/seller/profile");
+      }
+
+      const fileUrl = fileData.secure_url;
+      if (!fileUrl) {
+        req.flash("error", "Tax document not found.");
+        return res.redirect("/seller/profile");
+      }
+
+      console.log(
+        `📄 Downloading tax document for seller: ${seller._id}, taxIndex: ${taxIdx}, docIndex: ${docIdx}`,
+        { 
+          fileUrl,
+          bytes: fileData.bytes,
+          resource_type: fileData.resource_type,
+          format: fileData.format 
+        }
+      );
+
+      // Check file size
+      if (fileData.bytes && fileData.bytes < 5000) {
+        console.warn(`⚠️ File is very small (${fileData.bytes} bytes). It might be corrupted or empty.`);
+        req.flash("warning", "Document file appears to be very small and might be corrupted. Please re-upload.");
+      }
+
+      // Download the file
+      const axios = require('axios');
+      const response = await axios({
+        method: 'GET',
+        url: fileUrl,
+        responseType: 'arraybuffer',
+        timeout: 10000
+      });
+      
+      const buffer = Buffer.from(response.data);
+      console.log(`File size received: ${buffer.length} bytes`);
+      
+      // Determine file type
+      let fileType = 'bin';
+      let contentType = 'application/octet-stream';
+      
+      if (buffer.length >= 4) {
+        const firstBytes = buffer.slice(0, 4).toString('hex');
+        console.log(`First 4 bytes (hex): ${firstBytes}`);
+        
+        if (firstBytes === '25504446') { // %PDF
+          fileType = 'pdf';
+          contentType = 'application/pdf';
+          console.log("✅ Detected: PDF file");
+        } 
+        else if (firstBytes.startsWith('ffd8')) { // JPEG
+          fileType = 'jpg';
+          contentType = 'image/jpeg';
+          console.log("✅ Detected: JPEG image");
+        }
+        else if (firstBytes === '89504e47') { // PNG
+          fileType = 'png';
+          contentType = 'image/png';
+          console.log("✅ Detected: PNG image");
+        }
+        else {
+          console.log(`❓ Unknown file type. First bytes: ${firstBytes}`);
+          
+          const asText = buffer.toString('utf8', 0, 100);
+          if (asText.includes('%PDF')) {
+            fileType = 'pdf';
+            contentType = 'application/pdf';
+            console.log("✅ Found %PDF in text, treating as PDF");
+          }
+        }
+      }
+      
+      // Create filename with tax assessment info
+      const taxAssessment = seller.taxAssessments[taxIdx];
+      const fileName = `tax_${taxAssessment.pan || 'document'}_${taxAssessment.assessmentYear || ''}_${docIdx + 1}.${fileType}`;
+      
+      console.log(`Sending tax document as: ${fileName} (${contentType})`);
+      
+      // Set headers
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Content-Length', buffer.length);
+      
+      // Send the buffer
+      return res.send(buffer);
+    }
+
+    // Handle Aadhaar and PAN (existing code)
+    const fileData = requestedDocType === "aadhaar" ? seller.Aadhaar : seller.Pancard;
 
     if (!fileData) {
       req.flash("error", `${requestedDocType} document not found.`);
       return res.redirect("/seller/profile");
     }
 
-    const fileUrl = fileData.secure_url || fileData.url;
+    const fileUrl = fileData.secure_url;
     if (!fileUrl) {
       req.flash("error", `${requestedDocType} document not found.`);
       return res.redirect("/seller/profile");
     }
 
-    // 5️⃣ Extract Cloudinary public_id (if not stored)
-    let publicId = fileData.public_id;
-    if (!publicId) {
-      // same idea as in downloadContract
-      const afterUpload = fileUrl.split("/upload/")[1];
-      if (afterUpload) {
-        // remove extension (handles .pdf, .jpg, .png, etc.)
-        publicId = afterUpload.split(".")[0];
-      }
-    }
-
-    if (!publicId) {
-      console.error("❌ Could not derive public_id for seller document:", {
-        sellerId: seller._id,
-        docType: requestedDocType,
-        fileUrl,
-      });
-      req.flash("error", "Could not locate document on storage.");
-      return res.redirect("/seller/profile");
-    }
-
-    // 6️⃣ Determine resource_type & format (image vs pdf/raw)
-    const isPdf =
-      fileData.format === "pdf" ||
-      fileData.mimetype === "application/pdf" ||
-      /\.pdf($|\?)/i.test(fileUrl);
-
-    const resourceType = fileData.resource_type || (isPdf ? "raw" : "image");
-    // For PDFs/raw files we pass null, for images we can pass the format if available
-    const format = isPdf ? null : fileData.format || null;
-
     console.log(
-      `📄 Serving ${requestedDocType} document for seller: ${seller._id}`,
-      { publicId, resourceType, format }
+      `📄 Downloading ${requestedDocType} document for seller: ${seller._id}`,
+      { 
+        fileUrl,
+        bytes: fileData.bytes,
+        resource_type: fileData.resource_type,
+        format: fileData.format 
+      }
     );
 
-    // 7️⃣ Generate secure Cloudinary signed URL
-    const signedUrl = cloudinary.utils.private_download_url(publicId, format, {
-      resource_type: resourceType, // "image" or "raw"
-      type: "upload",              // standard uploads
-      attachment: true,            // force download; set false if you prefer inline view
-    });
-
-    // Optionally set headers for PDFs (if you always store Aadhaar/PAN as PDF)
-    if (isPdf) {
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${requestedDocType}_document_${sellerId}.pdf"`
-      );
-      res.setHeader("Content-Type", "application/pdf");
+    // Check file size
+    if (fileData.bytes < 5000) {
+      console.warn(`⚠️ File is very small (${fileData.bytes} bytes). It might be corrupted or empty.`);
+      req.flash("warning", "Document file appears to be very small and might be corrupted. Please re-upload.");
     }
 
-    // 8️⃣ Redirect browser to Cloudinary’s secure link
-    return res.redirect(signedUrl);
+    // Download the file
+    const axios = require('axios');
+    const response = await axios({
+      method: 'GET',
+      url: fileUrl,
+      responseType: 'arraybuffer',
+      timeout: 10000
+    });
+    
+    const buffer = Buffer.from(response.data);
+    console.log(`File size received: ${buffer.length} bytes`);
+    
+    // Determine file type
+    let fileType = 'bin';
+    let contentType = 'application/octet-stream';
+    
+    if (buffer.length >= 4) {
+      const firstBytes = buffer.slice(0, 4).toString('hex');
+      console.log(`First 4 bytes (hex): ${firstBytes}`);
+      
+      if (firstBytes === '25504446') { // %PDF
+        fileType = 'pdf';
+        contentType = 'application/pdf';
+        console.log("✅ Detected: PDF file");
+      } 
+      else if (firstBytes.startsWith('ffd8')) { // JPEG
+        fileType = 'jpg';
+        contentType = 'image/jpeg';
+        console.log("✅ Detected: JPEG image");
+      }
+      else if (firstBytes === '89504e47') { // PNG
+        fileType = 'png';
+        contentType = 'image/png';
+        console.log("✅ Detected: PNG image");
+      }
+      else {
+        console.log(`❓ Unknown file type. First bytes: ${firstBytes}`);
+        
+        const asText = buffer.toString('utf8', 0, 100);
+        if (asText.includes('%PDF')) {
+          fileType = 'pdf';
+          contentType = 'application/pdf';
+          console.log("✅ Found %PDF in text, treating as PDF");
+        }
+      }
+    }
+    
+    // Create filename
+    const fileName = `${requestedDocType}_${seller._id}.${fileType}`;
+    
+    console.log(`Sending as: ${fileName} (${contentType})`);
+    
+    // Set headers
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Length', buffer.length);
+    
+    // Send the buffer
+    res.send(buffer);
+    
   } catch (error) {
     console.error("❌ serveSellerDocument error:", error);
-    req.flash("error", "Error viewing seller document: " + error.message);
-    return res.redirect("/seller/profile");
+    
+    // Fallback: Create a simple PDF with error message
+    try {
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="document_error.pdf"`);
+      
+      doc.pipe(res);
+      doc.fontSize(20).text('Document Download Error', 100, 100);
+      doc.fontSize(12).text('The requested document could not be downloaded.', 100, 150);
+      doc.text(`Error: ${error.message}`, 100, 180);
+      doc.text('Please re-upload the document from your profile.', 100, 210);
+      doc.end();
+    } catch (pdfError) {
+      req.flash("error", "Error downloading document: " + error.message);
+      res.redirect("/seller/profile");
+    }
   }
 };
+// Helper function to extract public_id from Cloudinary URL
+function extractPublicIdFromUrl(url) {
+  try {
+    // Example URL: https://res.cloudinary.com/damfsli61/raw/upload/v1765323033/propload/auth/documents/file___2025_12_10T023740_1765323031164_llbgccdi04d
+    const urlParts = url.split('/');
+    
+    // Find the index of 'upload'
+    const uploadIndex = urlParts.indexOf('upload');
+    
+    if (uploadIndex !== -1 && uploadIndex + 1 < urlParts.length) {
+      // Everything after 'upload' is the public_id (including version and folder)
+      const publicIdParts = urlParts.slice(uploadIndex + 1);
+      let publicId = publicIdParts.join('/');
+      
+      // Remove any query parameters
+      publicId = publicId.split('?')[0];
+      
+      // If the first part is a version (v123456...), remove it
+      if (publicId.startsWith('v') && /^\d+$/.test(publicId.substring(1, 2))) {
+        const afterVersion = publicId.substring(publicId.indexOf('/') + 1);
+        return afterVersion;
+      }
+      
+      return publicId;
+    }
+    
+    return null;
+  } catch (error) {
+    console.error("Error extracting public_id:", error);
+    return null;
+  }
+}
 
 
 
@@ -2289,10 +2456,10 @@ exports.getMyBids = async (req, res) => {
         bid.status === 'won'
       ),
 
-      lost: myBids.filter(bid =>
-        (bid.selectionStatus === 'lost' || bid.status === 'lost') &&
-        bid.agreementResponses?.status !== 'defected'
-      )
+    lost: myBids.filter(bid =>
+  (bid.selectionStatus === 'lost' || bid.status === 'lost')
+),
+
     };
 
     // -------------------------
@@ -2439,7 +2606,169 @@ exports.getRound1BiddingForm = async (req, res) => {
     res.redirect("/seller/find-bids");
   }
 };
-// Submit Round 1 Bid - FIXED STATUS UPDATES
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// GET: /seller/profile
+exports.getSellerProfile = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+
+    if (!userId) {
+      req.flash("error", "Please log in first");
+      return res.redirect("/auth/login");
+    }
+
+    // Get User with specific fields
+    const user = await User.findById(userId).select('name email phone companyName taxId profileType createdAt isActive profileImage');
+    if (!user) {
+      req.flash("error", "User not found");
+      return res.redirect("/");
+    }
+
+    // Get Seller with all fields
+    const seller = await Seller.findOne({ userId: userId });
+
+    // Create seller if doesn't exist (for migration)
+    if (!seller) {
+      req.flash(
+        "error",
+        "Seller profile not found. Please complete your seller registration."
+      );
+      return res.redirect("/seller/register");
+    }
+
+    // Convert to plain object and ensure all fields exist
+    const sellerData = seller.toObject ? seller.toObject() : seller;
+    
+    // Debug: Check what's actually in the database
+    console.log("=== DEBUG SELLER DATA ===");
+    console.log("Seller ID:", sellerData._id);
+    console.log("Office Locations raw:", JSON.stringify(sellerData.officeLocations, null, 2));
+    console.log("Tax Assessments raw:", JSON.stringify(sellerData.taxAssessments, null, 2));
+    console.log("Aadhaar:", sellerData.Aadhaar ? "Exists" : "Missing");
+    console.log("PAN:", sellerData.Pancard ? "Exists" : "Missing");
+    console.log("=== END DEBUG ===");
+
+    // Ensure arrays exist and are properly formatted
+    const safeSeller = {
+      ...sellerData,
+      officeLocations: Array.isArray(sellerData.officeLocations) 
+        ? sellerData.officeLocations.map(loc => ({
+            ...loc,
+            address: loc.address || {},
+            officeName: loc.officeName || 'Unnamed Office'
+          }))
+        : [],
+      taxAssessments: Array.isArray(sellerData.taxAssessments) 
+        ? sellerData.taxAssessments.map(tax => ({
+            ...tax,
+            documents: tax.documents || []
+          }))
+        : [],
+      PersonalDetails: sellerData.PersonalDetails || [],
+      BusinessDetails: sellerData.BusinessDetails || [],
+      Aadhaar: sellerData.Aadhaar || null,
+      Pancard: sellerData.Pancard || null,
+      BusinessName: sellerData.BusinessName || user.companyName || "Not provided",
+      BusinessType: sellerData.BusinessType || "Not specified",
+      adminVerified: sellerData.adminVerified || false
+    };
+
+    // Update profile completion if needed
+    if (typeof user.initializeProfileCompletion === "function") {
+      user.initializeProfileCompletion();
+      await user.save();
+    }
+
+    res.render("seller/seller-profile", {
+      user,
+      seller: safeSeller,
+      currentPage: "seller-profile",
+      csrfToken: req.csrfToken ? req.csrfToken() : "",
+    });
+  } catch (error) {
+    console.error("getSellerProfile error:", error);
+    req.flash("error", "Error loading seller profile: " + error.message);
+    res.redirect("/");
+  }
+};
+
+
+
+// POST: /seller/profile/upload-photo
+exports.updateSellerProfileImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      req.flash("error", "Please select an image to upload");
+      return res.redirect("/seller/profile");
+    }
+
+    const user = await User.findById(req.session.userId);
+
+    if (!user) {
+      req.flash("error", "User not found");
+      return res.redirect("/seller/profile");
+    }
+
+    // ⚠️ If you want to delete old image from Cloudinary / storage,
+    // add that logic here (similar to your customer function).
+
+    // Update user with new profile image (same style as your customer function)
+    user.profileImage = {
+      public_id: req.file.filename,      // or your storage id
+      url: req.file.path,                // local path or URL (same as customer)
+      filename: req.file.originalname,
+      bytes: req.file.size,
+      width: req.file.width,             // may be undefined unless you set it
+      height: req.file.height,           // may be undefined
+      uploadedAt: new Date(),
+    };
+
+    // Recalculate profile completion if you use that
+    if (typeof user.calculateProfileCompletion === "function") {
+      user.calculateProfileCompletion();
+    }
+
+    await user.save();
+
+    // Update session user data so navbar/others update immediately
+    if (req.session.user) {
+      req.session.user.profileImage = user.profileImage;
+    }
+
+    req.flash("success", "Profile image updated successfully!");
+    res.redirect("/seller/profile");
+  } catch (error) {
+    console.error("Update seller profile image error:", error);
+    req.flash("error", "Error updating profile image: " + error.message);
+    res.redirect("/seller/profile");
+  }
+};
+
+ 
+
+
+
+
+
+
+
+
+
+// 2) Updated Submit Round 1 Bid controller with notice + email
 exports.submitRound1Bid = async (req, res) => {
   try {
     const { projectId } = req.params;
@@ -2450,16 +2779,19 @@ exports.submitRound1Bid = async (req, res) => {
     console.log('Project ID:', projectId);
     console.log('Seller ID:', sellerId);
 
-    const project = await Project.findById(projectId);
+    // populate customer name/email so we can notify them
+    const project = await Project.findById(projectId).populate("customer", "name email");
     if (!project) {
       req.flash("error", "Project not found");
       return res.redirect("/seller/find-bids");
     }
 
     // Validate project status
-    if (project.adminStatus !== 'approved' || 
-        project.biddingRounds.currentRound !== 1 || 
-        project.biddingRounds.round1.status !== 'active') {
+    if (
+      project.adminStatus !== "approved" ||
+      project.biddingRounds.currentRound !== 1 ||
+      project.biddingRounds.round1.status !== "active"
+    ) {
       req.flash("error", "Project is not accepting Round 1 bids");
       return res.redirect("/seller/find-bids");
     }
@@ -2471,15 +2803,15 @@ exports.submitRound1Bid = async (req, res) => {
     }
 
     // Get agreements for validation
-    let agreements = await Agreement.findOne({ 
+    let agreements = await Agreement.findOne({
       category: project.category,
-      isActive: true 
+      isActive: true,
     });
-    
+
     if (!agreements) {
       agreements = new Agreement({
         category: project.category,
-        clauses: Agreement.getDefaultClauses(project.category)
+        clauses: Agreement.getDefaultClauses(project.category),
       });
       await agreements.save();
     }
@@ -2488,13 +2820,10 @@ exports.submitRound1Bid = async (req, res) => {
     let bid = await Bid.findOne({
       project: projectId,
       seller: sellerId,
-      $or: [
-        { round: 1 },
-        { round: { $exists: false } }
-      ]
+      $or: [{ round: 1 }, { round: { $exists: false } }],
     });
 
-    console.log('Existing bid check:', bid ? 'Found' : 'Not found');
+    console.log("Existing bid check:", bid ? "Found" : "Not found");
 
     if (bid && bid.agreementResponses?.submitted) {
       req.flash("error", "You have already submitted a bid for this project");
@@ -2503,47 +2832,59 @@ exports.submitRound1Bid = async (req, res) => {
 
     // Validate amount
     const bidAmount = parseFloat(amount);
-    if (isNaN(bidAmount) || bidAmount < project.bidSettings.startingBid) {
-      req.flash("error", `Bid amount must be at least $${project.bidSettings.startingBid}`);
+    if (isNaN(bidAmount) || bidAmount <= 0) {
+      req.flash(
+        "error",
+        `Bid amount must be required and positive`
+      );
       return res.redirect(`/seller/project/${projectId}/bid`);
     }
 
-    // Validate proposal
-    if (!proposal || proposal.trim().length < 100) {
-      req.flash("error", "Proposal must be at least 100 characters long");
+    // Validate proposal)
+    if (!proposal ) {
+      req.flash("error", "Proposal must be required");
       return res.redirect(`/seller/project/${projectId}/bid`);
     }
 
     // PROCESS AGREEMENT RESPONSES - FIXED LOGIC
     const processedResponses = [];
-    
-    if (agreementResponses && typeof agreementResponses === 'object') {
-      console.log('Processing agreement responses...');
-      
-      for (const [clauseId, responseData] of Object.entries(agreementResponses)) {
-        console.log('Processing clause:', clauseId, responseData);
-        
-        // Skip if it's not a proper clause ID format
+
+    if (agreementResponses && typeof agreementResponses === "object") {
+      console.log("Processing agreement responses...");
+
+      for (const [clauseId, responseData] of Object.entries(
+        agreementResponses
+      )) {
+        console.log("Processing clause:", clauseId, responseData);
+
         if (!mongoose.Types.ObjectId.isValid(clauseId)) {
-          console.log('Invalid clause ID:', clauseId);
+          console.log("Invalid clause ID:", clauseId);
           continue;
         }
 
-        // Find the clause in agreements to validate it exists
-        const clause = agreements.clauses.find(c => c._id.toString() === clauseId);
+        const clause = agreements.clauses.find(
+          (c) => c._id.toString() === clauseId
+        );
         if (!clause) {
-          console.log('Clause not found in agreement:', clauseId);
+          console.log("Clause not found in agreement:", clauseId);
           continue;
         }
 
-        const agreed = responseData.agreed === 'true' || responseData.agreed === true;
-        const remarks = responseData.remarks || '';
+        const agreed =
+          responseData.agreed === "true" || responseData.agreed === true;
+        const remarks = responseData.remarks || "";
 
         console.log(`Clause ${clauseId}: agreed=${agreed}, remarks=${remarks}`);
 
-        // Validate that if it's a required clause and disagreed, remarks are provided
-        if (clause.required && !agreed && (!remarks || remarks.trim() === '')) {
-          req.flash("error", `Remarks are required for disagreed clause: ${clause.title}`);
+        if (
+          clause.required &&
+          !agreed &&
+          (!remarks || remarks.trim() === "")
+        ) {
+          req.flash(
+            "error",
+            `Remarks are required for disagreed clause: ${clause.title}`
+          );
           return res.redirect(`/seller/project/${projectId}/bid`);
         }
 
@@ -2551,22 +2892,29 @@ exports.submitRound1Bid = async (req, res) => {
           clauseId: new mongoose.Types.ObjectId(clauseId),
           agreed: agreed,
           remarks: remarks,
-          submittedAt: new Date()
+          submittedAt: new Date(),
         });
       }
     }
 
-    console.log('Processed responses count:', processedResponses.length);
+    console.log("Processed responses count:", processedResponses.length);
 
     // Validate that all required clauses are responded to
-    const requiredClauses = agreements.clauses.filter(clause => clause.required);
-    const respondedRequiredClauses = processedResponses.filter(response => {
-      const clause = requiredClauses.find(c => c._id.toString() === response.clauseId.toString());
+    const requiredClauses = agreements.clauses.filter(
+      (clause) => clause.required
+    );
+    const respondedRequiredClauses = processedResponses.filter((response) => {
+      const clause = requiredClauses.find(
+        (c) => c._id.toString() === response.clauseId.toString()
+      );
       return clause !== undefined;
     });
 
-    console.log('Required clauses:', requiredClauses.length);
-    console.log('Responded required clauses:', respondedRequiredClauses.length);
+    console.log("Required clauses:", requiredClauses.length);
+    console.log(
+      "Responded required clauses:",
+      respondedRequiredClauses.length
+    );
 
     if (respondedRequiredClauses.length !== requiredClauses.length) {
       req.flash("error", "Please respond to all required agreement clauses");
@@ -2575,11 +2923,11 @@ exports.submitRound1Bid = async (req, res) => {
 
     // Create or update bid - FIXED BID CREATION
     if (!bid) {
-      console.log('Creating new bid...');
+      console.log("Creating new bid...");
       bid = new Bid({
         project: projectId,
         seller: sellerId,
-        customer: project.customer,
+        customer: project.customer._id,
         amount: bidAmount,
         proposal: proposal.trim(),
         round: 1,
@@ -2588,10 +2936,10 @@ exports.submitRound1Bid = async (req, res) => {
         isActiveInRound: true,
         bidSubmittedAt: new Date(),
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       });
     } else {
-      console.log('Updating existing bid...');
+      console.log("Updating existing bid...");
       bid.amount = bidAmount;
       bid.proposal = proposal.trim();
       bid.status = "submitted";
@@ -2606,10 +2954,10 @@ exports.submitRound1Bid = async (req, res) => {
       submitted: true,
       responses: processedResponses,
       submittedAt: new Date(),
-      status: 'pending',
+      status: "pending",
       defectCount: 0,
       maxDefectCount: 3,
-      defectHistory: []
+      defectHistory: [],
     };
 
     // Add initial revision
@@ -2620,49 +2968,60 @@ exports.submitRound1Bid = async (req, res) => {
       proposal: proposal.trim(),
       agreementResponses: processedResponses,
       revisedAt: new Date(),
-      revisionType: 'initial'
+      revisionType: "initial",
     });
 
     bid.revisionCount = (bid.revisionCount || 0) + 1;
     bid.lastRevisedAt = new Date();
 
     // SAVE THE BID
-    console.log('Saving bid...');
+    console.log("Saving bid...");
     await bid.save();
-    console.log('✅ Bid saved successfully:', bid._id);
+    console.log("✅ Bid saved successfully:", bid._id);
 
     // Add to project bids if not already added
     if (!project.bids.includes(bid._id)) {
       project.bids.push(bid._id);
       await project.save();
-      console.log('✅ Bid added to project');
+      console.log("✅ Bid added to project");
     }
 
-       try {
-      // If you store user in session
-      let sellerEmail = req.session.user?.email;
+    // 🔔 Create notice for customer whose project got this bid
+    const userData = req.session.user || {}; // seller's session data
+    const sellerNameOrEmail =
+      userData.name || userData.email || "a seller";
 
-      // Fallback: load from DB if not in session
-      if (!sellerEmail) {
-        const sellerUser = await User.findById(sellerId);
-        sellerEmail = sellerUser?.email;
-      }
+    await Notice.create({
+      title: `New Round 1 Bid on ${project.title}`,
+      content: `A new Round 1 bid has been submitted on your project "${project.title}" by ${sellerNameOrEmail}.`,
 
-      if (sellerEmail) {
-        await sendBidSubmittedSellerMail(sellerEmail, project, bid);
-        console.log("📩 Bid submitted email sent to seller");
-      } else {
-        console.warn("⚠ No seller email found to send bid confirmation");
-      }
-    } catch (emailErr) {
-      console.error("❌ Error sending bid submitted email:", emailErr.message);
-    }
+      // personal targeting to the project owner
+      specificUser: project.customer._id,
+      targetId: project.customer._id,
+      specificEmail: project.customer.email
+        ? project.customer.email.toLowerCase()
+        : null,
 
+      targetAudience: ["customer"],
 
+      type: "info",
+      priority: "medium",
+      isActive: true,
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdBy: sellerId,
+    });
+
+    // 📧 Email notification to customer
+    await EmailService.sendRound1BidSubmitted(
+      project.customer.email,
+      project.title,
+      sellerNameOrEmail,
+      bidAmount
+    );
 
     req.flash("success", "Bid submitted successfully for Round 1!");
     res.redirect("/seller/my-bids");
-
   } catch (error) {
     console.error("Submit round 1 bid error:", error);
     console.error("Error details:", error.stack);
@@ -2670,6 +3029,8 @@ exports.submitRound1Bid = async (req, res) => {
     res.redirect(`/seller/project/${projectId}/bid`);
   }
 };
+
+
 // Get Defected Bid Resubmission Form
 exports.getDefectedBidResubmission = async (req, res) => {
   try {
@@ -2731,84 +3092,147 @@ exports.getDefectedBidResubmission = async (req, res) => {
     res.redirect("/seller/my-bids");
   }
 };
+// controllers/sellerController.js (or same controllers file where seller handlers exist)
 
-// Resubmit Defected Bid
+// ✅ Resubmit Defected Bid (Notice + Email to ONLY that Customer)
 exports.resubmitDefectedBid = async (req, res) => {
   try {
     const { bidId } = req.params;
     const sellerId = req.session.userId;
     const { amount, proposal } = req.body;
 
-    console.log('=== RESUBMIT DEFECTED BID ===');
-    console.log('Bid ID:', bidId);
+    console.log("=== RESUBMIT DEFECTED BID ===", bidId);
 
-    const bid = await Bid.findById(bidId);
-    if (!bid || bid.seller.toString() !== sellerId) {
-      req.flash("error", "Bid not found or unauthorized");
+    // 1) Find bid + verify seller + load customer
+    const bid = await Bid.findById(bidId).populate("customer", "name email");
+    if (!bid) {
+      console.log("❌ No bid found with id:", bidId);
+      req.flash("error", "Bid not found");
       return res.redirect("/seller/my-bids");
     }
 
-    if (bid.agreementResponses.status !== 'defected') {
+    if (bid.seller.toString() !== sellerId.toString()) {
+      console.log("❌ Seller mismatch:", bid.seller.toString(), sellerId);
+      req.flash("error", "Unauthorized to resubmit this bid");
+      return res.redirect("/seller/my-bids");
+    }
+
+    // Must be defected
+    if (bid.agreementResponses?.status !== "defected") {
+      console.log("❌ Bid is not in 'defected' state. Current status:", bid.agreementResponses?.status);
       req.flash("error", "This bid does not require resubmission");
       return res.redirect("/seller/my-bids");
     }
 
-    // Check if deadline passed
+    // Deadline & max attempts
     if (bid.isResubmissionDeadlinePassed && bid.isResubmissionDeadlinePassed()) {
-      req.flash("error", "Resubmission deadline has passed. You can no longer resubmit this bid.");
+      console.log("❌ Resubmission deadline passed for bid:", bidId);
+      req.flash("error", "Resubmission deadline has passed");
       return res.redirect("/seller/my-bids");
     }
 
     if (bid.agreementResponses.defectCount >= bid.agreementResponses.maxDefectCount) {
+      console.log("❌ Max resubmission attempts reached for bid:", bidId);
       req.flash("error", "Maximum resubmission attempts reached");
       return res.redirect("/seller/my-bids");
     }
 
-    // Validate amount
-    const bidAmount = parseFloat(amount);
+    // 2) Load project for info
     const project = await Project.findById(bid.project);
-    if (isNaN(bidAmount) || bidAmount < project.bidSettings.startingBid) {
-      req.flash("error", `Bid amount must be at least $${project.bidSettings.startingBid}`);
+    if (!project) {
+      console.log("❌ Project not found for bid:", bid.project);
+      req.flash("error", "Related project not found");
+      return res.redirect("/seller/my-bids");
+    }
+
+    // 3) Validate amount
+    const bidAmount = parseFloat(amount);
+    if (isNaN(bidAmount) || bidAmount <= 0) {
+      console.log("❌ Invalid bid amount for resubmission:", bidAmount);
+      req.flash("error", `Bid amount must be required and positive`);
       return res.redirect(`/seller/bid/${bidId}/defected-resubmission`);
     }
 
-    // Process agreement responses
+    // 4) Process agreement responses
     const processedResponses = [];
     const agreementResponses = req.body.agreementResponses;
-    
-    if (agreementResponses && typeof agreementResponses === 'object') {
+    if (agreementResponses && typeof agreementResponses === "object") {
       for (const [clauseId, response] of Object.entries(agreementResponses)) {
-        if (clauseId.startsWith('custom_')) continue;
-
+        if (clauseId.startsWith("custom_")) continue;
         processedResponses.push({
           clauseId,
-          agreed: response.agreed === 'true',
-          remarks: response.remarks || '',
+          agreed: response.agreed === "true",
+          remarks: response.remarks || "",
           supportingDocs: [],
-          submittedAt: new Date()
+          submittedAt: new Date(),
         });
       }
     }
 
-    // Resubmit the bid using model method
+    // 5) Update Bid via bid method (this saves the Bid)
     await bid.resubmitAfterDefect(bidAmount, proposal.trim(), processedResponses);
 
-    // Update project selection status
-    const projectUpdate = await Project.findById(bid.project);
-    await projectUpdate.handleResubmission(bidId, {
+    // 6) Sync project selection (safe - will not throw)
+    await project.handleResubmission(bidId, {
       amount: bidAmount,
       proposal: proposal.trim(),
-      agreementResponses: processedResponses
+      agreementResponses: processedResponses,
     });
 
+    // 7) Prepare and send Notice + Email to Customer only
+    const sellerSession = req.session.user || {};
+    const sellerName = sellerSession.name || sellerSession.email || "a seller";
+    const customerDoc = bid.customer;
+    let customerUserId = null;
+    let customerEmail = null;
+    if (customerDoc && customerDoc._id) {
+      customerUserId = customerDoc._id;
+      customerEmail = customerDoc.email || null;
+    }
+
+    if (customerUserId) {
+      await Notice.create({
+        title: `Bid Resubmitted on ${project.title}`,
+        content: `${sellerName} has resubmitted their bid on your project "${project.title}". Please review the updated bid.`,
+        targetAudience: ["customer"],
+        specificUser: customerUserId,
+        specificEmail: customerEmail ? customerEmail.toLowerCase() : null,
+        targetId: customerUserId,
+        type: "info",
+        priority: "medium",
+        isActive: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        createdBy: sellerId,
+      });
+    } else {
+      console.warn("⚠️ Could not resolve customerUserId for resubmission notice.");
+    }
+
+    try {
+      if (customerEmail) {
+        await EmailService.sendBidResubmittedCustomer(
+          customerEmail,
+          project.title,
+          sellerName,
+          bidAmount
+        );
+      } else {
+        console.warn("⚠️ Customer has no email. Resubmission email will not be sent.");
+      }
+    } catch (emailErr) {
+      console.error("❌ Resubmission email error:", emailErr.message);
+    }
+
     req.flash("success", "Bid resubmitted successfully! Waiting for customer review.");
-    res.redirect("/seller/my-bids");
+    return res.redirect("/seller/my-bids");
   } catch (error) {
-    console.error("Resubmit defected bid error:", error);
-    // req.flash("error", "Error resubmitting bid: " + error.message);
-    res.redirect("/seller/my-bids");
+    console.error("❌ Resubmit defected bid error:", error);
+    req.flash("error", "Error while resubmitting bid: " + error.message);
+    return res.redirect("/seller/my-bids");
   }
 };
+
 
 // Get Round 2 Bidding Form
 exports.getRound2BiddingForm = async (req, res) => {
@@ -2906,8 +3330,15 @@ exports.submitRound2Bid = async (req, res) => {
 
     // Validate amount
     const bidAmount = parseFloat(amount);
-    if (isNaN(bidAmount) || bidAmount < project.bidSettings.startingBid) {
-      req.flash("error", `Bid amount must be at least $${project.bidSettings.startingBid}`);
+
+    if (isNaN(bidAmount) || bidAmount <= 0) {
+      req.flash(
+        "error",
+        `Bid amount must be required and positive`
+      );
+    
+
+
       return res.redirect(`/seller/project/${projectId}/round2-bidding`);
     }
 
@@ -3008,5 +3439,127 @@ exports.getBidDetails = async (req, res) => {
   }
 };
 
+// In your sellerController.js
 
+exports.viewProjectDetails = async (req, res) => {
+    try {
+        const { projectId, bidId } = req.params;
+        const sellerId = req.session.userId;
+
+        console.log('🔍 Seller viewing project details:', { projectId, bidId, sellerId });
+
+        // Check if seller is logged in
+        if (!sellerId) {
+            req.flash('error', 'Please login to view project details');
+            return res.redirect('/seller/login');
+        }
+
+        // Find the project with all details
+        const project = await Project.findById(projectId)
+            .populate('customer', 'name email companyName')
+            .populate('bids');
+
+        if (!project) {
+            req.flash('error', 'Project not found');
+            return res.redirect('/seller/my-bids');
+        }
+
+        // Check if this seller has a bid on this project
+        const bid = await Bid.findOne({ 
+            _id: bidId,
+            project: projectId,
+            seller: sellerId 
+        });
+
+        if (!bid) {
+            req.flash('error', 'Bid not found or unauthorized access');
+            return res.redirect('/seller/my-bids');
+        }
+
+        // Convert to plain object for EJS rendering
+        const projectObj = project.toObject();
+        
+        // Ensure documents array is properly formatted with download URLs
+        if (projectObj.documents && Array.isArray(projectObj.documents)) {
+            projectObj.documents = projectObj.documents.map((doc, index) => {
+                // Extract file extension from original name or format
+                let fileExtension = '';
+                let originalFileName = '';
+                
+                if (doc.originalName) {
+                    originalFileName = doc.originalName;
+                    const match = doc.originalName.match(/\.(\w+)$/);
+                    fileExtension = match ? match[1] : '';
+                } else if (doc.filename) {
+                    originalFileName = doc.filename;
+                    const match = doc.filename.match(/\.(\w+)$/);
+                    fileExtension = match ? match[1] : '';
+                }
+                
+                if (!fileExtension && doc.format) {
+                    fileExtension = doc.format.toLowerCase();
+                }
+                
+                // Generate download URL with fl_attachment transformation
+                let downloadUrl = doc.url;
+                if (originalFileName || fileExtension) {
+                    const filename = originalFileName || `document_${index + 1}.${fileExtension}`;
+                    // Create download URL with Cloudinary's fl_attachment transformation
+                    downloadUrl = doc.url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(filename)}/`);
+                }
+                
+                // Generate preview URL (original URL for viewing)
+                let previewUrl = doc.url;
+                
+                // For PDFs, we can add .pdf extension to help browsers recognize it
+                if (fileExtension === 'pdf' && !previewUrl.endsWith('.pdf')) {
+                    previewUrl = doc.url + '.pdf';
+                }
+                
+                return {
+                    url: doc.url || '',
+                    public_id: doc.public_id || '',
+                    filename: doc.filename || '',
+                    originalName: originalFileName || doc.filename || '',
+                    format: fileExtension || doc.format || '',
+                    bytes: doc.bytes || 0,
+                    uploadedAt: doc.uploadedAt || project.createdAt || new Date(),
+                    downloadUrl: downloadUrl,
+                    previewUrl: previewUrl,
+                    fileExtension: fileExtension
+                };
+            });
+        }
+
+        // Ensure images array is properly formatted
+        if (projectObj.images && Array.isArray(projectObj.images)) {
+            projectObj.images = projectObj.images.map(img => ({
+                url: img.url || '',
+                public_id: img.public_id || '',
+                filename: img.filename || '',
+                format: img.format || '',
+                bytes: img.bytes || 0,
+                width: img.width || 0,
+                height: img.height || 0,
+                createdAt: img.createdAt || project.createdAt || new Date()
+            }));
+        }
+
+        // Get seller information
+        const seller = await User.findById(sellerId);
+
+        res.render('seller/project-details', {
+            user: seller,
+            currentPage: 'my-bids',
+            project: projectObj,
+            bid: bid,
+            moment: require('moment')
+        });
+        
+    } catch (error) {
+        console.error('Error viewing project details:', error);
+        req.flash('error', 'Error loading project details');
+        res.redirect('/seller/my-bids');
+    }
+};
 

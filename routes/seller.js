@@ -3,11 +3,43 @@ const router = express.Router();
 const sellerController = require('../controllers/sellerController');
 const authController = require('../controllers/authController');
 const { ensureAuthenticated, ensureSeller } = require('../middleware/auth');
+const axios = require('axios');
 const { upload, uploadProfileImage, uploadContracts, uploadDocuments } = require('../middleware/upload');
 
 // Apply seller authentication to all routes
 router.use(ensureAuthenticated);
 router.use(ensureSeller);
+
+// ============================================
+// DOCUMENT DOWNLOAD ROUTES
+// ============================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // ==================== DASHBOARD & SYSTEM ====================
 router.get('/dashboard', sellerController.getDashboard);
@@ -61,11 +93,17 @@ router.get('/download-seller-contract/:bidId', sellerController.downloadContract
 router.get('/download-final-certificate/:bidId', sellerController.downloadFinalCertificate);
 
 // ==================== PROFILE MANAGEMENT ====================
-router.get('/profile', sellerController.getProfile);
+ //router.get('/profile', sellerController.getProfile);
 router.post('/update-profile', sellerController.updateProfile);
 router.post('/update-profile-image', upload.single('profileImage'), sellerController.updateProfileImage);
 router.post('/upload-company-document', upload.single('document'), sellerController.uploadCompanyDocument);
-
+router.get("/profile",  sellerController.getSellerProfile);
+router.post(
+  "/profile/upload-photo",
+  
+  upload.single("profileImage"),
+  sellerController.updateSellerProfileImage
+);
 // ==================== NOTIFICATIONS & ANALYTICS ====================
 router.get('/notices', sellerController.getNotices);
 router.get('/notifications', sellerController.getNotifications);
@@ -78,5 +116,15 @@ router.post('/project/:projectId/update-round2-bid', sellerController.updateRoun
 
 //seller profile documents access
 router.get('/profile/documents/:sellerId/:docType', sellerController.serveSellerDocument);
+// ============================================
+// FORCE DOWNLOAD ROUTES
+// ============================================
+
+// Download Tax Document - SIMPLE REDIRECT
+
+// Route for seller to view project details
+router.get('/project/:projectId/bid/:bidId/details', 
+    sellerController.viewProjectDetails);
+
 
 module.exports = router;

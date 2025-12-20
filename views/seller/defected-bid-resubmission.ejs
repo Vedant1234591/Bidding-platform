@@ -144,12 +144,12 @@
                            id="amount" 
                            name="amount" 
                            required 
-                           min="<%= bid.project.bidSettings.startingBid %>" 
+                     
                            step="0.01"
                            value="<%= bid.amount %>"
                            class="w-full border border-gray-300 rounded-lg shadow-sm py-3 px-4 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold">
                     <p class="text-sm text-gray-500 mt-1">
-                        Minimum bid: $<%= bid.project.bidSettings.startingBid %> • 
+                        Expeced bid: $<%= bid.project.bidSettings.startingBid %> • 
                         <span class="text-blue-600">Original: $<%= bid.amount.toLocaleString() %></span>
                     </p>
                 </div>
@@ -354,20 +354,27 @@ document.addEventListener('DOMContentLoaded', function() {
     const countdownTimer = document.getElementById('countdown-timer');
     const timeRemaining = document.getElementById('time-remaining');
 
-    // Real-time countdown for resubmission deadline
+    // 1) Countdown (READ ONLY – does NOT block submit)
     function updateResubmissionCountdown() {
-        const deadline = new Date('<%= bid.resubmissionDeadline %>');
+        const deadline = new Date('<%= bid.resubmissionDeadline.toISOString ? bid.resubmissionDeadline.toISOString() : bid.resubmissionDeadline %>');
         const now = new Date();
         const timeLeft = deadline - now;
         
         if (timeLeft <= 0) {
-            // Deadline passed
-            form.style.opacity = '0.6';
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-clock mr-2"></i>Resubmission Deadline Passed';
-            countdownTimer.textContent = 'Time expired - Bid moved to Lost';
-            countdownTimer.classList.add('text-red-600', 'font-bold');
-            timeRemaining.textContent = '0 hours';
+            // Deadline passed - disable UI, but we do NOT prevent normal form submission here
+            if (form) form.style.opacity = '0.6';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-clock mr-2"></i>Resubmission Deadline Passed';
+            }
+            if (countdownTimer) {
+                countdownTimer.textContent = 'Time expired - Bid moved to Lost';
+                countdownTimer.classList.add('text-red-600', 'font-bold');
+            }
+            if (timeRemaining) {
+                timeRemaining.textContent = '0 hours';
+                timeRemaining.classList.add('text-red-600', 'font-bold');
+            }
             return;
         }
         
@@ -375,125 +382,58 @@ document.addEventListener('DOMContentLoaded', function() {
         const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
         
-        countdownTimer.textContent = `${hours}h ${minutes}m ${seconds}s`;
-        timeRemaining.textContent = `${hours} hours ${minutes} minutes`;
-        
-        // Warning when less than 2 hours remaining
+        if (countdownTimer) {
+            countdownTimer.textContent = `${hours}h ${minutes}m ${seconds}s`;
+        }
+        if (timeRemaining) {
+            timeRemaining.textContent = `${hours} hours ${minutes} minutes`;
+        }
+
         if (hours < 2) {
-            countdownTimer.classList.add('text-red-600', 'font-bold');
-            timeRemaining.classList.add('text-red-600', 'font-bold');
+            if (countdownTimer) countdownTimer.classList.add('text-red-600', 'font-bold');
+            if (timeRemaining) timeRemaining.classList.add('text-red-600', 'font-bold');
         }
     }
 
-    // Update countdown every second
     updateResubmissionCountdown();
     setInterval(updateResubmissionCountdown, 1000);
 
-    // Toggle remarks field based on agreement selection
+    // 2) Toggle remarks textarea when radio buttons change
     document.querySelectorAll('input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', function() {
-            const clauseId = this.name.match(/\[(.*?)\]/)[1];
+            const match = this.name.match(/\[(.*?)\]/);
+            if (!match) return;
+            const clauseId = match[1];
             const remarksDiv = document.getElementById(`remarks-${clauseId}`);
             const isDisagree = this.value === 'false' && this.checked;
             
             if (remarksDiv) {
                 remarksDiv.classList.toggle('hidden', !isDisagree);
                 const textarea = remarksDiv.querySelector('textarea');
-                if (isDisagree && textarea) {
-                    textarea.required = true;
-                } else if (textarea) {
-                    textarea.required = false;
+                if (textarea) {
+                    textarea.required = isDisagree; // HTML5 will enforce on submit
                 }
             }
         });
     });
 
-    // Form validation
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const errors = [];
-        const form = this;
-        
-        // Validate bid amount
-        const amount = parseFloat(form.amount.value);
-        const minAmount = parseFloat(form.amount.min);
-        if (!amount || amount < minAmount) {
-            errors.push(`Bid amount must be at least $${minAmount}`);
-        }
-        
-        // Validate proposal addresses defect remarks
-        if (!form.proposal.value.trim() || form.proposal.value.trim().length < 100) {
-            errors.push('Proposal must be at least 100 characters long and address the defect remarks');
-        }
-        
-        // Check if proposal mentions defect concerns (basic check)
-        const defectRemarks = '<%= bid.agreementResponses.adminRemarks %>'.toLowerCase();
-        const proposalText = form.proposal.value.toLowerCase();
-        if (!defectRemarks.split(' ').some(word => word.length > 3 && proposalText.includes(word))) {
-            errors.push('Your proposal should specifically address the customer\'s defect remarks');
-        }
-        
-        // Validate required agreements
-        const requiredClauseElements = document.querySelectorAll('[data-required="true"]');
-        requiredClauseElements.forEach(clauseElement => {
-            const clauseId = clauseElement.dataset.clauseId;
-            const agreementInput = form.querySelector(`input[name="agreementResponses[${clauseId}][agreed]"]:checked`);
-            if (!agreementInput) {
-                errors.push(`All required agreements must be accepted or rejected`);
-            } else if (agreementInput.value === 'false') {
-                const remarks = form.querySelector(`textarea[name="agreementResponses[${clauseId}][remarks]"]`);
-                if (!remarks || !remarks.value.trim()) {
-                    errors.push(`Detailed remarks are required for required clauses that you disagree with`);
-                }
-            }
-        });
-
-        // Check if resubmission deadline has passed
-        const deadline = new Date('<%= bid.resubmissionDeadline %>');
-        if (new Date() > deadline) {
-            errors.push('Resubmission deadline has passed. Your bid has been automatically moved to Lost.');
-        }
-        
-        // Show errors or submit form
-        const validationSummary = document.getElementById('validation-summary');
-        const validationErrors = document.getElementById('validation-errors');
-        
-        if (errors.length > 0) {
-            validationErrors.innerHTML = errors.map(error => `<li>${error}</li>`).join('');
-            validationSummary.classList.remove('hidden');
-            validationSummary.scrollIntoView({ behavior: 'smooth' });
-        } else {
-            validationSummary.classList.add('hidden');
-            // Show loading state
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Resubmitting...';
-            submitBtn.disabled = true;
-            
-            // Submit form
-            form.submit();
-        }
-    });
-  
-    // Initialize remarks fields based on current selections
+    // 3) Initialize remarks fields based on default checked radios
     document.querySelectorAll('input[type="radio"]:checked').forEach(radio => {
-        const clauseId = radio.name.match(/\[(.*?)\]/)[1];
+        const match = radio.name.match(/\[(.*?)\]/);
+        if (!match) return;
+        const clauseId = match[1];
         const remarksDiv = document.getElementById(`remarks-${clauseId}`);
         if (radio.value === 'false' && remarksDiv) {
             remarksDiv.classList.remove('hidden');
+            const textarea = remarksDiv.querySelector('textarea');
+            if (textarea) textarea.required = true;
         }
     });
 
-    // Auto-refresh for real-time status updates (more frequent as deadline approaches)
-    setInterval(() => {
-        const deadline = new Date('<%= bid.resubmissionDeadline %>');
-        const timeLeft = deadline - new Date();
-        
-        // Refresh more frequently when less than 1 hour remaining
-        if (timeLeft > 0 && timeLeft < 60 * 60 * 1000) {
-            console.log('Auto-refreshing for resubmission deadline...');
-            location.reload();
-        }
-    }, 30000); // Check every 30 seconds
+    // 4) IMPORTANT: no custom form.submit handler here.
+    // Clicking the button will perform a normal POST to the server.
+    // If you later want to add custom validation, we can add it but
+    // keep it simple and ALWAYS call form.submit() when valid.
 });
 </script>
 

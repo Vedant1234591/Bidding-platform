@@ -2,20 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Waiting for Admin Approval - Propload</title>
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"
-      rel="stylesheet"
-    />
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
 
     <style>
       :root {
@@ -23,32 +17,70 @@
         --propload-secondary: rgb(49, 94, 113);
       }
 
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
       body {
-        font-family: "Inter", "Segoe UI", sans-serif;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background-color: #f8f7f2;
         color: #1f2937;
         min-height: 100vh;
         display: flex;
         flex-direction: column;
+        overflow-x: hidden;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
       }
 
+      /* Header */
+      .header {
+        background-color: var(--propload-secondary);
+        color: white;
+        padding: 1rem 1rem;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+      }
+
+      .header h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0;
+      }
+
+      /* Main Content */
       .approval-wrapper {
         flex: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 2rem;
+        padding: 1.5rem 1rem;
+        min-height: calc(100vh - 64px);
       }
 
       .approval-card {
         background: white;
         border-radius: 1rem;
-        padding: 3rem;
+        padding: 2rem 1.5rem;
         width: 100%;
-        max-width: 600px;
+        max-width: 500px;
         text-align: center;
         box-shadow: 0 4px 20px rgba(49, 94, 113, 0.08);
         transition: box-shadow 0.3s ease, transform 0.2s ease;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        margin: 0 auto;
+      }
+
+      @media (min-width: 768px) {
+        .approval-card {
+          padding: 3rem 2.5rem;
+          max-width: 600px;
+        }
       }
 
       .approval-card:hover {
@@ -56,36 +88,73 @@
         box-shadow: 0 6px 25px rgba(49, 94, 113, 0.12);
       }
 
+      /* Icon */
       .icon-circle {
-        width: 80px;
-        height: 80px;
+        width: 70px;
+        height: 70px;
         border-radius: 50%;
         background-color: var(--propload-secondary);
         display: flex;
         align-items: center;
         justify-content: center;
         color: white;
-        font-size: 2rem;
-        margin: 0 auto 1.5rem;
+        font-size: 1.75rem;
+        margin: 0 auto 1.25rem;
       }
 
+      @media (min-width: 768px) {
+        .icon-circle {
+          width: 80px;
+          height: 80px;
+          font-size: 2rem;
+          margin-bottom: 1.5rem;
+        }
+      }
+
+      /* Typography */
       h1 {
-        font-size: 1.8rem;
+        font-size: 1.5rem;
         font-weight: 700;
         margin-bottom: 0.75rem;
+        line-height: 1.3;
+        color: #111827;
+      }
+
+      @media (min-width: 768px) {
+        h1 {
+          font-size: 1.8rem;
+        }
       }
 
       p {
         color: #4b5563;
-        font-size: 1rem;
+        font-size: 0.95rem;
         line-height: 1.6;
-        margin: 0.5rem 0;
+        margin: 0.75rem 0;
       }
 
+      @media (min-width: 768px) {
+        p {
+          font-size: 1rem;
+        }
+      }
+
+      /* ETA Section */
       .eta {
         color: var(--propload-secondary);
         font-weight: 600;
         margin-top: 0.5rem;
+        font-size: 1rem;
+        padding: 0.5rem;
+        background-color: rgba(49, 94, 113, 0.08);
+        border-radius: 0.5rem;
+        display: inline-block;
+      }
+
+      @media (min-width: 768px) {
+        .eta {
+          font-size: 1.05rem;
+        }
       }
 
       .subtle-line {
@@ -94,47 +163,213 @@
         border-radius: 3px;
         background-color: var(--propload-secondary);
         margin: 1rem auto 1.5rem;
+        opacity: 0.8;
       }
 
+      /* Note */
       .note {
         color: #6b7280;
-        font-size: 0.95rem;
+        font-size: 0.9rem;
         margin-top: 1rem;
+        padding: 0.75rem;
+        background-color: #f9fafb;
+        border-radius: 0.5rem;
+        border-left: 3px solid var(--propload-primary);
       }
 
+      @media (min-width: 768px) {
+        .note {
+          font-size: 0.95rem;
+          padding: 1rem;
+        }
+      }
+
+      /* Action Buttons */
+      .action-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 2rem;
+        width: 100%;
+      }
+
+      @media (min-width: 480px) {
+        .action-buttons {
+          flex-direction: row;
+          justify-content: center;
+        }
+      }
+
+      /* Contact Button */
       .contact-btn {
-        /* margin-top: 1.8rem; */
         background-color: var(--propload-secondary);
         color: white;
-        /* padding: 0.65rem 1.6rem; */
-        /* border-radius: 0.5rem; */
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
         text-decoration: none;
         font-weight: 500;
-        /* display: inline-block; */
-        transition: background-color 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        flex: 1;
+        max-width: 250px;
+        margin: 0 auto;
+      }
+
+      @media (min-width: 480px) {
+        .contact-btn {
+          flex: 0 1 auto;
+          max-width: none;
+        }
       }
 
       .contact-btn:hover {
         background-color: rgb(42, 81, 97);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(49, 94, 113, 0.2);
       }
 
-      .logout{
+      .contact-btn:active {
+        transform: translateY(0);
+      }
 
+      /* Logout Button */
+      .logout-btn {
+        background-color: #dc2626;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
+        text-decoration: none;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        flex: 1;
+        max-width: 250px;
+        margin: 0 auto;
+      }
 
+      @media (min-width: 480px) {
+        .logout-btn {
+          flex: 0 1 auto;
+          max-width: none;
+        }
+      }
+
+      .logout-btn:hover {
+        background-color: #b91c1c;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+      }
+
+      .logout-btn:active {
+        transform: translateY(0);
+      }
+
+      /* Footer */
+      .footer {
+        text-align: center;
+        padding: 1.5rem 1rem;
+        color: #6b7280;
+        font-size: 0.85rem;
+        background-color: white;
+        border-top: 1px solid #e5e7eb;
+        margin-top: auto;
+      }
+
+      .footer a {
+        color: var(--propload-secondary);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .footer a:hover {
+        text-decoration: underline;
+      }
+
+      /* Loading Animation */
+      @keyframes pulse {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .loading-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      /* Mobile-specific adjustments */
+      @media (max-width: 375px) {
+        .approval-card {
+          padding: 1.5rem 1rem;
+          border-radius: 0.75rem;
+        }
+        
+        h1 {
+          font-size: 1.3rem;
+        }
+        
+        p {
+          font-size: 0.9rem;
+        }
+        
+        .action-buttons {
+          margin-top: 1.5rem;
+        }
+      }
+
+      /* Prevent text from being too wide on large screens */
+      @media (min-width: 1200px) {
+        .approval-wrapper {
+          padding: 2rem;
+        }
+      }
+
+      /* Touch-friendly buttons */
+      button, 
+      .contact-btn, 
+      .logout-btn {
+        min-height: 44px;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Improve readability on small screens */
+      @media (max-width: 480px) {
+        body {
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+        
+        .approval-card {
+          margin: 0 0.5rem;
+        }
       }
     </style>
   </head>
 
   <body>
     <!-- Header -->
-    <div class="shadow-sm w-full px-20 bg-white">
-      <%- include('../partials/landingHeader') %>
-    </div>
+    <header class="header">
+      <h2>Propload Seller Portal</h2>
+    </header>
 
-    <!-- Main -->
+    <!-- Main Content -->
     <div class="approval-wrapper">
       <div class="approval-card">
-        <div class="icon-circle">
+        <div class="icon-circle loading-pulse">
           <i class="bi bi-hourglass-split"></i>
         </div>
 
@@ -148,39 +383,82 @@
 
         <% if (typeof hours !== 'undefined') { %>
         <p class="eta">
-          Estimated remaining time:
-          <strong><%= hours %> hour(s) <%= minutes %> minute(s)</strong>
+          ⏳ Estimated time remaining: 
+          <strong><%= hours %>h <%= minutes %>m</strong>
         </p>
         <% } else { %>
-        <p class="eta">Typical processing time: up to 48 hours</p>
+        <p class="eta">⏳ Typical processing time: 24-48 hours</p>
         <% } %>
 
         <p class="note">
-          Once your verification is complete, you'll gain access to your seller
-          dashboard. We’ll notify you via email when your account is approved.
+          <i class="bi bi-info-circle me-1"></i>
+          Once your verification is complete, you'll gain full access to your seller
+          dashboard. We'll notify you via email when your account is approved.
         </p>
 
-        <div class="m-5 flex items-center space-x-4 pl-5">
-  <a 
-    href="/support" 
-    class="ml-5 contact-btn text-white font-semibold px-4 py-2 rounded-lg shadow"
-  >
-    Contact Support
-  </a>
-
-  <form action="/auth/logout" method="post">
-    <button 
-      type="submit" 
-      class="logout bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg shadow"
-    >
-      Logout
-    </button>
-  </form>
-</div>
-
-
+        <!-- Action Buttons -->
+        <div class="action-buttons">
         
+          <form action="/auth/logout" method="post" class="w-100" style="max-width: 250px; margin: 0 auto;">
+            <button type="submit" class="logout-btn w-100">
+              <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+          </form>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="mt-4 pt-3 border-top">
+          <p class="text-sm text-muted mb-1">
+            <small><i class="bi bi-shield-check me-1"></i> Your data is securely stored</small>
+          </p>
+          
+        </div>
       </div>
     </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <p>&copy; <%= new Date().getFullYear() %> Propload. All rights reserved.</p>
+        <p class="mt-1">
+          Need help? <a href="mailto:support@propload.com">support@propload.com</a> | 
+          <a href="tel:+911234567890">+91 12345 67890</a>
+        </p>
+      </div>
+    </footer>
+
+    <!-- Bootstrap JS (Optional - for any interactive components) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+      // Add subtle animation to the icon
+      document.addEventListener('DOMContentLoaded', function() {
+        const icon = document.querySelector('.icon-circle');
+        
+        // Add a gentle pulse animation on page load
+        setTimeout(() => {
+          icon.style.transform = 'scale(1.05)';
+          icon.style.transition = 'transform 0.3s ease';
+          
+          setTimeout(() => {
+            icon.style.transform = 'scale(1)';
+          }, 300);
+        }, 500);
+        
+        // Improve mobile touch experience
+        const buttons = document.querySelectorAll('button, .contact-btn');
+        buttons.forEach(btn => {
+          btn.addEventListener('touchstart', function() {
+            this.style.opacity = '0.8';
+          });
+          
+          btn.addEventListener('touchend', function() {
+            this.style.opacity = '1';
+          });
+        });
+        
+        
+      });
+    </script>
   </body>
 </html>

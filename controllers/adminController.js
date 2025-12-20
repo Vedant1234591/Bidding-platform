@@ -6,6 +6,9 @@ const Contract = require('../models/Contract');
 const Notice = require('../models/Notice');
 const CertificateService = require('../services/certificateService');
 const statusAutomation = require('../services/statusAutomation');
+const EmailService = require("../services/emailServices");
+
+
 const mongoose = require('mongoose');
 // const mongoose = require("mongoose");
 const cloudinary = require("cloudinary").v2;
@@ -17,23 +20,64 @@ const {
 } = require("../services/emailService");
 
 
-//seler verification
+// ✅ SELLER VERIFICATION BY ADMIN
 exports.VerifySeller = async (req, res) => {
-   
+  try {
+    console.log("🔍 Verifying seller:", req.params.id);
 
-       try {
-        const seller = await Seller.findById(req.params.id);
-        seller.adminVerified = true;
-        await seller.save();
-        req.flash('success', 'Seller verified');
-        res.redirect('back');
-    } catch (err) {
-        console.error('Verify bid error:', err);
-        req.flash('error', 'Could not verify bid');
-        res.redirect('back');
+    // 1️⃣ Find seller
+    const seller = await Seller.findById(req.params.id).populate("userId");
+
+    if (!seller) {
+      req.flash("error", "Seller not found");
+      return res.redirect("back");
     }
-    
-}
+
+    // 2️⃣ Mark as verified
+    seller.adminVerified = true;
+    seller.verifiedAt = new Date();
+    await seller.save();
+
+    console.log("✅ Seller verified:", seller._id);
+
+    const sellerUser = seller.userId;
+
+    // 3️⃣ ✅ CREATE NOTICE FOR SELLER
+    await Notice.create({
+      title: "Seller Account Verified ✅",
+      content: `Congratulations! Your seller account has been verified by admin. You can now fully participate in bidding and projects.`,
+      type: "success",
+      targetAudience: ["seller"],
+      specificUser: sellerUser?._id || null,
+      specificEmail: sellerUser?.email || null,
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      createdBy: req.session?.userId || null
+    });
+
+    console.log("🔔 Seller verification notice created");
+
+    // 4️⃣ ✅ SEND EMAIL TO SELLER
+    if (sellerUser?.email) {
+      try {
+        await EmailService.sendSellerVerified(sellerUser.email, seller.BusinessName || sellerUser.name);
+        console.log("📧 Seller verification email sent");
+      } catch (emailErr) {
+        console.error("❌ Email failed:", emailErr.message);
+      }
+    }
+
+    // 5️⃣ Success message
+    req.flash("success", "Seller verified successfully");
+    return res.redirect("back");
+
+  } catch (err) {
+    console.error("❌ Verify seller error:", err);
+    req.flash("error", "Could not verify seller");
+    return res.redirect("back");
+  }
+};
 
 
 // User Management
@@ -145,53 +189,285 @@ exports.getAllUsers = async (req, res) => {
     return res.redirect('/admin/dashboard');
   }
 };
+// Admin document download function
+exports.downloadUserDocument = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { docType } = req.params;
+    const { taxIndex, docIndex } = req.query;
+
+    console.log(`📥 Admin downloading document: ${docType} for user: ${userId}`);
+
+    // Check if admin is logged in
+    if (!req.user || req.user.role !== 'admin') {
+      req.flash('error', 'Unauthorized access');
+      return res.redirect('/admin/login');
+    }
+
+    // Find the user
+    const user = await User.findById(userId);
+    if (!user) {
+      req.flash('error', 'User not found');
+      return res.redirect('/admin/all-users');
+    }
+
+    // Only sellers have documents
+    if (user.role !== 'seller') {
+      req.flash('error', 'This user does not have documents');
+      return res.redirect('/admin/all-users');
+    }
+
+    // Find seller profile
+    const seller = await Seller.findOne({ userId: userId });
+    if (!seller) {
+      req.flash('error', 'Seller profile not found');
+      return res.redirect('/admin/all-users');
+    }
+
+    // Handle different document types
+    let fileData;
+    let fileName = '';
+
+    if (docType === 'aadhaar') {
+      fileData = seller.Aadhaar;
+      fileName = `aadhaar_${user.name}_${user._id}`;
+    } else if (docType === 'pan') {
+      fileData = seller.Pancard;
+      fileName = `pan_${user.name}_${user._id}`;
+    } else if (docType === 'tax') {
+      if (taxIndex === undefined || docIndex === undefined) {
+        req.flash('error', 'Tax document requires taxIndex and docIndex parameters');
+        return res.redirect(`/admin/users/${userId}`);
+      }
+      
+      const taxIdx = parseInt(taxIndex);
+      const docIdx = parseInt(docIndex);
+      
+      if (!seller.taxAssessments || 
+          !seller.taxAssessments[taxIdx] || 
+          !seller.taxAssessments[taxIdx].documents ||
+          !seller.taxAssessments[taxIdx].documents[docIdx]) {
+        req.flash('error', 'Tax document not found');
+        return res.redirect(`/admin/users/${userId}`);
+      }
+      
+      fileData = seller.taxAssessments[taxIdx].documents[docIdx];
+      const taxAss = seller.taxAssessments[taxIdx];
+      fileName = `tax_${taxAss.pan || 'document'}_${taxAss.assessmentYear || ''}_${docIdx + 1}`;
+    } else {
+      req.flash('error', 'Invalid document type');
+      return res.redirect(`/admin/users/${userId}`);
+    }
+
+    if (!fileData || !fileData.secure_url) {
+      req.flash('error', 'Document not found');
+      return res.redirect(`/admin/users/${userId}`);
+    }
+
+    const fileUrl = fileData.secure_url;
+    console.log(`Downloading ${docType} from: ${fileUrl}`);
+
+    // Download using axios (same logic as seller download)
+    const axios = require('axios');
+    const response = await axios({
+      method: 'GET',
+      url: fileUrl,
+      responseType: 'arraybuffer',
+      timeout: 10000
+    });
+    
+    const buffer = Buffer.from(response.data);
+    console.log(`File size: ${buffer.length} bytes`);
+    
+    // Determine file type
+    let fileType = 'bin';
+    let contentType = 'application/octet-stream';
+    
+    if (buffer.length >= 4) {
+      const firstBytes = buffer.slice(0, 4).toString('hex');
+      
+      if (firstBytes === '25504446') { // PDF
+        fileType = 'pdf';
+        contentType = 'application/pdf';
+      } 
+      else if (firstBytes.startsWith('ffd8')) { // JPEG
+        fileType = 'jpg';
+        contentType = 'image/jpeg';
+      }
+      else if (firstBytes === '89504e47') { // PNG
+        fileType = 'png';
+        contentType = 'image/png';
+      }
+      else {
+        // Check if it's text with PDF marker
+        const asText = buffer.toString('utf8', 0, 100);
+        if (asText.includes('%PDF')) {
+          fileType = 'pdf';
+          contentType = 'application/pdf';
+        }
+      }
+    }
+    
+    // Final filename
+    const finalFileName = `${fileName}.${fileType}`;
+    
+    console.log(`Sending as: ${finalFileName} (${contentType})`);
+    
+    // Set headers
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${finalFileName}"`);
+    res.setHeader('Content-Length', buffer.length);
+    
+    // Send the buffer
+    res.send(buffer);
+    
+  } catch (error) {
+    console.error('❌ Admin document download error:', error);
+    
+    // Fallback PDF
+    try {
+      const PDFDocument = require('pdfkit');
+      const doc = new PDFDocument();
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="document_error.pdf"');
+      
+      doc.pipe(res);
+      doc.fontSize(20).text('Document Download Error', 100, 100);
+      doc.fontSize(12).text('The requested document could not be downloaded.', 100, 150);
+      doc.text(`Error: ${error.message}`, 100, 180);
+      doc.end();
+    } catch (pdfError) {
+      req.flash('error', 'Error downloading document: ' + error.message);
+      res.redirect('/admin/all-users');
+    }
+  }
+};
 
 
 exports.getUserDetails = async (req, res) => {
-    try {
-        const { userId } = req.params;
+  try {
+    const { userId } = req.params;
 
-        const user = await User.findById(userId)
-            .select('name email role companyName phone isActive createdAt lastLogin bio website');
+    // Load user with useful fields
+    const user = await User.findById(userId)
+      .select('name email role companyName phone isActive createdAt lastLogin bio website address profileImage')
+      .lean();
 
-        if (!user) {
-            req.flash('error', 'User not found');
-            return res.redirect('/admin/all-users');
-        }
-
-        let userProjects = [];
-        let userBids = [];
-        let userContracts = [];
-
-        if (user.role === 'customer') {
-            userProjects = await Project.find({ customer: userId })
-                .populate('selectedBid')
-                .sort({ createdAt: -1 });
-        } else if (user.role === 'seller') {
-            userBids = await Bid.find({ seller: userId })
-                .populate('project', 'title category')
-                .sort({ createdAt: -1 });
-
-            userContracts = await Contract.find({ seller: userId })
-                .populate('project', 'title')
-                .populate('customer', 'name')
-                .sort({ createdAt: -1 });
-        }
-
-        res.render('admin/user-details', {
-            user: req.user,
-            currentPage: 'all-users',
-            userProfile: user,
-            userProjects,
-            userBids,
-            userContracts,
-            moment: require('moment')
-        });
-    } catch (error) {
-        console.error('Get user details error:', error);
-        req.flash('error', 'Error loading user details');
-        res.redirect('/admin/all-users');
+    if (!user) {
+      req.flash('error', 'User not found');
+      return res.redirect('/admin/all-users');
     }
+
+    // Containers
+    let userProjects = [];
+    let userBids = [];
+    let userContracts = [];
+    let sellerProfile = null;
+    let sellerExtras = {
+      businessName: '',
+      adminVerified: false,
+      personalDetails: [],
+      businessDetails: [],
+      officeLocations: [],
+      taxAssessments: [],
+      aadhaar: null,
+      pancard: null,
+      _id: null
+    };
+
+    if (user.role === 'customer') {
+      userProjects = await Project.find({ customer: userId })
+        .populate('selectedBid')
+        .sort({ createdAt: -1 })
+        .lean();
+    } else if (user.role === 'seller') {
+      userBids = await Bid.find({ seller: userId })
+        .populate('project', 'title category')
+        .sort({ createdAt: -1 })
+        .lean();
+
+      userContracts = await Contract.find({ seller: userId })
+        .populate('project', 'title')
+        .populate('customer', 'name email')
+        .sort({ createdAt: -1 })
+        .lean();
+
+      sellerProfile = await Seller.findOne({ userId: userId }).lean();
+
+      if (sellerProfile) {
+        sellerExtras._id = sellerProfile._id;
+        sellerExtras.businessName = sellerProfile.BusinessName || sellerProfile.businessName || '';
+        sellerExtras.adminVerified = !!sellerProfile.adminVerified;
+        sellerExtras.personalDetails = sellerProfile.PersonalDetails || [];
+        sellerExtras.businessDetails = sellerProfile.BusinessDetails || [];
+        
+        // ✅ FIXED: Office locations with ALL details
+        sellerExtras.officeLocations = (sellerProfile.officeLocations || []).map(loc => {
+          const address = loc.address || {};
+          return {
+            officeName: loc.officeName || '',
+            address: {
+              state: address.state || '',
+              district: address.district || '',
+              city: address.city || '',
+              pinCode: address.pinCode || '',
+              fullAddress: address.fullAddress || ''
+            },
+            gstin: loc.gstin || '',
+            primary: !!loc.primary,
+            createdAt: loc.createdAt
+          };
+        });
+        
+        // ✅ FIXED: Tax assessments with ALL details including acknowledgment
+        sellerExtras.taxAssessments = (sellerProfile.taxAssessments || []).map((t, index) => ({
+          pan: t.pan || '',
+          itrType: t.itrType || '',
+          assessmentYear: t.assessmentYear || '',
+          ackNumber: t.ackNumber || '', // ✅ Acknowledgment number included
+          profitGainFromBusiness: t.profitGainFromBusiness || 0,
+          grossReceipts: t.grossReceipts || 0,
+          documents: (t.documents || []).map((doc, docIndex) => ({
+            ...doc,
+            downloadUrl: `/admin/users/${userId}/documents/tax?taxIndex=${index}&docIndex=${docIndex}`
+          }))
+        }));
+
+        // Aadhaar / Pancard with download URLs
+        if (sellerProfile.Aadhaar || sellerProfile.aadhaar) {
+          sellerExtras.aadhaar = {
+            ...(sellerProfile.Aadhaar || sellerProfile.aadhaar),
+            downloadUrl: `/admin/users/${userId}/documents/aadhaar`
+          };
+        }
+        
+        if (sellerProfile.Pancard || sellerProfile.pancard) {
+          sellerExtras.pancard = {
+            ...(sellerProfile.Pancard || sellerProfile.pancard),
+            downloadUrl: `/admin/users/${userId}/documents/pan`
+          };
+        }
+      }
+    }
+
+    // Render view
+    return res.render('admin/user-details', {
+      user: req.user,
+      currentPage: 'all-users',
+      userProfile: user,
+      sellerProfile,
+      sellerExtras,
+      userProjects,
+      userBids,
+      userContracts,
+      moment: require('moment')
+    });
+  } catch (error) {
+    console.error('Get user details error:', error);
+    req.flash('error', 'Error loading user details');
+    return res.redirect('/admin/all-users');
+  }
 };
 
 exports.toggleUserStatus = async (req, res) => {
@@ -598,105 +874,152 @@ exports.downloadFinalCertificate = async (req, res) => {
 // };
 
 
-
 // Reject Customer Contract
 exports.rejectCustomerContract = async (req, res) => {
-    try {
-        const { contractId } = req.params;
-        const { rejectionReason, deadlineHours } = req.body;
+  try {
+    const { contractId } = req.params;
+    const { rejectionReason, deadlineHours } = req.body;
 
-        console.log('🔄 Rejecting customer contract:', contractId);
+    const hours = parseInt(deadlineHours, 10) || 48;
+    console.log("🔄 Rejecting customer contract:", contractId, "hours:", hours);
 
-        const contract = await Contract.findById(contractId)
-            .populate('project')
-            .populate('customer')
-            .populate('seller');
+    const contract = await Contract.findById(contractId)
+      .populate("project")
+      .populate("customer")
+      .populate("seller");
 
-        if (!contract) {
-            req.flash('error', 'Contract not found');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        // Reject only customer
-        await contract.rejectContract(
-            req.user._id, 
-            rejectionReason, 
-            'customer', 
-            parseInt(deadlineHours) || 48
-        );
-
-        // Create Notice
-        const Notice = require('../models/Notice');
-        await Notice.create({
-            title: `Contract Requires Correction - ${contract.project.title}`,
-            content: `Your contract requires corrections. Reason: ${rejectionReason}. Please upload corrected contract within ${deadlineHours || 48} hours.`,
-            targetAudience: 'customer',
-            specificUser: contract.customer._id,
-            noticeType: 'error',
-            isActive: true,
-            startDate: new Date(),
-            endDate: contract.currentRejection.deadline,
-        });
-
-        req.flash('success', `Customer contract rejected successfully. Customer has ${deadlineHours || 48} hours to correct.`);
-        res.redirect('/admin/pending-contracts');
-    } catch (error) {
-        console.error('❌ Reject customer contract error:', error);
-        req.flash('error', 'Error rejecting customer contract: ' + error.message);
-        res.redirect('/admin/pending-contracts');
+    if (!contract) {
+      req.flash("error", "Contract not found");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // Reject only customer
+    await contract.rejectContract(
+      req.user._id,
+      rejectionReason,
+      "customer",
+      hours
+    );
+
+    // Use deadline from model if set
+    const deadline =
+      contract.currentRejection?.deadline ||
+      new Date(Date.now() + hours * 60 * 60 * 1000);
+
+    const customer = contract.customer;
+    const customerEmail = customer?.email || null;
+
+    // ✅ Create notice for customer (schema-correct)
+    await Notice.create({
+      title: `Contract Requires Correction - ${contract.project.title}`,
+      content: `Your contract requires corrections. Reason: ${
+        rejectionReason || "No detailed reason provided."
+      }. Please upload corrected contract within ${hours} hours.`,
+      targetAudience: ["customer"],
+      specificUser: customer?._id || null,
+      specificEmail: customerEmail ? customerEmail.toLowerCase() : null,
+      type: "warning",
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      endDate: deadline,
+      createdBy: req.user._id,
+    });
+
+    // ✉️ Email to customer
+    if (customerEmail) {
+      await EmailService.sendCustomerContractRejected(
+        customerEmail,
+        contract.project.title,
+        rejectionReason,
+        hours
+      );
+    }
+
+    req.flash(
+      "success",
+      `Customer contract rejected successfully. Customer has ${hours} hours to correct.`
+    );
+    res.redirect("/admin/pending-contracts");
+  } catch (error) {
+    console.error("❌ Reject customer contract error:", error);
+    req.flash("error", "Error rejecting customer contract: " + error.message);
+    res.redirect("/admin/pending-contracts");
+  }
 };
 
 // Reject Seller Contract
 exports.rejectSellerContract = async (req, res) => {
-    try {
-        const { contractId } = req.params;
-        const { rejectionReason, deadlineHours } = req.body;
+  try {
+    const { contractId } = req.params;
+    const { rejectionReason, deadlineHours } = req.body;
 
-        console.log('🔄 Rejecting seller contract:', contractId);
+    const hours = parseInt(deadlineHours, 10) || 48;
+    console.log("🔄 Rejecting seller contract:", contractId, "hours:", hours);
 
-        const contract = await Contract.findById(contractId)
-            .populate('project')
-            .populate('customer')
-            .populate('seller');
+    const contract = await Contract.findById(contractId)
+      .populate("project")
+      .populate("customer")
+      .populate("seller");
 
-        if (!contract) {
-            req.flash('error', 'Contract not found');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        // Reject only seller
-        await contract.rejectContract(
-            req.user._id, 
-            rejectionReason, 
-            'seller', 
-            parseInt(deadlineHours) || 48
-        );
-
-        // Create Notice
-        const Notice = require('../models/Notice');
-        await Notice.create({
-            title: `Contract Requires Correction - ${contract.project.title}`,
-            content: `Your contract requires corrections. Reason: ${rejectionReason}. Please upload corrected contract within ${deadlineHours || 48} hours.`,
-            targetAudience: 'seller',
-            specificUser: contract.seller._id,
-            noticeType: 'error',
-            isActive: true,
-            startDate: new Date(),
-            endDate: contract.currentRejection.deadline,
-        });
-
-        req.flash('success', `Seller contract rejected successfully. Seller has ${deadlineHours || 48} hours to correct.`);
-        res.redirect('/admin/pending-contracts');
-    } catch (error) {
-        console.error('❌ Reject seller contract error:', error);
-        req.flash('error', 'Error rejecting seller contract: ' + error.message);
-        res.redirect('/admin/pending-contracts');
+    if (!contract) {
+      req.flash("error", "Contract not found");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // Reject only seller
+    await contract.rejectContract(
+      req.user._id,
+      rejectionReason,
+      "seller",
+      hours
+    );
+
+    const deadline =
+      contract.currentRejection?.deadline ||
+      new Date(Date.now() + hours * 60 * 60 * 1000);
+
+    const seller = contract.seller;
+    const sellerEmail = seller?.email || null;
+
+    // ✅ Create notice for seller (schema-correct)
+    await Notice.create({
+      title: `Contract Requires Correction - ${contract.project.title}`,
+      content: `Your contract requires corrections. Reason: ${
+        rejectionReason || "No detailed reason provided."
+      }. Please upload corrected contract within ${hours} hours.`,
+      targetAudience: ["seller"],
+      specificUser: seller?._id || null,
+      specificEmail: sellerEmail ? sellerEmail.toLowerCase() : null,
+      type: "warning",
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      endDate: deadline,
+      createdBy: req.user._id,
+    });
+
+    // ✉️ Email to seller
+    if (sellerEmail) {
+      await EmailService.sendSellerContractRejected(
+        sellerEmail,
+        contract.project.title,
+        rejectionReason,
+        hours
+      );
+    }
+
+    req.flash(
+      "success",
+      `Seller contract rejected successfully. Seller has ${hours} hours to correct.`
+    );
+    res.redirect("/admin/pending-contracts");
+  } catch (error) {
+    console.error("❌ Reject seller contract error:", error);
+    req.flash("error", "Error rejecting seller contract: " + error.message);
+    res.redirect("/admin/pending-contracts");
+  }
 };
-
-
-
 
 
 
@@ -768,132 +1091,160 @@ exports.rejectContractWithRemarks = async (req, res) => {
 
 
 
-// Enhanced Approve Contract with PDF Generation
+// Enhanced Approve Contract with PDF Generation + Notices + Email
 exports.approveContract = async (req, res) => {
-    try {
-        const { contractId } = req.params;
-        const { adminNotes } = req.body;
+  try {
+    const { contractId } = req.params;
+    const { adminNotes } = req.body;
 
-        console.log('🔄 Approving contract:', contractId);
+    console.log("🔄 Approving contract:", contractId);
 
-        // Find contract with all related data
-        const contract = await Contract.findById(contractId)
-            .populate('project')
-            .populate('bid')
-            .populate('customer')
-            .populate('seller');
+    // Find contract with all related data
+    const contract = await Contract.findById(contractId)
+      .populate("project")
+      .populate("bid")
+      .populate("customer")
+      .populate("seller");
 
-        if (!contract) {
-            req.flash('error', 'Contract not found');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        // Verify both parties have uploaded signed contracts
-        if (!contract.customerSignedContract || !contract.customerSignedContract.url) {
-            req.flash('error', 'Customer has not uploaded signed contract');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        if (!contract.sellerSignedContract || !contract.sellerSignedContract.url) {
-            req.flash('error', 'Seller has not uploaded signed contract');
-            return res.redirect('/admin/pending-contracts');
-        }
-
-        console.log('📜 Generating completion certificate...');
-
-        // Generate completion certificate
-        const PDFGenerator = require('../services/pdfGenerator');
-        const certificate = await PDFGenerator.generateCertificate(
-            contract.bid,
-            contract.project,
-            contract.customer,
-            contract.seller
-        );
-
-        console.log('✅ Certificate generated:', certificate ? 'Yes' : 'No');
-
-        // Update contract with approval and certificate - USING CORRECT FIELD NAMES
-        contract.status = 'completed';
-        contract.adminApproved = true;
-        contract.adminApprovedAt = new Date();
-        contract.adminApprovedBy = req.user._id; // FIXED: adminApprovedBy instead of approvedBy
-        contract.adminNotes = adminNotes;
-
-        // Store the final certificate
-        contract.finalCertificate = {
-            public_id: certificate.public_id,
-            url: certificate.secure_url,
-            filename: `completion_certificate_${contract._id}.pdf`,
-            bytes: certificate.bytes,
-            generatedAt: new Date()
-        };
-
-        contract.updatedAt = new Date();
-
-        await contract.save();
-        console.log('✅ Contract approved:', contract._id);
-
-        // Update bid status with certificate
-        if (contract.bid) {
-            const bid = await Bid.findById(contract.bid._id);
-            if (bid) {
-                bid.status = 'completed';
-                bid.adminVerified = true;
-                bid.certificateGenerated = true;
-                bid.certificateUrl = certificate.secure_url;
-                bid.certificatePublicId = certificate.public_id;
-                bid.certificateGeneratedAt = new Date();
-                bid.updatedAt = new Date();
-                await bid.save();
-                console.log('✅ Bid updated:', bid._id);
-            }
-        }
-
-        // Update project status
-        if (contract.project) {
-            const project = await Project.findById(contract.project._id);
-            if (project) {
-                project.status = 'completed';
-                project.completedAt = new Date();
-                project.updatedAt = new Date();
-                await project.save();
-                console.log('✅ Project completed:', project._id);
-            }
-        }
-
-        // Create success notices for both parties
-        const Notice = require('../models/Notice');
-        await Notice.create({
-            title: `Contract Approved - ${contract.project.title}`,
-            content: `Your contract has been approved by admin! Completion certificate is now available for download.${adminNotes ? ` Admin Notes: ${adminNotes}` : ''}`,
-            targetAudience: 'customer',
-            specificUser: contract.customer._id,
-            noticeType: 'success',
-            isActive: true,
-            startDate: new Date(),
-            endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-        });
-
-        await Notice.create({
-            title: `Contract Approved - ${contract.project.title}`,
-            content: `Your contract has been approved by admin! Completion certificate is now available for download.${adminNotes ? ` Admin Notes: ${adminNotes}` : ''}`,
-            targetAudience: 'seller',
-            specificUser: contract.seller._id,
-            noticeType: 'success',
-            isActive: true,
-            startDate: new Date(),
-            endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-        });
-
-        req.flash('success', 'Contract approved successfully! Completion certificate generated.');
-        res.redirect('/admin/pending-contracts');
-
-    } catch (error) {
-        console.error('❌ Approve contract error:', error);
-        req.flash('error', 'Error approving contract: ' + error.message);
-        res.redirect('/admin/pending-contracts');
+    if (!contract) {
+      req.flash("error", "Contract not found");
+      return res.redirect("/admin/pending-contracts");
     }
+
+    // Verify both parties have uploaded signed contracts
+    if (!contract.customerSignedContract || !contract.customerSignedContract.url) {
+      req.flash("error", "Customer has not uploaded signed contract");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    if (!contract.sellerSignedContract || !contract.sellerSignedContract.url) {
+      req.flash("error", "Seller has not uploaded signed contract");
+      return res.redirect("/admin/pending-contracts");
+    }
+
+    console.log("📜 Generating completion certificate...");
+
+    const PDFGenerator = require("../services/pdfGenerator");
+    const certificate = await PDFGenerator.generateCertificate(
+      contract.bid,
+      contract.project,
+      contract.customer,
+      contract.seller
+    );
+
+    console.log("✅ Certificate generated:", !!certificate);
+
+    // Update contract with approval and certificate
+    contract.status = "completed";
+    contract.adminApproved = true;
+    contract.adminApprovedAt = new Date();
+    contract.adminApprovedBy = req.user._id;
+    contract.adminNotes = adminNotes || contract.adminNotes;
+
+    if (certificate) {
+      contract.finalCertificate = {
+        public_id: certificate.public_id,
+        url: certificate.secure_url,
+        filename: `completion_certificate_${contract._id}.pdf`,
+        bytes: certificate.bytes,
+        generatedAt: new Date(),
+      };
+    }
+
+    contract.updatedAt = new Date();
+    await contract.save();
+    console.log("✅ Contract approved:", contract._id);
+
+    // Update bid status with certificate
+    if (contract.bid) {
+      const bid = await Bid.findById(contract.bid._id);
+      if (bid) {
+        bid.status = "completed";
+        bid.adminVerified = true;
+        bid.certificateGenerated = !!certificate;
+        bid.certificateUrl = certificate?.secure_url || bid.certificateUrl;
+        bid.certificatePublicId = certificate?.public_id || bid.certificatePublicId;
+        bid.certificateGeneratedAt = new Date();
+        bid.updatedAt = new Date();
+        await bid.save();
+        console.log("✅ Bid updated:", bid._id);
+      }
+    }
+
+    // Update project status
+    if (contract.project) {
+      const project = await Project.findById(contract.project._id);
+      if (project) {
+        project.status = "completed";
+        project.completedAt = new Date();
+        project.updatedAt = new Date();
+        await project.save();
+        console.log("✅ Project completed:", project._id);
+      }
+    }
+
+    // ─── Notices for both parties (schema-correct) ─────────────────
+    const customer = contract.customer;
+    const seller = contract.seller;
+    const customerEmail = customer?.email || null;
+    const sellerEmail = seller?.email || null;
+
+    const baseContentCustomer = `Your contract has been approved by admin and the project is now completed.${
+      adminNotes ? ` Admin Notes: ${adminNotes}` : ""
+    }`;
+
+    const baseContentSeller = `Your contract has been approved by admin and the project is now completed.${
+      adminNotes ? ` Admin Notes: ${adminNotes}` : ""
+    }`;
+
+    await Notice.create({
+      title: `Contract Approved - ${contract.project.title}`,
+      content: baseContentCustomer,
+      targetAudience: "customer",
+      specificUser: customer?._id || null,
+      specificEmail: customerEmail ? customerEmail.toLowerCase() : null,
+      type: "success",
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdBy: req.user._id,
+    });
+
+    await Notice.create({
+      title: `Contract Approved - ${contract.project.title}`,
+      content: baseContentSeller,
+      targetAudience: "seller",
+      specificUser: seller?._id || null,
+      specificEmail: sellerEmail ? sellerEmail.toLowerCase() : null,
+      type: "success",
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdBy: req.user._id,
+    });
+
+    // ✉️ Email both parties about approval + certificate
+    await EmailService.sendContractApprovedNotification (
+      customerEmail,
+      sellerEmail,
+      contract.project.title,
+      certificate?.secure_url || null
+    );
+
+    req.flash(
+      "success",
+      "Contract approved successfully! Completion certificate generated."
+    );
+    res.redirect("/admin/pending-contracts");
+  } catch (error) {
+    console.error("❌ Approve contract error:", error);
+    req.flash("error", "Error approving contract: " + error.message);
+    res.redirect("/admin/pending-contracts");
+  }
 };
+
 // Enhanced Reject Contract with detailed feedback
 exports.rejectContract = async (req, res) => {
     try {
@@ -1771,6 +2122,11 @@ exports.autoProcessAll = async (req, res) => {
     }
 };
 
+// at top of file (if not already)
+// const User = require('../models/User'); // likely already required
+// const Notice = require('../models/Notice');
+// const emailService = require('../services/emailService'); // adjust path
+
 exports.createNotice = async (req, res) => {
   try {
     const { 
@@ -1811,7 +2167,7 @@ exports.createNotice = async (req, res) => {
       specificUser = user._id;
       targetId = user._id;
       
-      // If specific user is found, target audience becomes that user's role
+      // If specific user is found, target audience becomes that user's role (for display only)
       if (user.role === 'customer') {
         audienceArray = ['customer'];
       } else if (user.role === 'seller') {
@@ -1831,7 +2187,7 @@ exports.createNotice = async (req, res) => {
       return res.redirect('/admin/notices');
     }
 
-    // Create notice
+    // Build notice data
     const noticeData = {
       title: title.trim(),
       content: content.trim(),
@@ -1851,42 +2207,122 @@ exports.createNotice = async (req, res) => {
       noticeData.targetId = targetId;
     }
 
+    // Create notice in DB first
     const notice = await Notice.create(noticeData);
 
-    req.flash('success', specificEmail 
-      ? `Notice created and sent to ${specificEmail}` 
-      : `Notice created successfully for ${audienceArray.join(', ')}`);
+    // Determine recipients
+    let recipientUsers = [];
+
+    if (specificEmail && specificEmail.trim() !== '') {
+      // Only the specific user
+      const user = await User.findOne({ email: specificEmail.trim().toLowerCase() })
+                             .select('email name role')
+                             .lean();
+      if (user) recipientUsers.push(user);
+    } else {
+      // No specific email: send to selected audience(s)
+      // If audience contains 'all', send to everyone active
+      if (audienceArray.includes('all')) {
+        recipientUsers = await User.find({ isActive: true }).select('email name role').lean();
+      } else {
+        // Build query by roles in audienceArray
+        const roles = audienceArray.filter(a => ['customer','seller','admin'].includes(a));
+        if (roles.length > 0) {
+          recipientUsers = await User.find({ role: { $in: roles }, isActive: true })
+                                     .select('email name role').lean();
+        } else {
+          // fallback: none — no recipients
+          recipientUsers = [];
+        }
+      }
+    }
+
+    // Prepare email sending (non-blocking batch but we will wait for results to show counts)
+    const adminEmailFrom ="bt23ec019@nitmz.ac.in" 
+
+    // Map recipients to email promises
+    const emailPromises = recipientUsers.map(u => {
+      const recipientEmail = u.email;
+      // Use a dedicated email function for notices (see service below)
+      return EmailService.sendNoticeEmail(recipientEmail, {
+        title: notice.title,
+        content: notice.content,
+        type: notice.type,
+        priority: notice.priority,
+        targetAudience: notice.targetAudience,
+        specificUser: notice.specificUser || null,
+        createdBy: req.user._id,
+        recipientName: u.name,
+        recipientRole: u.role,
+        noticeId: notice._id
+      }).then(info => ({ status: 'fulfilled', email: recipientEmail, info }))
+        .catch(err => ({ status: 'rejected', email: recipientEmail, reason: err && err.message ? err.message : err }));
+    });
+
+    // If no recipients, skip sending and inform admin
+    let results = [];
+    if (emailPromises.length > 0) {
+      // Wait for all sends to settle so we can report counts (this avoids unhandled rejections)
+      results = await Promise.all(emailPromises);
+    }
+
+    // Count successes/failures
+    const successCount = results.filter(r => r.status === 'fulfilled').length;
+    const failCount = results.filter(r => r.status === 'rejected').length;
+
+    // Prepare flash message
+    if (specificEmail && specificEmail.trim() !== '') {
+      req.flash('success', `Notice created and sent to ${specificEmail}`);
+    } else {
+      req.flash('success', `Notice created successfully. Emails sent: ${successCount}. Failed: ${failCount}.`);
+    }
     
-    res.redirect('/admin/notices');
+    return res.redirect('/admin/notices');
   } catch (error) {
     console.error('Create notice error:', error);
-    req.flash('error', 'Error creating notice: ' + error.message);
-    res.redirect('/admin/notices');
+    req.flash('error', 'Error creating notice: ' + (error.message || error));
+    return res.redirect('/admin/notices');
   }
 };
 
-// Admin Get All Notices
+
+// Admin Get All Notices - but only those targeted for this admin
 exports.getNotices = async (req, res) => {
   try {
-    const notices = await Notice.find()
-      .populate('createdBy', 'name email')
-      .populate('specificUser', 'name email role')
+    const userId = req.user?._id;
+    const userEmail = req.user?.email;
+
+    const notices = await Notice.find({
+      $or: [
+        // targetAudience is an array, so use $in
+        { targetAudience: { $in: ["all", "admin"] } },
+
+        // specifically targeted to this admin
+        { specificUser: userId },
+        { targetId: userId },
+        { specificEmail: userEmail }
+      ]
+    })
+      .populate("createdBy", "name email")
+      .populate("specificUser", "name email role")
       .sort({ createdAt: -1 });
 
-    // Get unique users for email dropdown suggestions
-    const users = await User.find({}, 'name email role').limit(50).sort({ name: 1 });
+    // Users for dropdown suggestions (unchanged)
+    const users = await User.find({}, "name email role")
+      .limit(50)
+      .sort({ name: 1 });
 
-    res.render('admin/notices', {
+    res.render("admin/notices", {
       user: req.user,
-      currentPage: 'notices',
+      currentPage: "notices",
       notices,
       users
     });
   } catch (error) {
-    console.error('Get notices error:', error);
-    res.status(500).render('error', { 
-      message: 'Error loading notices',
-      error: error.message 
+    console.error("Get notices error:", error);
+    res.status(500).render("error", {
+      message: "Error loading notices",
+      error: error.message
     });
   }
 };
@@ -2012,6 +2448,7 @@ exports.generateCertificate = async (req, res) => {
 
 
 // NEW: Project verification workflow methods
+// NEW: Project verification workflow methods
 exports.verifyProject = async (req, res) => {
   try {
     const projectId = req.params.projectId;
@@ -2025,9 +2462,78 @@ exports.verifyProject = async (req, res) => {
       return res.redirect('/admin/all-projects');
     }
 
+    // Convert to plain object for EJS rendering
+    const projectObj = project.toObject();
+    
+    // Ensure documents array is properly formatted with download URLs
+    if (projectObj.documents && Array.isArray(projectObj.documents)) {
+      projectObj.documents = projectObj.documents.map((doc, index) => {
+        // Extract file extension from original name or format
+        let fileExtension = '';
+        let originalFileName = '';
+        
+        if (doc.originalName) {
+          originalFileName = doc.originalName;
+          const match = doc.originalName.match(/\.(\w+)$/);
+          fileExtension = match ? match[1] : '';
+        } else if (doc.filename) {
+          originalFileName = doc.filename;
+          const match = doc.filename.match(/\.(\w+)$/);
+          fileExtension = match ? match[1] : '';
+        }
+        
+        if (!fileExtension && doc.format) {
+          fileExtension = doc.format.toLowerCase();
+        }
+        
+        // Generate download URL with fl_attachment transformation
+        let downloadUrl = doc.url;
+        if (originalFileName || fileExtension) {
+          const filename = originalFileName || `document_${index + 1}.${fileExtension}`;
+          // Create download URL with Cloudinary's fl_attachment transformation
+          downloadUrl = doc.url.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(filename)}/`);
+        }
+        
+        // Generate preview URL (original URL for viewing)
+        let previewUrl = doc.url;
+        
+        // For PDFs, we can add .pdf extension to help browsers recognize it
+        if (fileExtension === 'pdf' && !previewUrl.endsWith('.pdf')) {
+          previewUrl = doc.url + '.pdf';
+        }
+        
+        return {
+          url: doc.url || '',
+          public_id: doc.public_id || '',
+          filename: doc.filename || '',
+          originalName: originalFileName || doc.filename || '',
+          format: fileExtension || doc.format || '',
+          bytes: doc.bytes || 0,
+          uploadedAt: doc.uploadedAt || project.createdAt || new Date(),
+          downloadUrl: downloadUrl,
+          previewUrl: previewUrl,
+          fileExtension: fileExtension
+        };
+      });
+    }
+
+    // Ensure images array is properly formatted
+    if (projectObj.images && Array.isArray(projectObj.images)) {
+      projectObj.images = projectObj.images.map(img => ({
+        url: img.url || '',
+        public_id: img.public_id || '',
+        filename: img.filename || '',
+        format: img.format || '',
+        bytes: img.bytes || 0,
+        width: img.width || 0,
+        height: img.height || 0,
+        createdAt: img.createdAt || project.createdAt || new Date()
+      }));
+    }
+
     res.render('admin/project-verification', {
       user: req.user,
-      project: project,
+      project: projectObj,
       moment: require('moment')
     });
   } catch (error) {
@@ -2037,68 +2543,131 @@ exports.verifyProject = async (req, res) => {
   }
 };
 
-// NEW: Approve project and start bidding
 exports.approveProject = async (req, res) => {
   try {
     const { projectId } = req.params;
     const { remarks } = req.body;
 
-    // populate customer so we have email
-    const project = await Project.findById(projectId).populate("customer");
+    const project = await Project.findById(projectId).populate(
+      "customer",
+      "name email"
+    );
+
     if (!project) {
-      req.flash('error', 'Project not found');
-      return res.redirect('/admin/all-projects');
+      req.flash("error", "Project not found");
+      return res.redirect("/admin/all-projects");
     }
 
-    // Use the method from Project model
+    // ✅ Approve via model method
     await project.approveByAdmin(req.user._id);
 
-    // Notify customer (Notice)
-    const Notice = require('../models/Notice');
+    const Notice = require("../models/Notice");
+    const Seller = require("../models/Seller");
+
+    // ✅ ========== CUSTOMER NOTICE ==========
     await Notice.create({
-      targetId: project.customer._id,
       title: `Project Approved - ${project.title}`,
-      content: `Your project "${project.title}" has been approved by admin and bidding is now active.${remarks ? ` Admin Remarks: ${remarks}` : ''}`,
-      targetAudience: 'customer',
-      specificUser: project.customer,
-      noticeType: 'success',
+      content: `Your project "${project.title}" has been approved by admin and bidding is now active.${
+        remarks ? ` Admin Remarks: ${remarks}` : ""
+      }`,
+      targetAudience: "customer",
+      specificUser: project.customer._id,
+      specificEmail: project.customer.email?.toLowerCase() || null,
+      noticeType: "success",
       isActive: true,
       startDate: new Date(),
       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdBy: req.user._id
     });
 
-    // 🔔 EMAIL: Project Approved (Customer)
-    if (project.customer && project.customer.email) {
-      try {
-        await sendProjectApprovedMail(project.customer.email, project, remarks);
-        console.log("📩 Approval email sent to customer");
-      } catch (err) {
-        console.error("❌ Error sending approval email:", err.message);
+    // ✅ ========== EMAIL TO CUSTOMER ==========
+    await EmailService.sendProjectApproved(
+      project.customer.email,
+      project.title,
+      remarks || ""
+    );
+
+    // ✅ ========== FIND SELLERS WITH MATCHING PINCODE ==========
+    const projectPincode = project.location.zipCode;
+    
+    // Find sellers whose primary office location has the same pincode
+    const matchingSellers = await Seller.find({
+      'officeLocations.address.pinCode': projectPincode,
+      adminVerified: true // Only verified sellers
+    }).populate('userId', 'email name');
+
+    console.log(`📍 Found ${matchingSellers.length} verified sellers with pincode ${projectPincode}`);
+
+    // ✅ ========== NOTICE & EMAIL TO MATCHING SELLERS ==========
+    const sellerNotices = [];
+    let emailSuccessCount = 0;
+    let emailErrorCount = 0;
+
+    for (const seller of matchingSellers) {
+      if (seller.userId && seller.userId.email) {
+        const sellerName = seller.userId.name || seller.BusinessName || "Seller";
+        const sellerEmail = seller.userId.email.toLowerCase();
+
+        // Create notice for seller
+        sellerNotices.push({
+          title: `New Project in Your Area - ${project.title}`,
+          content: `A new project "${project.title}" has been posted in your area (Pincode: ${projectPincode}). The project is now open for bidding.`,
+          targetAudience: "seller",
+          specificUser: seller.userId._id,
+          specificEmail: sellerEmail,
+          noticeType: "info",
+          isActive: true,
+          startDate: new Date(),
+          endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          createdBy: req.user._id,
+          createdAt: new Date()
+        });
+
+        // Send email using the dedicated function
+        try {
+          await EmailService.sendNewProjectInArea(
+            sellerEmail,
+            project.title,
+            projectPincode,
+            sellerName
+          );
+          console.log(`✅ Sent new project in area email to: ${sellerEmail}`);
+          emailSuccessCount++;
+        } catch (emailError) {
+          console.error(`❌ Failed to send email to ${sellerEmail}:`, emailError.message);
+          emailErrorCount++;
+        }
       }
     }
 
-    // Notify all sellers (kept as is)
-    await Notice.create({
-      title: `New Project Available - ${project.title}`,
-      content: `A new project "${project.title}" is now available for bidding in ${project.category}.`,
-      targetAudience: 'seller',
-      noticeType: 'info',
-      isActive: true,
-      startDate: new Date(),
-      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    // Batch insert seller notices
+    if (sellerNotices.length > 0) {
+      await Notice.insertMany(sellerNotices);
+      console.log(`📝 Created ${sellerNotices.length} notices for sellers`);
+    }
 
-    req.flash('success', 'Project approved successfully! Bidding is now active.');
-    res.redirect('/admin/all-projects');
+    // Flash message with results
+    let flashMessage = `Project approved successfully! Bidding is now active.`;
+    
+    if (matchingSellers.length > 0) {
+      flashMessage += ` Notified ${matchingSellers.length} sellers in the area (${emailSuccessCount} emails sent successfully`;
+      if (emailErrorCount > 0) {
+        flashMessage += `, ${emailErrorCount} failed`;
+      }
+      flashMessage += `).`;
+    } else {
+      flashMessage += ` No sellers found with matching pincode (${projectPincode}).`;
+    }
+
+    req.flash("success", flashMessage);
+    res.redirect("/admin/all-projects");
   } catch (error) {
-    console.error('Approve project error:', error);
-    req.flash('error', 'Error approving project');
-    res.redirect('/admin/all-projects');
+    console.error("Approve project error:", error);
+    req.flash("error", "Error approving project");
+    res.redirect("/admin/all-projects");
   }
 };
 
-
-// NEW: Reject project with remarks
 exports.rejectProject = async (req, res) => {
   try {
     const { projectId } = req.params;
@@ -2109,42 +2678,44 @@ exports.rejectProject = async (req, res) => {
       return res.redirect('/admin/all-projects');
     }
 
-    const project = await Project.findById(projectId).populate("customer");
+    const project = await Project.findById(projectId).populate("customer", "name email");
     if (!project) {
       req.flash('error', 'Project not found');
       return res.redirect('/admin/all-projects');
     }
 
-    // Use the method from Project model (sets status to defected)
+    // ✅ Reject project
     await project.rejectByAdmin(req.user._id, remarks);
 
     const Notice = require('../models/Notice');
 
-    // Notify customer (in-app notice)
+    // ✅ CUSTOMER NOTICE
     await Notice.create({
       targetId: project.customer._id,
-      title: `Project Defected - ${project.title}`,
-      content: `Your project "${project.title}" has been defected by admin. Remarks: ${remarks}. Please edit and resubmit the project.`,
-      targetAudience: 'customer',
-      specificUser: project.customer,
-      noticeType: 'error',
+      specificUser: project.customer._id,
+      specificEmail: project.customer.email?.toLowerCase() || null,
+
+      title: `Project Rejected - ${project.title}`,
+      content: `Your project "${project.title}" has been rejected by admin. Remarks: ${remarks}. Please edit and resubmit.`,
+
+      targetAudience: ["customer"],
+      type: "warning",
       isActive: true,
       startDate: new Date(),
       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdBy: req.user._id
     });
 
-    // 🔔 EMAIL: Project Defected (Customer) – uses "defected" wording
-    if (project.customer && project.customer.email) {
-      try {
-        await sendProjectDefectedMail(project.customer.email, project, remarks);
-        console.log("📩 Defected (rejected) email sent to customer");
-      } catch (err) {
-        console.error("❌ Error sending defected email:", err.message);
-      }
-    }
+    // ✅ CUSTOMER EMAIL
+    await EmailService.sendProjectRejected(
+      project.customer.email,
+      project.title,
+      remarks
+    );
 
-    req.flash('success', 'Project rejected (defected) successfully. Customer has been notified.');
+    req.flash('success', 'Project rejected successfully. Customer has been notified.');
     res.redirect('/admin/all-projects');
+
   } catch (error) {
     console.error('Reject project error:', error);
     req.flash('error', 'Error rejecting project');
@@ -2153,7 +2724,7 @@ exports.rejectProject = async (req, res) => {
 };
 
 
-// UPDATED: Dashboard to show pending projects
+// UPDATED: Dashboard to show pending projects + admin notices
 exports.getDashboard = async (req, res) => {
   try {
     const totalUsers = await User.countDocuments();
@@ -2174,29 +2745,44 @@ exports.getDashboard = async (req, res) => {
       .populate('seller', 'name companyName')
       .populate('bid', 'amount');
 
-    // NEW: Get pending projects for verification
+    // Pending projects for verification
     const pendingProjects = await Project.find({ 
       adminStatus: 'pending' 
     })
-    .populate('customer', 'name email')
-    .sort({ createdAt: -1 })
-    .limit(10);
+      .populate('customer', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(10);
+
+    // 🔹 NEW: Notices targeted to this admin
+    const adminNotices = await Notice.find({
+      isActive: true,
+      $or: [
+        { targetAudience: 'all' },
+        { targetAudience: 'admin' },
+        { specificUser: req.user?._id },
+        { targetId: req.user?._id },
+        { specificEmail: req.user?.email },
+      ],
+    })
+      .sort({ createdAt: -1 })   // latest first
+      .limit(10);                // you can change this
 
     res.render('admin/dashboard', {
       user: req.user,
-         active: 'dashboard',
+      active: 'dashboard',
       stats: {
         totalUsers,
-        totalProjects, 
+        totalProjects,
         totalBids,
         pendingContracts,
         activeProjects,
         submittedBids,
         pendingProjects: pendingProjects.length
       },
-      recentProjects,
+      recentProjects,          // still used at top for "Projects Pending Verification"
       pendingVerifications,
-      pendingProjects: pendingProjects || []
+      pendingProjects: pendingProjects || [],
+      notices: adminNotices    // 🔹 pass notices to EJS
     });
   } catch (error) {
     console.error('Admin dashboard error:', error);
@@ -2307,6 +2893,60 @@ exports.getAllProjects = async (req, res) => {
     res.redirect("/admin/dashboard");
   }
 };
+
+exports.getverifySignature = async (req,res)=>{
+  res.render('admin/verifyContract', {
+    result: null,
+    error: null
+  });
+}
+
+
+const axios = require('axios');
+const FormData = require('form-data');
+
+exports.verifySignature = async (req, res) => {
+  try {
+    if (!req.files || !req.files.file1 || !req.files.file2) {
+      return res.render('admin/verifyContract', {
+        result: null,
+        error: 'Both files are required'
+      });
+    }
+
+    const file1 = req.files.file1[0];
+    const file2 = req.files.file2[0];
+
+    const form = new FormData();
+    form.append('file1', file1.buffer, file1.originalname);
+    form.append('file2', file2.buffer, file2.originalname);
+
+    const response = await axios.post(
+      `${process.env.ML_SERVICE_URL}/verify`,
+      form,
+      {
+        headers: form.getHeaders(),
+        timeout: 60000
+      }
+    );
+
+    // 🔥 THIS IS THE KEY PART
+    return res.render('admin/verifyContract', {
+      result: response.data,
+      error: null
+    });
+
+  } catch (err) {
+    console.error('Signature verification error:', err.message);
+
+    return res.render('admin/verifyContract', {
+      result: null,
+      error: 'Signature verification failed'
+    });
+  }
+};
+
+
 
 
 

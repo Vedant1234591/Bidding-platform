@@ -117,9 +117,27 @@ const projectSchema = new mongoose.Schema({
     queuePositionCounter: {
       type: Number,
       default: 4
-    }
-  },
-
+    },
+     promotions: [{
+      defectedBid: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Bid'
+      },
+      promotedBid: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Bid'
+      },
+      promotedSeller: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      promotedAt: Date,
+      noticeSent: {
+        type: Boolean,
+        default: false
+      }
+    }]
+ },
   // Final Round Winner
   finalWinner: {
     bid: {
@@ -258,13 +276,48 @@ const projectSchema = new mongoose.Schema({
   isArchived: { type: Boolean, default: false },
   archivedAt: Date
 });
-
-// ============ ENHANCED METHODS FOR 2-ROUND BIDDING SYSTEM ============
-
-// Method to complete round 1 and auto-select top 3 + waiting queue
-// Method to complete round 1 and auto-select top 3 + waiting queue
-// Method to complete round 1 and auto-select top 3 + waiting queue
-// Method to complete round 1 and auto-select top 3 + waiting queue - FIXED VERSION
+// Pre-save middleware
+projectSchema.pre('save', function(next) {
+  this.updatedAt = Date.now();
+  
+  // Calculate duration in days
+  if (this.timeline.startDate && this.timeline.endDate) {
+    const durationMs = this.timeline.endDate - this.timeline.startDate;
+    this.timeline.duration = Math.ceil(durationMs / (1000 * 60 * 60* 24));
+  }
+  
+  // Set featured image if not set and images exist
+  if (!this.featuredImage?.url && this.images.length > 0) {
+    this.featuredImage = {
+      public_id: this.images[0].public_id,
+      url: this.images[0].url
+    };
+  }
+  
+  // Handle admin status changes
+  if (this.adminStatus === 'approved' && this.status === 'pending') {
+    this.status = 'active';
+    this.bidSettings.isActive = true;
+    this.isPublic = true;
+    
+    // Start Round 1 bidding
+    if (!this.biddingRounds.round1.startDate) {
+      this.biddingRounds.round1.startDate = new Date();
+      this.biddingRounds.round1.endDate = this.bidSettings.bidEndDate;
+      this.biddingRounds.round1.status = 'active';
+      this.biddingRounds.currentRound = 1;
+    }
+  }
+  
+  // Handle rejected/defected status
+  if (this.adminStatus === 'rejected') {
+    this.status = 'defected';
+    this.bidSettings.isActive = false;
+    this.isPublic = false;
+  }
+  
+  next();
+});
 projectSchema.methods.completeRound1 = async function() {
   const Bid = mongoose.model('Bid');
   
@@ -309,8 +362,8 @@ projectSchema.methods.completeRound1 = async function() {
       return this;
     }
     
-    // Take top 10 for selection (top 3 + waiting queue 7)
-    const topBids = eligibleBids.slice(0, Math.min(10, eligibleBids.length));
+     // Take top 10 for selection (top 3 + waiting queue 7)
+    const topBids = eligibleBids.slice(0, Math.min(5, eligibleBids.length));
     console.log(`🎯 Selected ${topBids.length} bids for Round 1 processing`);
     
     // Update project status
@@ -346,7 +399,7 @@ projectSchema.methods.completeRound1 = async function() {
       bid.isActiveInRound = true;
       bid.round = 1;
       await bid.save();
-      
+  
       console.log(`✅ Added bid ${bid._id} to top 3`);
     }
     
@@ -400,99 +453,81 @@ projectSchema.methods.completeRound1 = async function() {
     throw error;
   }
 };
-// Method to mark a bid as defected - FIXED VERSION
-projectSchema.methods.defectBid = async function(bidId, remarks, customerId) {
-  const Bid = mongoose.model('Bid');
-  
-  // Find the bid in top3
-  const selection = this.round1Selections.top3.find(s => 
-    s.bid.toString() === bidId.toString()
-  );
-  
-  if (!selection) {
-    throw new Error('Bid not found in top 3 selections');
-  }
-  
-  // Update selection status
-  selection.status = 'defected';
-  selection.defectRemarks = remarks;
-  selection.defectCount += 1;
-  selection.lastDefectedAt = new Date();
-  selection.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-  
-  // Add to defect history
-  selection.defectHistory.push({
-    remarks: remarks,
-    defectedAt: new Date()
-  });
-  
-  // Update the actual bid
-  const bid = await Bid.findById(bidId);
-  if (bid) {
-    bid.agreementResponses.status = 'defected';
-    bid.agreementResponses.adminRemarks = remarks;
-    bid.agreementResponses.defectCount += 1;
-    bid.selectionStatus = 'defected';
-    bid.status = 'defected';
-    bid.isActiveInRound = false;
-    bid.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await bid.save();
-  }
-  
-  await this.save();
-  
-  // Check if we need to promote from waiting queue
-  await this.promoteFromWaitingQueue();
-  
-  return this;
-};
+
 
 // Method to promote from waiting queue when a spot opens
+// RETURNS: { promotedBidId: string | null }
+// ------------------------ promoteFromWaitingQueue ------------------------
 projectSchema.methods.promoteFromWaitingQueue = async function() {
   const Bid = mongoose.model('Bid');
   
-  // Check if we have empty spots in top3 and bids in waiting queue
-  const activeTop3Count = this.round1Selections.top3.filter(s => 
+  if (!this.round1Selections) this.round1Selections = {};
+  if (!Array.isArray(this.round1Selections.top3)) this.round1Selections.top3 = [];
+  if (!Array.isArray(this.round1Selections.waitingQueue)) this.round1Selections.waitingQueue = [];
+
+  // Count active top3
+  const activeTop3Count = (this.round1Selections.top3 || []).filter(s =>
     s.status === 'selected' || s.status === 'resubmitted'
   ).length;
-  
+
   if (activeTop3Count < 3 && this.round1Selections.waitingQueue.length > 0) {
-    const nextInQueue = this.round1Selections.waitingQueue[0];
+    const nextInQueue = this.round1Selections.waitingQueue.shift();
+
+    const promotedBidId = nextInQueue.bid ? 
+      (nextInQueue.bid._id ? String(nextInQueue.bid._id) : String(nextInQueue.bid)) : 
+      null;
     
+    const promotedSellerId = nextInQueue.seller ? 
+      (nextInQueue.seller._id ? String(nextInQueue.seller._id) : String(nextInQueue.seller)) : 
+      null;
+
+    console.log(`⬆️ Promoting bid ${promotedBidId} to top 3`);
+
     // Add to top3
     this.round1Selections.top3.push({
-      bid: nextInQueue.bid,
-      seller: nextInQueue.seller,
+      bid: promotedBidId,
+      seller: promotedSellerId,
       selectedAt: new Date(),
-      selectedBy: this.customer,
+      selectedBy: this.customer || null,
       status: 'selected',
       defectCount: 0
     });
-    
-    // Remove from waiting queue
-    this.round1Selections.waitingQueue.shift();
-    
-    // Update positions in waiting queue
+
+    // Update waiting queue positions
     this.round1Selections.waitingQueue.forEach((item, index) => {
       item.position = index + 4;
     });
-    
-    // Update the promoted bid
-    const promotedBid = await Bid.findById(nextInQueue.bid);
-    if (promotedBid) {
-      promotedBid.selectionStatus = 'selected-round1';
-      promotedBid.status = 'selected';
-      promotedBid.isInWaitingQueue = false;
-      promotedBid.queuePosition = null;
-      promotedBid.isActiveInRound = true;
-      await promotedBid.save();
+
+    // Update promoted bid document
+    if (promotedBidId) {
+      const promotedBid = await Bid.findById(promotedBidId);
+      if (promotedBid) {
+        promotedBid.selectionStatus = 'selected-round1';
+        promotedBid.status = 'selected';
+        promotedBid.isInWaitingQueue = false;
+        promotedBid.queuePosition = null;
+        promotedBid.isActiveInRound = true;
+        await promotedBid.save();
+      }
     }
+
+    await this.save();
     
-    console.log(`⬆️ Promoted bid ${nextInQueue.bid} from waiting queue to top 3`);
+    return {
+      promoted: true,
+      promotedBidId: promotedBidId,
+      promotedSellerId: promotedSellerId
+    };
   }
-  
-  return this.save();
-};// Add this method to handle automatic project processing
+
+  return {
+    promoted: false,
+    promotedBidId: null,
+    promotedSellerId: null
+  };
+};
+
+// Add this method to handle automatic project processing
 projectSchema.statics.autoProcessProjects = async function() {
   try {
     console.log('🔄 Auto-processing projects...');
@@ -503,182 +538,349 @@ projectSchema.statics.autoProcessProjects = async function() {
     throw error;
   }
 };
+// Method to handle resubmission of defected bid - FINAL RECOMMENDED VERSION
+projectSchema.methods.handleResubmission = async function (bidId, updatedData = {}) {
+  const Model = this.constructor;
 
-// Method to handle resubmission of defected bid
-projectSchema.methods.handleResubmission = async function(bidId, updatedData) {
-  const Bid = mongoose.model('Bid');
-  
-  // Find the defected selection
-  const selection = this.round1Selections.top3.find(s => 
-    s.bid.toString() === bidId.toString() && s.status === 'defected'
+  if (!this.round1Selections) this.round1Selections = {};
+  if (!Array.isArray(this.round1Selections.top3)) this.round1Selections.top3 = [];
+
+  const selection = this.round1Selections.top3.find(
+    (s) => s.bid && s.bid.toString() === bidId.toString()
   );
-  
-  if (!selection) {
-    throw new Error('Defected bid not found in top 3');
-  }
-  
-  // Update selection status
-  selection.status = 'resubmitted';
-  selection.resubmissionDeadline = null;
-  
-  // Update defect history
-  const defectEntry = selection.defectHistory[selection.defectHistory.length - 1];
-  if (defectEntry) {
-    defectEntry.resubmittedAt = new Date();
-  }
-  
-  // Update the bid
-  const bid = await Bid.findById(bidId);
-  if (bid) {
-    // Update bid data
-    if (updatedData.amount) bid.amount = updatedData.amount;
-    if (updatedData.proposal) bid.proposal = updatedData.proposal;
-    if (updatedData.agreementResponses) {
-      bid.agreementResponses.responses = updatedData.agreementResponses;
-      bid.agreementResponses.status = 'resubmitted';
-      bid.agreementResponses.submittedAt = new Date();
-    }
-    
-    bid.selectionStatus = 'selected-round1';
-    bid.status = 'selected';
-    bid.isActiveInRound = true;
-    bid.resubmissionDeadline = null;
-    
-    await bid.save();
-  }
-  
-  return this.save();
-};
 
-// Method to check and handle expired resubmissions
-projectSchema.methods.handleExpiredResubmissions = async function() {
-  const Bid = mongoose.model('Bid');
-  const now = new Date();
-  let updated = false;
-  
-  // Check defected bids with expired resubmission deadline
-  for (const selection of this.round1Selections.top3) {
-    if (selection.status === 'defected' && selection.resubmissionDeadline && selection.resubmissionDeadline < now) {
-      // Mark as replaced
-      selection.status = 'replaced';
-      
-      // Update bid to lost
-      const bid = await Bid.findById(selection.bid);
-      if (bid) {
-        bid.selectionStatus = 'lost';
-        bid.status = 'lost';
-        bid.isActiveInRound = false;
-        await bid.save();
+  if (!selection) {
+    console.warn(`⚠️ handleResubmission: Bid ${bidId} not found in round1Selections.top3 for project ${this._id}. Skipping top3 update.`);
+    // Save project only (no throw). Bid already updated by bid.resubmitAfterDefect.
+    try {
+      await this.save();
+    } catch (err) {
+      if (err.name === "VersionError") {
+        console.warn(`⚠️ Project.save() VersionError in handleResubmission for project ${this._id}: ${err.message}. Using updateOne fallback.`);
+        await Model.updateOne({ _id: this._id }, { $set: { round1Selections: this.round1Selections } });
+      } else {
+        console.error(`❌ Error saving project ${this._id} in handleResubmission:`, err);
+        throw err;
       }
-      
-      updated = true;
-      console.log(`⏰ Bid ${selection.bid} expired and marked as lost`);
+    }
+    return this;
+  }
+
+  // Restore selection to selected state (project-side)
+  selection.status = "selected";
+  selection.resubmissionDeadline = null;
+
+  // Close last defect history entry (project-side) if exists
+  if (Array.isArray(selection.defectHistory) && selection.defectHistory.length > 0) {
+    const last = selection.defectHistory[selection.defectHistory.length - 1];
+    if (last && !last.resubmittedAt) last.resubmittedAt = new Date();
+  }
+
+  // Save project with fallback
+  try {
+    await this.save();
+  } catch (err) {
+    if (err.name === "VersionError") {
+      console.warn(`⚠️ Project.save() VersionError in handleResubmission for project ${this._id}: ${err.message}. Using updateOne fallback.`);
+      await Model.updateOne({ _id: this._id }, { $set: { round1Selections: this.round1Selections } });
+    } else {
+      console.error(`❌ Error saving project ${this._id} in handleResubmission:`, err);
+      throw err;
     }
   }
-  
-  // If we marked any as replaced, promote from waiting queue
-  if (updated) {
-    await this.promoteFromWaitingQueue();
-  }
-  
+
+  console.log(`✅ handleResubmission: Bid ${bidId} re-marked as selected on project ${this._id}`);
   return this;
 };
 
-// Method to select top 3 for Round 2
-// projectSchema.methods.selectTop3ForRound2 = async function(selectedBidIds) {
+// models/Project.js
+// Paste inside your projectSchema methods area
+
+// Method to mark a bid as defected - robust version
+// Method to mark a bid as defected - robust version
+// Method to mark a bid as defected - robust version
+// models/Project.js
+// Method to mark a bid as defected - CORRECTED VERSION
+// ------------------------ defectBid (robust, snapshots promotedAtDefect) ------------------------
+// ------------------------ defectBid (fixed, with reliable promotion snapshot) ------------------------
+projectSchema.methods.defectBid = async function (bidId, remarks, customerId) {
+  const Bid = mongoose.model("Bid");
+
+  console.log(`🔄 defectBid called for bid ${bidId} at ${new Date().toISOString()}`);
+
+  // Initialize if needed
+  if (!this.round1Selections) this.round1Selections = {};
+  if (!Array.isArray(this.round1Selections.top3)) this.round1Selections.top3 = [];
+  if (!Array.isArray(this.round1Selections.waitingQueue)) this.round1Selections.waitingQueue = [];
+  if (!Array.isArray(this.round1Selections.promotions)) this.round1Selections.promotions = [];
+
+  // Find the selection in top3
+  const selectionIndex = this.round1Selections.top3.findIndex(s => {
+    const sid = s && s.bid ? (s.bid._id ? String(s.bid._id) : String(s.bid)) : null;
+    return sid && String(sid) === String(bidId);
+  });
+
+  if (selectionIndex === -1) {
+    throw new Error(`Bid ${bidId} not found in top3 for project ${this._id}`);
+  }
+
+  const selection = this.round1Selections.top3[selectionIndex];
+
+  // Mark selection defected
+  selection.status = "defected";
+  selection.defectRemarks = remarks || "";
+  selection.defectCount = (selection.defectCount || 0) + 1;
+  selection.lastDefectedAt = new Date();
+  selection.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000); // 3 minutes
+
+  if (!Array.isArray(selection.defectHistory)) selection.defectHistory = [];
+  selection.defectHistory.push({
+    remarks: remarks || "",
+    defectedAt: new Date(),
+    resubmittedAt: null,
+    by: customerId || null,
+  });
+
+  // Immediately promote from waiting queue
+  const promotionResult = await this.promoteFromWaitingQueue();
+  
+  // Create promotion record
+  const promotionRecord = {
+    defectedBid: bidId,
+    promotedBid: promotionResult.promotedBidId || null,
+    promotedSellerId: promotionResult.promotedSellerId || null,
+    promotedAt: new Date(),
+    noticeSent: false, // Promotion notice NOT sent yet
+    lostNoticeSent: false // Lost notice for defected seller NOT sent yet
+  };
+
+  this.round1Selections.promotions.push(promotionRecord);
+  
+  console.log(`📌 Promotion record created for defected bid ${bidId}`);
+
+  // Update Bid document defect state
+  const bid = await Bid.findById(bidId);
+  if (bid) {
+    bid.agreementResponses = bid.agreementResponses || {};
+    if (!Array.isArray(bid.agreementResponses.defectHistory)) {
+      bid.agreementResponses.defectHistory = [];
+    }
+    
+    bid.agreementResponses.defectHistory.push({
+      remarks: remarks || "",
+      defectedAt: new Date(),
+      resubmittedAt: null,
+      adminId: customerId || null,
+    });
+
+    bid.agreementResponses.status = "defected";
+    bid.agreementResponses.adminRemarks = remarks || "";
+    bid.agreementResponses.defectCount = (bid.agreementResponses.defectCount || 0) + 1;
+    bid.selectionStatus = "defected";
+    bid.status = "defected";
+    bid.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000);
+
+    await bid.save();
+  }
+
+  // Save project
+  await this.save();
+  
+  console.log(`✅ Bid ${bidId} marked as defected.`);
+  
+  return {
+    success: true,
+    defectedBidId: bidId,
+    promotionResult: promotionResult
+  };
+};
+
+
+// models/Project.js
+// models/Project.js
+// State-only: handleExpiredResubmissions (DO NOT send promotion notices/emails here)
+projectSchema.methods.handleExpiredResubmissions = async function () {
+  const Bid = mongoose.model('Bid');
+
+  try {
+    console.log(`🔍 Project.handleExpiredResubmissions for ${this._id}`);
+
+    // Find expired defected bids
+    const expiredBids = await Bid.find({
+      project: this._id,
+      selectionStatus: 'defected',
+      resubmissionDeadline: { $lte: new Date() }
+    });
+
+    console.log(`⏰ Found ${expiredBids.length} expired defected bids`);
+
+    const results = [];
+
+    for (const bid of expiredBids) {
+      try {
+        // Mark bid as lost
+        const result = await bid.autoMarkAsLostIfExpired();
+        results.push({
+          bidId: bid._id,
+          promoted: result.promoted,
+          promotedBidId: result.promotedBidId
+        });
+        
+        console.log(`✅ Marked bid ${bid._id} as lost`);
+      } catch (innerErr) {
+        console.error(`❌ Error processing expired bid ${bid._id}:`, innerErr);
+      }
+    }
+
+    // Save project
+    await this.save();
+    
+    console.log(`✅ Project ${this._id} handled expired resubmissions`);
+    
+    return results;
+
+  } catch (err) {
+    console.error('❌ Project.handleExpiredResubmissions error:', err);
+    throw err;
+  }
+};
+
+
+
+
+// projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
 //   const Bid = mongoose.model('Bid');
   
 //   if (!selectedBidIds || !Array.isArray(selectedBidIds) || selectedBidIds.length !== 3) {
 //     throw new Error('Exactly 3 bids must be selected for Round 2');
 //   }
-  
+
 //   // Validate that all selected bids are in top3
-//   const validSelections = this.round1Selections.top3.filter(s =>
-//     selectedBidIds.includes(s.bid.toString()) && 
-//     (s.status === 'selected' || s.status === 'resubmitted')
+//   const validSelections = this.round1Selections.top3.filter(
+//     s =>
+//       selectedBidIds.includes(s.bid.toString()) &&
+//       (s.status === 'selected' || s.status === 'resubmitted')
 //   );
-  
+
 //   if (validSelections.length !== 3) {
 //     throw new Error('Invalid bid selection for Round 2');
 //   }
-  
+
 //   console.log(`🎯 Starting Round 2 with ${selectedBidIds.length} selected bids`);
-  
-//   // Start Round 2
-//   this.biddingRounds.round2.startDate = new Date();
-//   this.biddingRounds.round2.endDate = new Date(Date.now() +  40 * 60 * 1000); // 24 hours
-//   this.biddingRounds.round2.status = 'active';
-//   this.biddingRounds.round2.selectedBids = selectedBidIds;
-//   this.biddingRounds.currentRound = 2;
-  
-//   // Update selected bids for Round 2
-//   for (const bidId of selectedBidIds) {
-//     const bid = await Bid.findById(bidId);
-//     if (bid) {
-//       bid.round = 2;
-//       bid.selectionStatus = 'selected-round2';
-//       bid.status = 'selected';
-//       bid.isActiveInRound = true;
-      
-//       // Initialize round2Bid with current bid data
-//       if (!bid.round2Bid) {
-//         bid.round2Bid = {
-//           amount: bid.amount,
-//           proposal: bid.proposal,
-//           submittedAt: new Date(),
-//           revisionCount: 0
-//         };
+
+//   try {
+//     // Start Round 2 (2 minutes for testing)
+//     this.biddingRounds.round2.startDate = new Date();
+//     this.biddingRounds.round2.endDate = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+//     this.biddingRounds.round2.status = 'active';
+//     this.biddingRounds.round2.selectedBids = selectedBidIds;
+//     this.biddingRounds.currentRound = 2;
+
+//     // Update selected bids for Round 2 - ENHANCED STATUS MANAGEMENT
+//     for (const bidId of selectedBidIds) {
+//       const bid = await Bid.findById(bidId);
+//       if (bid) {
+//         bid.round = 2;
+//         bid.selectionStatus = 'selected-round2';
+//         bid.status = 'selected'; // ← Ensure this is set
+//         bid.isActiveInRound = true;
+
+//         // Initialize round2Bid with current bid data
+//         if (!bid.round2Bid) {
+//           bid.round2Bid = {
+//             amount: bid.amount,
+//             proposal: bid.proposal,
+//             submittedAt: new Date(),
+//             revisionCount: 0,
+//           };
+//         }
+
+//         await bid.save();
+//         console.log(`✅ Updated bid ${bidId} for Round 2 - status: ${bid.status}, selectionStatus: ${bid.selectionStatus}`);
+//       } else {
+//         console.log(`❌ Bid ${bidId} not found!`);
 //       }
-      
-//       await bid.save();
-//       console.log(`✅ Updated bid ${bidId} for Round 2`);
 //     }
-//   }
-  
-//   // Mark all waiting queue bids as lost
-//   console.log(`❌ Marking ${this.round1Selections.waitingQueue.length} waiting queue bids as lost`);
-//   for (const queueItem of this.round1Selections.waitingQueue) {
-//     const bid = await Bid.findById(queueItem.bid);
-//     if (bid) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       bid.isInWaitingQueue = false;
-//       bid.queuePosition = null;
-//       await bid.save();
+
+//     // Mark all waiting queue bids as lost
+//     console.log(`❌ Marking ${this.round1Selections.waitingQueue.length} waiting queue bids as lost`);
+//     for (const queueItem of this.round1Selections.waitingQueue) {
+//       const bid = await Bid.findById(queueItem.bid);
+//       if (bid) {
+//         bid.selectionStatus = 'lost';
+//         bid.status = 'lost';
+//         bid.isActiveInRound = false;
+//         bid.isInWaitingQueue = false;
+//         bid.queuePosition = null;
+//         await bid.save();
+//       }
 //     }
+
+//     // Clear waiting queue
+//     this.round1Selections.waitingQueue = [];
+
+//     // Save project updates
+//     await this.save();
+//     console.log(`🚀 Round 2 started for project ${this._id} (ends in 2 minutes)`);
+
+//     // 🕒 Schedule automatic Round 2 completion - FIXED SCOPE
+//     const projectId = this._id;
+//     setTimeout(async () => {
+//       try {
+//         console.log(`🕒 Auto-completing Round 2 for project ${projectId}`);
+        
+//         // Re-fetch the project to get latest data
+//         const currentProject = await mongoose.model('Project').findById(projectId);
+//         if (currentProject && currentProject.biddingRounds.currentRound === 2) {
+//           await currentProject.completeRound2();
+//           console.log(`✅ Auto-completion successful for project ${projectId}`);
+//         }
+//       } catch (err) {
+//         console.error(`❌ Error auto-completing Round 2 for project ${projectId}:`, err.message);
+//       }
+//     }, 2 * 60 * 1000); // Run after 2 minutes
+
+//     return this;
+//   } catch (error) {
+//     console.error('Error in selectTop3ForRound2:', error);
+//     throw error;
 //   }
-  
-//   // Clear waiting queue
-//   this.round1Selections.waitingQueue = [];
-  
-//   return this.save();
-  
-
-//       // const statusAutomation = require('../services/statusAutomation');
-
-  
-//   // START THE 2-MINUTE TIMER - ADD THIS
-//   // await statusAutomation.startRound2WithAutoComplete(this._id, 2 * 60 * 1000);
-//   // return this;
 // };
+// In models/Project.js
+
 projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
   const Bid = mongoose.model('Bid');
-  
-  if (!selectedBidIds || !Array.isArray(selectedBidIds) || selectedBidIds.length !== 3) {
-    throw new Error('Exactly 3 bids must be selected for Round 2');
+
+  // ✅ Allow 1–3 selections
+  if (
+    !selectedBidIds ||
+    !Array.isArray(selectedBidIds) ||
+    selectedBidIds.length < 1 ||
+    selectedBidIds.length > 3
+  ) {
+    throw new Error('You must select between 1 and 3 bids for Round 2');
   }
 
-  // Validate that all selected bids are in top3
-  const validSelections = this.round1Selections.top3.filter(
-    s =>
-      selectedBidIds.includes(s.bid.toString()) &&
-      (s.status === 'selected' || s.status === 'resubmitted')
+  // 🔍 Get active top3 selections
+  const activeTop3 = this.round1Selections.top3.filter(
+    (s) => s.status === 'selected' || s.status === 'resubmitted'
   );
 
-  if (validSelections.length !== 3) {
+  const activeTop3Ids = activeTop3.map((s) => s.bid.toString());
+
+  // ✅ Ensure all selected bids are in active top3
+  const allValid = selectedBidIds.every((id) =>
+    activeTop3Ids.includes(id.toString())
+  );
+
+  if (!allValid) {
     throw new Error('Invalid bid selection for Round 2');
   }
+
+  // 🔻 Bids in top3 but NOT selected by customer
+  const notSelectedTop3Ids = activeTop3Ids.filter(
+    (id) => !selectedBidIds.includes(id.toString())
+  );
 
   console.log(`🎯 Starting Round 2 with ${selectedBidIds.length} selected bids`);
 
@@ -690,34 +892,39 @@ projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
     this.biddingRounds.round2.selectedBids = selectedBidIds;
     this.biddingRounds.currentRound = 2;
 
-    // Update selected bids for Round 2 - ENHANCED STATUS MANAGEMENT
+    // ✅ Update selected bids for Round 2
     for (const bidId of selectedBidIds) {
       const bid = await Bid.findById(bidId);
       if (bid) {
         bid.round = 2;
         bid.selectionStatus = 'selected-round2';
-        bid.status = 'selected'; // ← Ensure this is set
+        bid.status = 'selected';
         bid.isActiveInRound = true;
 
-        // Initialize round2Bid with current bid data
+        // Initialize round2Bid with current bid data if needed
         if (!bid.round2Bid) {
           bid.round2Bid = {
             amount: bid.amount,
             proposal: bid.proposal,
             submittedAt: new Date(),
             revisionCount: 0,
+            lastUpdatedAt: new Date(),
           };
         }
 
         await bid.save();
-        console.log(`✅ Updated bid ${bidId} for Round 2 - status: ${bid.status}, selectionStatus: ${bid.selectionStatus}`);
+        console.log(
+          `✅ Updated bid ${bidId} for Round 2 - status: ${bid.status}, selectionStatus: ${bid.selectionStatus}`
+        );
       } else {
         console.log(`❌ Bid ${bidId} not found!`);
       }
     }
 
-    // Mark all waiting queue bids as lost
-    console.log(`❌ Marking ${this.round1Selections.waitingQueue.length} waiting queue bids as lost`);
+    // ❌ Mark all waiting queue bids as lost (no promotion now)
+    console.log(
+      `❌ Marking ${this.round1Selections.waitingQueue.length} waiting queue bids as lost`
+    );
     for (const queueItem of this.round1Selections.waitingQueue) {
       const bid = await Bid.findById(queueItem.bid);
       if (bid) {
@@ -730,27 +937,63 @@ projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
       }
     }
 
-    // Clear waiting queue
+    // Clear waiting queue on project
     this.round1Selections.waitingQueue = [];
+
+    // ❌ Mark non-selected top3 bids as lost
+    if (notSelectedTop3Ids.length > 0) {
+      console.log(
+        `❌ Marking ${notSelectedTop3Ids.length} top-3 bids as lost (not selected for Round 2)`
+      );
+
+      for (const id of notSelectedTop3Ids) {
+        const bid = await Bid.findById(id);
+        if (bid) {
+          bid.selectionStatus = 'lost';
+          bid.status = 'lost';
+          bid.isActiveInRound = false;
+          bid.isInWaitingQueue = false;
+          bid.queuePosition = null;
+          await bid.save();
+        }
+
+        // Also update project-level selection status to "replaced" (closest semantic)
+        const selectionEntry = this.round1Selections.top3.find(
+          (s) => s.bid && s.bid.toString() === id.toString()
+        );
+        if (selectionEntry) {
+          selectionEntry.status = 'replaced';
+        }
+      }
+    }
 
     // Save project updates
     await this.save();
-    console.log(`🚀 Round 2 started for project ${this._id} (ends in 2 minutes)`);
+    console.log(
+      `🚀 Round 2 started for project ${this._id} (ends in 2 minutes) with ${selectedBidIds.length} bid(s)`
+    );
 
-    // 🕒 Schedule automatic Round 2 completion - FIXED SCOPE
+    // 🕒 Schedule automatic Round 2 completion
     const projectId = this._id;
     setTimeout(async () => {
       try {
         console.log(`🕒 Auto-completing Round 2 for project ${projectId}`);
-        
+
         // Re-fetch the project to get latest data
-        const currentProject = await mongoose.model('Project').findById(projectId);
+        const currentProject = await mongoose
+          .model('Project')
+          .findById(projectId);
         if (currentProject && currentProject.biddingRounds.currentRound === 2) {
           await currentProject.completeRound2();
-          console.log(`✅ Auto-completion successful for project ${projectId}`);
+          console.log(
+            `✅ Auto-completion successful for project ${projectId}`
+          );
         }
       } catch (err) {
-        console.error(`❌ Error auto-completing Round 2 for project ${projectId}:`, err.message);
+        console.error(
+          `❌ Error auto-completing Round 2 for project ${projectId}:`,
+          err.message
+        );
       }
     }, 2 * 60 * 1000); // Run after 2 minutes
 
@@ -764,870 +1007,6 @@ projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
 
 
 
-// Method to complete Round 2 and select winner (lowest bidder)
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-  
-//   // Get all Round 2 bids with their final amounts
-//   const round2Bids = await Bid.find({
-//     _id: { $in: this.biddingRounds.round2.selectedBids },
-//     round: 2,
-//     selectionStatus: 'selected-round2'
-//   }).populate('seller');
-  
-//   if (round2Bids.length === 0) {
-//     throw new Error('No active bids found in Round 2');
-//   }
-  
-//   console.log(`🏆 Evaluating ${round2Bids.length} bids for Round 2 winner`);
-  
-//   // Find the lowest bidder (use round2Bid amount if available, otherwise use original amount)
-//   const bidsWithAmounts = round2Bids.map(bid => ({
-//     bid,
-//     amount: bid.round2Bid?.amount || bid.amount
-//   }));
-  
-//   bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//   const winningBid = bidsWithAmounts[0].bid;
-//   const winningAmount = bidsWithAmounts[0].amount;
-  
-//   console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-  
-//   // Update project status
-//   this.biddingRounds.round2.status = 'completed';
-//   this.biddingRounds.round2Completed = true;
-//   this.biddingRounds.round2.winnerSelected = true;
-//   this.biddingRounds.currentRound = 3;
-//   this.selectedBid = winningBid._id;
-//   this.status = 'awarded';
-//   this.biddingCompleted = true;
-//   this.winnerSelectedAt = new Date();
-  
-//   // Set final winner
-//   this.finalWinner = {
-//     bid: winningBid._id,
-//     seller: winningBid.seller._id,
-//     selectedAt: new Date(),
-//     winningAmount: winningAmount,
-//     round: 2
-//   };
-  
-//   // Update winning bid
-//   winningBid.selectionStatus = 'won';
-//   winningBid.status = 'won';
-//   winningBid.isActiveInRound = false;
-//   await winningBid.save();
-  
-//   // Mark other Round 2 bids as lost
-//   const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//   console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-  
-//   for (const bid of otherBids) {
-//     bid.selectionStatus = 'lost';
-//     bid.status = 'lost';
-//     bid.isActiveInRound = false;
-//     await bid.save();
-//   }
-  
-//   return this.save();
-// };
-
-
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // Get all Round 2 bids with their final amounts
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       round: 2,
-//       selectionStatus: 'selected-round2'
-//     }).populate('seller');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids`);
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - marking project as failed`);
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount
-//     }));
-    
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-    
-//     // Update project status - CRITICAL: Set to 'awarded' not 'failed'
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // ← This is the key line
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}`);
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // FIXED QUERY: Look for bids in selectedBids array with proper status
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       $or: [
-//         { selectionStatus: 'selected-round2' },
-//         { status: 'selected' },
-//         { round: 2 }
-//       ]
-//     }).populate('seller');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids from selectedBids:`, 
-//       this.biddingRounds.round2.selectedBids);
-
-//     // DEBUG: Log each bid found
-//     round2Bids.forEach((bid, index) => {
-//       console.log(`Bid ${index + 1}:`, {
-//         id: bid._id,
-//         amount: bid.round2Bid?.amount || bid.amount,
-//         selectionStatus: bid.selectionStatus,
-//         status: bid.status,
-//         round: bid.round,
-//         seller: bid.seller?.name
-//       });
-//     });
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - checking why...`);
-      
-//       // Debug: Check what bids actually exist
-//       const allBidsInProject = await Bid.find({
-//         project: this._id
-//       }).select('_id amount selectionStatus status round');
-      
-//       console.log('All bids in project:', allBidsInProject);
-//       console.log('Selected bids for Round 2:', this.biddingRounds.round2.selectedBids);
-      
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder (WINNER SELECTION LOGIC)
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount,
-//       finalAmount: bid.round2Bid?.amount // Prefer round2Bid amount if exists
-//     }));
-    
-//     // Sort by lowest amount
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].finalAmount || bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-//     console.log(`📝 All bid amounts:`, bidsWithAmounts.map(b => ({id: b.bid._id, amount: b.amount})));
-    
-//     // Update project status - CRITICAL FIX
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // ← This must be 'awarded' not 'failed'
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}`);
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // FIXED: Use the project's selectedBids from round2
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       $or: [
-//         { selectionStatus: 'selected-round2' },
-//         { status: 'selected' },
-//         { round: 2 }
-//       ]
-//     }).populate('seller');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids from selectedBids:`, 
-//       this.biddingRounds.round2.selectedBids);
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - marking project as failed`);
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder (WINNER SELECTION LOGIC)
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount,
-//       finalAmount: bid.round2Bid?.amount // Prefer round2Bid amount if exists
-//     }));
-    
-//     // Sort by lowest amount
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].finalAmount || bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-    
-//     // CRITICAL FIX: Ensure project status is set to 'awarded'
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // ← THIS MUST BE 'awarded'
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}, Status: ${this.status}`);
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-// Method to complete Round 2 and select winner (lowest bidder) - ENHANCED VERSION
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-//   const Contract = mongoose.model('Contract');
-//   const statusAutomation = require('../services/statusAutomation');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // Get all Round 2 bids with their final amounts
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       $or: [
-//         { selectionStatus: 'selected-round2' },
-//         { status: 'selected' },
-//         { round: 2 }
-//       ]
-//     }).populate('seller');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids`);
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - marking project as failed`);
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder (WINNER SELECTION LOGIC)
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount,
-//       finalAmount: bid.round2Bid?.amount // Prefer round2Bid amount if exists
-//     }));
-    
-//     // Sort by lowest amount
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].finalAmount || bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-    
-//     // Update project status - CRITICAL: Set to 'awarded'
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // This must be 'awarded'
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}, Status: ${this.status}`);
-    
-//     // 🚀 IMMEDIATELY INITIALIZE CONTRACT PROCESS
-//     console.log(`📝 Initializing contract process for winning bid: ${winningBid._id}`);
-//     try {
-//       await statusAutomation.initializeContractForWinner(this, winningBid, {});
-//       console.log(`✅ Contract process initialized successfully for project ${this._id}`);
-//     } catch (contractError) {
-//       console.error(`❌ Contract initialization failed: ${contractError.message}`);
-//       // Don't throw error - project is still awarded even if contract init fails
-//     }
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-// Method to complete Round 2 and select winner (lowest bidder)
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-//   const Contract = mongoose.model('Contract');
-//   const statusAutomation = require('../services/statusAutomation');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // FIXED: Use the project's selectedBids from round2
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       $or: [
-//         { selectionStatus: 'selected-round2' },
-//         { status: 'selected' },
-//         { round: 2 }
-//       ]
-//     }).populate('seller');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids from selectedBids:`, 
-//       this.biddingRounds.round2.selectedBids);
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - marking project as failed`);
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder (WINNER SELECTION LOGIC)
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount,
-//       finalAmount: bid.round2Bid?.amount // Prefer round2Bid amount if exists
-//     }));
-    
-//     // Sort by lowest amount
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].finalAmount || bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-    
-//     // CRITICAL FIX: Ensure project status is set to 'awarded'
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // ← THIS MUST BE 'awarded'
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}, Status: ${this.status}`);
-    
-//     // ✅ CRITICAL: Initialize contract immediately after winner selection
-//     console.log(`📝 Initializing contract for winning bid: ${winningBid._id}`);
-//     await statusAutomation.initializeContractForWinner(this, winningBid, {});
-//     console.log(`✅ Contract initialized for project ${this._id}`);
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-// Method to complete Round 2 and select winner (lowest bidder) - ENHANCED VERSION
-// projectSchema.methods.completeRound2 = async function() {
-//   const Bid = mongoose.model('Bid');
-//   const Contract = mongoose.model('Contract');
-//   const User = mongoose.model('User');
-  
-//   try {
-//     console.log(`🏆 Starting Round 2 completion for project: ${this._id}`);
-    
-//     // Get all Round 2 bids with their final amounts
-//     const round2Bids = await Bid.find({
-//       _id: { $in: this.biddingRounds.round2.selectedBids },
-//       $or: [
-//         { selectionStatus: 'selected-round2' },
-//         { status: 'selected' },
-//         { round: 2 }
-//       ]
-//     }).populate('seller').populate('customer');
-
-//     console.log(`📊 Found ${round2Bids.length} active Round 2 bids`);
-
-//     if (round2Bids.length === 0) {
-//       console.log(`❌ No active bids in Round 2 - marking project as failed`);
-//       this.status = 'failed';
-//       this.biddingRounds.round2.status = 'completed';
-//       this.biddingRounds.round2Completed = true;
-//       await this.save();
-//       throw new Error('No active bids found in Round 2');
-//     }
-    
-//     // Find the lowest bidder (WINNER SELECTION LOGIC)
-//     const bidsWithAmounts = round2Bids.map(bid => ({
-//       bid,
-//       amount: bid.round2Bid?.amount || bid.amount,
-//       finalAmount: bid.round2Bid?.amount // Prefer round2Bid amount if exists
-//     }));
-    
-//     // Sort by lowest amount
-//     bidsWithAmounts.sort((a, b) => a.amount - b.amount);
-//     const winningBid = bidsWithAmounts[0].bid;
-//     const winningAmount = bidsWithAmounts[0].finalAmount || bidsWithAmounts[0].amount;
-    
-//     console.log(`🎉 Winner selected: ${winningBid._id} with amount $${winningAmount}`);
-//     console.log(`👤 Winning seller: ${winningBid.seller._id}`);
-//     console.log(`👤 Project customer: ${this.customer}`);
-    
-//     // Update project status - CRITICAL: Set to 'awarded'
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     this.biddingRounds.round2.winnerSelected = true;
-//     this.biddingRounds.currentRound = 3;
-//     this.selectedBid = winningBid._id;
-//     this.status = 'awarded'; // This must be 'awarded'
-//     this.biddingCompleted = true;
-//     this.winnerSelectedAt = new Date();
-    
-//     // Set final winner
-//     this.finalWinner = {
-//       bid: winningBid._id,
-//       seller: winningBid.seller._id,
-//       selectedAt: new Date(),
-//       winningAmount: winningAmount,
-//       round: 2
-//     };
-    
-//     // Update winning bid
-//     winningBid.selectionStatus = 'won';
-//     winningBid.status = 'won';
-//     winningBid.isActiveInRound = false;
-//     await winningBid.save();
-    
-//     // Mark other Round 2 bids as lost
-//     const otherBids = round2Bids.filter(bid => bid._id.toString() !== winningBid._id.toString());
-//     console.log(`❌ Marking ${otherBids.length} other bids as lost`);
-    
-//     for (const bid of otherBids) {
-//       bid.selectionStatus = 'lost';
-//       bid.status = 'lost';
-//       bid.isActiveInRound = false;
-//       await bid.save();
-//     }
-    
-//     await this.save();
-//     console.log(`✅ Round 2 successfully completed for project ${this._id}, Status: ${this.status}`);
-    
-//     // 🚀 IMMEDIATELY INITIALIZE CONTRACT PROCESS
-//     console.log(`📝 Starting contract initialization for winning bid: ${winningBid._id}`);
-//     try {
-//       await this.initializeContractForWinner(winningBid, winningAmount);
-//       console.log(`✅ Contract process initialized successfully for project ${this._id}`);
-//     } catch (contractError) {
-//       console.error(`❌ Contract initialization failed: ${contractError.message}`);
-//       console.error(contractError.stack);
-//       // Don't throw error - project is still awarded even if contract init fails
-//     }
-    
-//     return this;
-    
-//   } catch (error) {
-//     console.error(`❌ Error in completeRound2 for project ${this._id}:`, error);
-//     console.error(error.stack);
-    
-//     // Ensure project status is set properly even on error
-//     this.status = 'failed';
-//     this.biddingRounds.round2.status = 'completed';
-//     this.biddingRounds.round2Completed = true;
-//     await this.save();
-    
-//     throw error;
-//   }
-// };
-
-// projectSchema.methods.initializeContractForWinner = async function(winningBid, winningAmount) {
-//   const Contract = mongoose.model('Contract');
-//   const User = mongoose.model('User');
-//   const PDFGenerator = require('../services/pdfGenerator'); // ADD THIS
-  
-//   try {
-//     console.log('📝 Initializing contract for winning bid...');
-    
-//     // Check if contract already exists
-//     const existingContract = await Contract.findOne({ 
-//       bid: winningBid._id,
-//       project: this._id 
-//     });
-    
-//     if (existingContract) {
-//       console.log('⏭️ Contract already exists for this bid and project');
-//       return existingContract;
-//     }
-
-//     // Get customer and seller details
-//     const customer = await User.findById(this.customer);
-//     const seller = await User.findById(winningBid.seller._id);
-
-//     if (!customer) {
-//       throw new Error(`Customer not found for ID: ${this.customer}`);
-//     }
-//     if (!seller) {
-//       throw new Error(`Seller not found for ID: ${winningBid.seller._id}`);
-//     }
-
-//     console.log(`👤 Customer: ${customer.name}, Seller: ${seller.name || seller.companyName}`);
-    
-//     let customerTemplate = null;
-//     let sellerTemplate = null;
-
-//     // ✅ GENERATE ACTUAL PDF TEMPLATES
-//     try {
-//       console.log('🔄 Generating contract templates...');
-      
-//       // Generate actual PDF templates
-//       customerTemplate = await PDFGenerator.generateContract('customer', winningBid, this, customer, seller);
-//       sellerTemplate = await PDFGenerator.generateContract('seller', winningBid, this, customer, seller);
-      
-//       console.log('✅ Contract templates generated successfully');
-//     } catch (pdfError) {
-//       console.error('❌ PDF generation error:', pdfError);
-//       // Continue without templates but log the error
-//     }
-
-//     // Create contract record
-//     const contractData = {
-//       bid: winningBid._id,
-//       project: this._id,
-//       customer: this.customer,
-//       seller: winningBid.seller._id,
-//       contractValue: winningAmount,
-//       status: 'pending-customer',
-//       currentStep: 1,
-//       autoGenerated: true,
-      
-//       // Contract terms
-//       terms: new Map([
-//         ['projectTitle', this.title],
-//         ['projectDescription', this.description],
-//         ['contractValue', winningAmount.toString()],
-//         ['startDate', this.timeline.startDate.toISOString()],
-//         ['endDate', this.timeline.endDate.toISOString()],
-//         ['category', this.category],
-//         ['customerName', customer.name],
-//         ['sellerName', seller.companyName || seller.name],
-//         ['customerEmail', customer.email],
-//         ['sellerEmail', seller.email]
-//       ]),
-      
-//       createdAt: new Date(),
-//       updatedAt: new Date()
-//     };
-
-//     // ✅ ADD ACTUAL TEMPLATES IF GENERATED
-//     if (customerTemplate) {
-//       contractData.customerTemplate = {
-//         public_id: customerTemplate.public_id,
-//         url: customerTemplate.secure_url,
-//         filename: `customer_contract_${winningBid._id}.pdf`,
-//         bytes: customerTemplate.bytes,
-//         generatedAt: new Date()
-//       };
-//     } else {
-//       // Fallback placeholder
-//       contractData.customerTemplate = {
-//         public_id: `pending_customer_${winningBid._id}`,
-//         url: '/documents/contract-template-customer.pdf',
-//         filename: `customer_contract_${winningBid._id}.pdf`,
-//         bytes: 0,
-//         generatedAt: new Date()
-//       };
-//     }
-
-//     if (sellerTemplate) {
-//       contractData.sellerTemplate = {
-//         public_id: sellerTemplate.public_id,
-//         url: sellerTemplate.secure_url,
-//         filename: `seller_contract_${winningBid._id}.pdf`,
-//         bytes: sellerTemplate.bytes,
-//         generatedAt: new Date()
-//       };
-//     } else {
-//       // Fallback placeholder
-//       contractData.sellerTemplate = {
-//         public_id: `pending_seller_${winningBid._id}`,
-//         url: '/documents/contract-template-seller.pdf',
-//         filename: `seller_contract_${winningBid._id}.pdf`,
-//         bytes: 0,
-//         generatedAt: new Date()
-//       };
-//     }
-
-//     const contract = new Contract(contractData);
-//     await contract.save();
-    
-//     console.log(`✅ Contract initialized with ID: ${contract._id}, Status: ${contract.status}`, {
-//       hasCustomerTemplate: !!customerTemplate,
-//       hasSellerTemplate: !!sellerTemplate
-//     });
-    
-//     // Create notifications
-//     const Notice = mongoose.model('Notice');
-    
-//     // Notify customer
-//     await Notice.create({
-//       title: `Contract Ready - ${this.title}`,
-//       content: `Your project has been awarded! Please download the contract template, sign it, and upload the signed contract to proceed.`,
-//       targetAudience: "customer",
-//       specificUser: this.customer,
-//       noticeType: "success",
-//       isActive: true,
-//       startDate: new Date(),
-//       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-//     });
-
-//     // Notify seller
-//     await Notice.create({
-//       title: `Project Awarded - ${this.title}`,
-//       content: `Congratulations! Your bid won the project. Please wait for the customer to upload their signed contract first. Once they upload, you'll be able to download and upload your signed contract.`,
-//       targetAudience: "seller",
-//       specificUser: winningBid.seller._id,
-//       noticeType: "success",
-//       isActive: true,
-//       startDate: new Date(),
-//       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-//     });
-
-//     // Notify admin
-//     await Notice.create({
-//       title: `New Contract - ${this.title}`,
-//       content: `New contract created and waiting for customer upload. Customer must upload first, then seller.`,
-//       targetAudience: "admin",
-//       noticeType: "info",
-//       isActive: true,
-//       startDate: new Date(),
-//       endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-//     });
-
-//     console.log(`📢 Notifications sent for contract ${contract._id}`);
-//     return contract;
-
-//   } catch (error) {
-//     console.error('❌ Contract initialization error:', error);
-//     console.error(error.stack);
-//     throw error;
-//   }
-// };
 projectSchema.methods.completeRound2 = async function() {
   const Bid = mongoose.model('Bid');
   const statusAutomation = require('../services/statusAutomation');
@@ -1737,48 +1116,7 @@ projectSchema.methods.completeRound2 = async function() {
     throw error;
   }
 };
-// Pre-save middleware
-projectSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
-  
-  // Calculate duration in days
-  if (this.timeline.startDate && this.timeline.endDate) {
-    const durationMs = this.timeline.endDate - this.timeline.startDate;
-    this.timeline.duration = Math.ceil(durationMs / (1000 * 60 * 60* 24));
-  }
-  
-  // Set featured image if not set and images exist
-  if (!this.featuredImage?.url && this.images.length > 0) {
-    this.featuredImage = {
-      public_id: this.images[0].public_id,
-      url: this.images[0].url
-    };
-  }
-  
-  // Handle admin status changes
-  if (this.adminStatus === 'approved' && this.status === 'pending') {
-    this.status = 'active';
-    this.bidSettings.isActive = true;
-    this.isPublic = true;
-    
-    // Start Round 1 bidding
-    if (!this.biddingRounds.round1.startDate) {
-      this.biddingRounds.round1.startDate = new Date();
-      this.biddingRounds.round1.endDate = this.bidSettings.bidEndDate;
-      this.biddingRounds.round1.status = 'active';
-      this.biddingRounds.currentRound = 1;
-    }
-  }
-  
-  // Handle rejected/defected status
-  if (this.adminStatus === 'rejected') {
-    this.status = 'defected';
-    this.bidSettings.isActive = false;
-    this.isPublic = false;
-  }
-  
-  next();
-});
+
 // Method to get current top 3 with populated data
 projectSchema.methods.getCurrentTop3 = function() {
   return this.populate({
@@ -1825,6 +1163,130 @@ projectSchema.methods.addDocument = function(documentData) {
 
 projectSchema.methods.removeImage = function(publicId) {
   this.images = this.images.filter(img => img.public_id !== publicId);
+  return this.save();
+};
+// Method to replace all images
+projectSchema.methods.replaceImages = function(newImages) {
+  if (!Array.isArray(newImages)) {
+    throw new Error('Images must be an array');
+  }
+  
+  // Clear existing images
+  this.images = [];
+  
+  // Add new images
+  newImages.forEach(imageData => {
+    this.images.push({
+      public_id: imageData.public_id,
+      url: imageData.url,
+      filename: imageData.filename || imageData.originalname,
+      format: imageData.format || imageData.mimetype?.split('/')[1],
+      bytes: imageData.bytes || imageData.size,
+      width: imageData.width,
+      height: imageData.height,
+      createdAt: new Date()
+    });
+  });
+  
+  // Update featured image
+  if (this.images.length > 0 && this.images[0]) {
+    this.featuredImage = {
+      public_id: this.images[0].public_id,
+      url: this.images[0].url
+    };
+  } else {
+    this.featuredImage = null;
+  }
+  
+  return this.save();
+};
+
+// Method to replace all documents
+projectSchema.methods.replaceDocuments = function(newDocuments) {
+  if (!Array.isArray(newDocuments)) {
+    throw new Error('Documents must be an array');
+  }
+  
+  // Clear existing documents
+  this.documents = [];
+  
+  // Add new documents
+  newDocuments.forEach(docData => {
+    this.documents.push({
+      public_id: docData.public_id,
+      url: docData.url,
+      filename: docData.filename || docData.originalname,
+      format: docData.format || docData.mimetype?.split('/')[1],
+      bytes: docData.bytes || docData.size,
+      originalName: docData.originalName || docData.originalname,
+      uploadedAt: new Date()
+    });
+  });
+  
+  return this.save();
+};
+
+// Method to update project with new data (including images/documents)
+projectSchema.methods.updateProject = async function(updateData) {
+  const allowedFields = [
+    'title', 'description', 'category', 'location', 'contact',
+    'timeline', 'requirements', 'specifications', 'bidSettings',
+    'isPublic', 'status'
+  ];
+  
+  // Update basic fields
+  allowedFields.forEach(field => {
+    if (updateData[field] !== undefined) {
+      this[field] = updateData[field];
+    }
+  });
+  
+  // Handle images if provided
+  if (updateData.images && Array.isArray(updateData.images)) {
+    this.images = []; // Clear existing
+    
+    updateData.images.forEach(img => {
+      this.images.push({
+        public_id: img.public_id,
+        url: img.url,
+        filename: img.filename,
+        format: img.format,
+        bytes: img.bytes,
+        width: img.width,
+        height: img.height,
+        createdAt: new Date()
+      });
+    });
+    
+    // Update featured image
+    if (this.images.length > 0) {
+      this.featuredImage = {
+        public_id: this.images[0].public_id,
+        url: this.images[0].url
+      };
+    }
+  }
+  
+  // Handle documents if provided
+  if (updateData.documents && Array.isArray(updateData.documents)) {
+    this.documents = []; // Clear existing
+    
+    updateData.documents.forEach(doc => {
+      this.documents.push({
+        public_id: doc.public_id,
+        url: doc.url,
+        filename: doc.filename,
+        format: doc.format,
+        bytes: doc.bytes,
+        originalName: doc.originalName,
+        uploadedAt: new Date()
+      });
+    });
+  }
+  
+  // Update timestamps
+  this.updatedAt = new Date();
+  
   return this.save();
 };
 

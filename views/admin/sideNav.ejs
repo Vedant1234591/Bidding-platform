@@ -3,77 +3,81 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
 <style>
-:root {
-  --propload-primary: #e9e2b3;
-  --propload-secondary: #2f6c7b;
-  --surface: #ffffff;
-  --muted: #6b7280;
-  --card-shadow: 0 8px 20px rgba(47,76,86,0.06);
-}
+  :root {
+    --propload-primary: #e9e2b3;
+    --propload-secondary: #2f6c7b;
+    --surface: #ffffff;
+    --muted: #6b7280;
+    --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+  }
 
-/* Sidebar */
-.sidebar {
-  width: 280px;
-  min-width: 280px;
-  background: var(--surface);
-  border-right: 1px solid rgba(15,23,42,0.04);
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 50;
-  padding: 1.25rem;
-  transition: transform .3s ease;
-}
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid rgba(15, 23, 42, 0.04);
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    padding: 1.25rem;
+    transition: transform .3s ease;
+  }
 
-/* Menu Items */
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: .875rem;
-  padding: .65rem .8rem;
-  border-radius: .75rem;
-  color: var(--propload-secondary);
-  font-weight: 600;
-  transition: background .18s ease, transform .12s ease, color .12s ease;
-}
-.menu-item:hover {
-  background: var(--propload-primary);
-  transform: translateY(-2px);
-}
-.menu-item.active {
-  background: linear-gradient(90deg, rgba(233,226,179,0.32), rgba(47,108,123,0.03));
-  box-shadow: inset 0 0 0 1px rgba(47,108,123,0.05);
-}
+  /* Menu Items */
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    padding: .65rem .8rem;
+    border-radius: .75rem;
+    color: var(--propload-secondary);
+    font-weight: 600;
+    transition: background .18s ease, transform .12s ease, color .12s ease;
+  }
 
-/* Icons */
-.menu-item i {
-  width: 1.25rem;
-  text-align: center;
-  font-size: 1.05rem;
-  color: var(--propload-secondary);
-}
+  .menu-item:hover {
+    background: var(--propload-primary);
+    transform: translateY(-2px);
+  }
 
-.logout-btn {
-  background: var(--surface);
-  border: 1px solid rgba(15,23,42,0.05);
-  font-weight: 600;
-}
-.logout-btn:hover {
-  background: var(--propload-primary);
-}
+  .menu-item.active {
+    background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
+    box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.05);
+  }
 
-/* Mobile Backdrop */
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.45);
-  z-index: 40;
-  display: none;
-}
-.drawer-backdrop.show {
-  display: block;
-}
+  /* Icons */
+  .menu-item i {
+    width: 1.25rem;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--propload-secondary);
+  }
+
+  .logout-btn {
+    background: var(--surface);
+    border: 1px solid rgba(15, 23, 42, 0.05);
+    font-weight: 600;
+  }
+
+  .logout-btn:hover {
+    background: var(--propload-primary);
+  }
+
+  /* Mobile Backdrop */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 40;
+    display: none;
+  }
+
+  .drawer-backdrop.show {
+    display: block;
+  }
 </style>
 
 <!-- Sidebar -->
@@ -85,15 +89,11 @@
     <!-- Logo -->
     <div class="flex items-center justify-between mb-6">
       <a href="/admin/dashboard" class="flex items-center gap-3 cursor-pointer">
-        <img src="/images/landing/logo.png"
-             class="h-12 w-auto object-contain"
-             alt="Propload" />
+        <img src="/images/landing/logo.png" class="h-12 w-auto object-contain" alt="Propload" />
         <span class="text-xs text-[var(--muted)] font-semibold">Admin</span>
       </a>
 
-      <button id="sidebarCloseBtn"
-        class="lg:hidden p-2 rounded-md text-slate-500"
-        aria-label="Close menu">
+      <button id="sidebarCloseBtn" class="lg:hidden p-2 rounded-md text-slate-500" aria-label="Close menu">
         <i class="fas fa-times"></i>
       </button>
     </div>
@@ -102,49 +102,40 @@
     <nav class="flex-1 overflow-y-auto">
       <ul class="space-y-1">
 
-        <li><a href="/admin/dashboard"
-            class="menu-item <%= active==='dashboard' ? 'active' : '' %>">
+        <li><a href="/admin/dashboard" class="menu-item <%= active==='dashboard' ? 'active' : '' %>">
             <i class="fas fa-chart-line"></i><span>Dashboard</span></a></li>
 
-        <li><a href="/admin/all-users"
-            class="menu-item <%= active==='users' ? 'active' : '' %>">
+        <li><a href="/admin/all-users" class="menu-item <%= active==='users' ? 'active' : '' %>">
             <i class="fas fa-users"></i><span>Users</span></a></li>
 
-        <li><a href="/admin/all-projects"
-            class="menu-item <%= active==='projects' ? 'active' : '' %>">
+        <li><a href="/admin/all-projects" class="menu-item <%= active==='projects' ? 'active' : '' %>">
             <i class="fas fa-project-diagram"></i><span>Projects</span></a></li>
 
-        <li><a href="/admin/all-bids"
-            class="menu-item <%= active==='bids' ? 'active' : '' %>">
+        <li><a href="/admin/all-bids" class="menu-item <%= active==='bids' ? 'active' : '' %>">
             <i class="fas fa-gavel"></i><span>Bids</span></a></li>
 
-        <li><a href="/admin/pending-contracts"
-            class="menu-item <%= active==='contracts' ? 'active' : '' %>">
+        <li><a href="/admin/pending-contracts" class="menu-item <%= active==='contracts' ? 'active' : '' %>">
             <i class="fas fa-file-contract"></i><span>Contracts</span></a></li>
 
-        <li><a href="/admin/system-status"
-            class="menu-item <%= active==='system' ? 'active' : '' %>">
+        <li><a href="/admin/verify-signature" class="menu-item <%= active==='verify-signature' ? 'active' : '' %>">
+            <i class="fas fa-chart-line"></i><span>verify-signature</span></a></li>
+
+        <li><a href="/admin/system-status" class="menu-item <%= active==='system' ? 'active' : '' %>">
             <i class="fas fa-cogs"></i><span>System</span></a></li>
 
-        <li><a href="/admin/notices"
-            class="menu-item <%= active==='notices' ? 'active' : '' %>">
+        <li><a href="/admin/notices" class="menu-item <%= active==='notices' ? 'active' : '' %>">
             <i class="fas fa-bell"></i><span>Notices</span></a></li>
 
-        <li><a href="/admin/create-blog"
-            class="menu-item <%= active==='blog' ? 'active' : '' %>">
+        <li><a href="/admin/create-blog" class="menu-item <%= active==='blog' ? 'active' : '' %>">
             <i class="fas fa-blog"></i><span>Blog</span></a></li>
 
-        <li><a href="/admin/contact-submissions"
-            class="menu-item <%= active==='contact' ? 'active' : '' %>">
+        <li><a href="/admin/contact-submissions" class="menu-item <%= active==='contact' ? 'active' : '' %>">
             <i class="fas fa-envelope"></i><span>Contact Us</span></a></li>
-   <li><a href="/create"
-            class="menu-item <%= active==='contact' ? 'active' : '' %>">
+        <li><a href="/create" class="menu-item <%= active==='contact' ? 'active' : '' %>">
             <i class="fas fa-users"></i><span>Create inspection</span></a></li>
-            <li><a href="/create1"
-            class="menu-item <%= active==='contact' ? 'active' : '' %>">
+        <li><a href="/create1" class="menu-item <%= active==='contact' ? 'active' : '' %>">
             <i class="fas fa-chart-line"></i><span>Create new builder</span></a></li>
-            <li><a href="/all-feedbacks"
-            class="menu-item <%= active==='contact' ? 'active' : '' %>">
+        <li><a href="/all-feedbacks" class="menu-item <%= active==='contact' ? 'active' : '' %>">
             <i class="fas fa-envelope"></i><span>Feedbacks</span></a></li>
       </ul>
     </nav>
@@ -171,31 +162,31 @@
 </button>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const sidebar = document.getElementById("sidebar");
-  const openBtn = document.getElementById("openSidebarBtn");
-  const closeBtn = document.getElementById("sidebarCloseBtn");
-  const backdrop = document.getElementById("drawerBackdrop");
+  document.addEventListener("DOMContentLoaded", () => {
+    const sidebar = document.getElementById("sidebar");
+    const openBtn = document.getElementById("openSidebarBtn");
+    const closeBtn = document.getElementById("sidebarCloseBtn");
+    const backdrop = document.getElementById("drawerBackdrop");
 
-  const openSidebar = () => {
-    sidebar.classList.remove("-translate-x-full");
-    backdrop.classList.add("show");
-    openBtn.classList.add("hidden");
-    document.body.classList.add("overflow-hidden");
-  };
+    const openSidebar = () => {
+      sidebar.classList.remove("-translate-x-full");
+      backdrop.classList.add("show");
+      openBtn.classList.add("hidden");
+      document.body.classList.add("overflow-hidden");
+    };
 
-  const closeSidebar = () => {
-    sidebar.classList.add("-translate-x-full");
-    backdrop.classList.remove("show");
-    openBtn.classList.remove("hidden");
-    document.body.classList.remove("overflow-hidden");
-  };
+    const closeSidebar = () => {
+      sidebar.classList.add("-translate-x-full");
+      backdrop.classList.remove("show");
+      openBtn.classList.remove("hidden");
+      document.body.classList.remove("overflow-hidden");
+    };
 
-  openBtn.addEventListener("click", openSidebar);
-  closeBtn.addEventListener("click", closeSidebar);
-  backdrop.addEventListener("click", closeSidebar);
+    openBtn.addEventListener("click", openSidebar);
+    closeBtn.addEventListener("click", closeSidebar);
+    backdrop.addEventListener("click", closeSidebar);
 
-  // Prevent closing when clicking inside the menu
-  sidebar.addEventListener("click", (e) => e.stopPropagation());
-});
+    // Prevent closing when clicking inside the menu
+    sidebar.addEventListener("click", (e) => e.stopPropagation());
+  });
 </script>

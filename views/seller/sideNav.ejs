@@ -83,26 +83,34 @@
 
 
   <div class="flex flex-col h-full">
-    <!-- Logo + Profile -->
-    <div class="flex items-center justify-between mb-6">
-      <div class="cursor-pointer" onclick="window.location.href='/seller/profile'">
-        <img src="/images/landing/logo.png" alt="Propload"
-          class="h-12 w-auto object-contain" onerror="this.style.display='none'">
+    <div class="cursor-pointer" onclick="window.location.href='/seller/profile'">
+      <img
+        src="/images/landing/logo.png"
+        alt="Propload"
+        class="h-12 w-auto object-contain"
+        onerror="this.style.display='none'"
+      >
 
-        <div class="flex items-center gap-2 mt-2">
-          <div class="ml-3 w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer">
-            <i class="fas fa-user" style="color: var(--propload-secondary);"></i>
-          </div>
-          <div class="text-s muted">Seller</div>
+      <div class="flex items-center gap-2 mt-3">
+        <!-- Avatar -->
+        <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
+          <% if (typeof profile !== 'undefined' && profile && profile.profileImage && profile.profileImage.url) { %>
+            <img
+              src="<%= profile.profileImage.url %>"
+              alt="<%= profile.name || 'Seller' %>"
+              class="w-full h-full object-cover"
+            />
+          <% } else { %>
+            <i class="fas fa-user text-gray-600 text-sm"></i>
+          <% } %>
+        </div>
+
+        <!-- Role text -->
+        <div class="text-md font-medium text-gray-600">
+          See your Profile
         </div>
       </div>
-
-      <button id="sidebarCloseBtn" class="lg:hidden p-2 rounded-md text-slate-500"
-        aria-label="Close menu" title="Close menu">
-        <i class="fas fa-times"></i>
-      </button>
     </div>
-
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto">
       <ul class="space-y-1">
@@ -132,7 +140,7 @@
           </a>
         </li>
         <li>
-          <a href="/seller/support"
+          <a href="/support"
             class="menu-item <%= (typeof active !== 'undefined' && active==='support') ? 'active' : '' %>">
             <i class="fas fa-headset"></i><span>Support</span>
           </a>
@@ -147,6 +155,12 @@
           <a href="/list1"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
             <i class="fas fa-flag-checkered"></i><span>find local builder</span>
+          </a>
+        </li>
+         <li>
+          <a href="https://idealcrm.app/"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
+            <i class="fas fa-headset"></i><span> CRM Support
           </a>
         </li>
       </ul>

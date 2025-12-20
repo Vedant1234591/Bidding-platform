@@ -1,28 +1,25 @@
+<!-- views/auth/verify-otp.ejs -->
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <title>Verify OTP - Propload</title>
-     <link rel="icon" type="image/png" href="/images/landing/Vector.jpeg">
+    <link rel="icon" type="image/png" href="/images/landing/Vector.jpeg">
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
-      rel="stylesheet"
-    />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
 
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      .bg-propload {
-        background-color: #e9e2b3;
-      }
-      .bg-propload:hover {
-        background-color: #dcd39e;
+      .bg-propload { background-color: #e9e2b3; }
+      .bg-propload:hover { background-color: #dcd39e; }
+      .card-glow { box-shadow: 0 6px 30px rgba(18,38,63,0.06); }
+      .mobile-shell { max-width: 420px; width: 100%; }
+      @media (min-width: 768px) {
+        .mobile-shell { max-width: 1100px; display:flex; gap:2rem; align-items:center; }
+        .login-illustration { width:50%; display:flex; justify-content:center; }
+        .login-card-wrapper { width:50%; max-width:480px; }
+        .login-illustration img { width:100%; max-width:480px; height:auto; object-fit:contain; }
       }
     </style>
   </head>
@@ -32,60 +29,135 @@
       <%- include('../partials/landingHeader') %>
     </div>
 
-    <div
-      class="mx-10 flex flex-col gap-12 md:flex-row items-center justify-center flex-grow py-10"
-    >
-      <!-- Left Side: Illustration -->
-      <div class="max-h-full md:w-1/2 flex justify-center mb-10 md:mb-0">
-        <img
-          src="/images/login/login.webp"
-          alt="Verify OTP"
-          class="w-[40rem] h-[35rem] object-contain"
-        />
-      </div>
+    <main class="flex-1 flex items-center justify-center py-10 px-8">
+      <div class="mobile-shell w-full">
+        <div class="login-illustration mb-4 md:mb-0">
+          <img src="/images/login/login.webp" alt="Verify OTP" class="w-full h-28 sm:h-32 object-contain rounded-md shadow-sm md:h-auto" />
+        </div>
 
-      <!-- Right Side: Verify OTP Form -->
-      <div
-        class="mr-20 md:w-1/2 max-w-md bg-white p-8 rounded-lg border border-gray-100"
-      >
-        <h2 class="text-3xl font-semibold text-gray-800 mb-6 text-center">
-          Verify Your OTP
-        </h2>
+        <div class="login-card-wrapper mx-auto">
+          <div class="bg-white p-6 sm:p-8 rounded-2xl border border-gray-100 card-glow">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="d-flex align-items-center">
+                <img src="/images/landing/Vector.jpeg" alt="logo" class="w-10 h-10 rounded-md object-cover me-3" />
+                <h3 class="text-lg font-semibold text-gray-800">Verify OTP</h3>
+              </div>
+              <a href="/auth/login-otp" class="text-sm text-gray-600 hover:underline"><i class="fa fa-arrow-left me-1"></i> Back</a>
+            </div>
 
-        <%- include('../partials/flash-messages') %>
+            <p class="text-sm text-gray-600 mb-4">Enter the 6-digit code sent to <strong><%= email %></strong></p>
 
-        <form action="/auth/verify-otp" method="POST" class="space-y-5">
-          <!-- Hidden email field -->
-          <input type="hidden" name="email" value="<%= email %>">
+            <%- include('../partials/flash-messages') %>
 
-          <div>
-            <label for="otp" class="block text-gray-700 font-medium mb-2"
-              >Enter OTP</label
-            >
-            <input
-              id="otp"
-              name="otp"
-              type="text"
-              required
-              class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-200 focus:border-yellow-300"
-              placeholder="Enter the 6-digit OTP"
-            />
+            <form id="verifyForm" action="/auth/verify-otp" method="POST" class="space-y-4">
+              <input type="hidden" name="email" value="<%= email %>" />
+              <div>
+                <label for="otp" class="block text-gray-700 font-medium mb-1 text-sm">One-time code</label>
+                <input id="otp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-200 outline-none text-sm"
+                  placeholder="Enter 6-digit code" autocomplete="one-time-code" required />
+              </div>
+
+              <button type="submit" class="w-full bg-propload text-gray-800 font-semibold py-2.5 rounded-md hover:shadow-md transition">Verify & Sign In</button>
+            </form>
+
+            <div class="flex items-center justify-center my-4">
+              <div class="border-t border-gray-300 w-1/4"></div>
+              <span class="px-3 text-gray-500 text-xs">or</span>
+              <div class="border-t border-gray-300 w-1/4"></div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <form id="resendForm" action="/auth/resend-login-otp" method="POST" class="d-inline">
+                <input type="hidden" name="email" value="<%= email %>" />
+                <button id="resendBtn" type="submit" class="btn btn-outline-secondary" data-last-sent="<%= lastSent || '' %>">
+                  <i class="fa fa-paper-plane me-2"></i> Resend OTP
+                </button>
+              </form>
+
+              <div class="text-sm text-gray-600">You can resend in <span id="countdown" class="fw-bold">00:00</span></div>
+            </div>
+
+            <div class="mt-3 text-center text-xs text-gray-500">If you still don't receive the OTP, wait a minute and try again.</div>
           </div>
-
-          <button
-            class="w-full bg-propload text-gray-800 font-semibold py-2 rounded-md transition duration-200"
-          >
-            Verify OTP
-          </button>
-        </form>
-
-        <p class="text-center text-gray-600 mt-5">
-          Didn’t get the OTP?
-          <a href="/auth/login-otp" class="text-blue-600 hover:underline">
-            Resend OTP
-          </a>
-        </p>
+        </div>
       </div>
-    </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Resend cooldown script: robust sync with server lastSent + localStorage -->
+    <script>
+      (function () {
+        const COOLDOWN = 60; // seconds
+        const email = "<%= email %>";
+        const storageKey = 'propload:login:resend_ts:' + email; // stores allowedAt (ms)
+        const resendBtn = document.getElementById('resendBtn');
+        const countdownEl = document.getElementById('countdown');
+        const resendForm = document.getElementById('resendForm');
+
+        const serverLastSentAttr = resendBtn ? resendBtn.getAttribute('data-last-sent') : null;
+        const serverLastSent = serverLastSentAttr ? parseInt(serverLastSentAttr, 10) : null;
+
+        function nowMs(){ return Date.now(); }
+        function readLocal() { try { const v = localStorage.getItem(storageKey); return v ? parseInt(v,10) : 0; } catch(e){ return 0; } }
+        function writeLocal(ts) { try { localStorage.setItem(storageKey, String(ts)); } catch(e){} }
+
+        function getAllowedAt() {
+          const local = readLocal() || 0;
+          const serverAllowed = (serverLastSent && !isNaN(serverLastSent)) ? (serverLastSent + COOLDOWN*1000) : 0;
+          return Math.max(local, serverAllowed, 0);
+        }
+
+        function formatCountdown(ms) {
+          const secs = Math.max(0, Math.ceil(ms / 1000));
+          const mm = String(Math.floor(secs / 60)).padStart(2,'0');
+          const ss = String(secs % 60).padStart(2,'0');
+          return mm + ':' + ss;
+        }
+
+        let timer = null;
+        function startLoop() {
+          if (timer) return;
+          timer = setInterval(() => {
+            const allowedAt = getAllowedAt();
+            const diff = allowedAt - nowMs();
+            if (diff <= 0) {
+              countdownEl.textContent = "00:00";
+              if (resendBtn) { resendBtn.disabled = false; resendBtn.classList.remove('opacity-50','cursor-not-allowed'); }
+            } else {
+              countdownEl.textContent = formatCountdown(diff);
+              if (resendBtn) { resendBtn.disabled = true; resendBtn.classList.add('opacity-50','cursor-not-allowed'); }
+            }
+          }, 500);
+        }
+
+        // sync server -> local
+        (function syncFromServer() {
+          if (!serverLastSent || isNaN(serverLastSent)) return;
+          const serverAllowed = serverLastSent + COOLDOWN*1000;
+          const local = readLocal() || 0;
+          if (serverAllowed > local) writeLocal(serverAllowed);
+        })();
+
+        if (resendForm) {
+          resendForm.addEventListener('submit', function (e) {
+            const allowedAt = getAllowedAt();
+            if (nowMs() < allowedAt) {
+              e.preventDefault();
+              countdownEl.textContent = formatCountdown(allowedAt - nowMs());
+              return false;
+            }
+            // immediate local block to prevent double clicks
+            writeLocal(nowMs() + COOLDOWN*1000);
+            // allow form to submit (server will enforce cooldown)
+          });
+        }
+
+        startLoop();
+        const otpInput = document.getElementById('otp');
+        if (otpInput) otpInput.focus();
+      })();
+    </script>
   </body>
 </html>
