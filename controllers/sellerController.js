@@ -39,7 +39,7 @@ exports.getDashboard = async (req, res) => {
     }
 
     // update statuses before showing dashboard
-    await statusAutomation.updateAllProjectStatuses();
+
 
     // Aggregate counts by selectionStatus (fallback to status)
     const aggBySelection = await Bid.aggregate([

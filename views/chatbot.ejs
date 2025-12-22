@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Company Chatbot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+  />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    /* === Beautiful Gradient Background === */
+    .gradient-bg {
+      background: linear-gradient(135deg, 
+        #667eea 0%, 
+        #764ba2 25%, 
+        #f093fb 50%, 
+        #f5576c 75%, 
+        #ff5858 100%
+      );
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    
+    /* Animated gradient background */
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+    
+    /* Floating particles/abstract shapes */
+    .gradient-bg::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: 
+        radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
+      z-index: 0;
+    }
+    
+    /* Main container styling */
+    .main-container {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      width: 100%;
+    }
+    
+    /* Glass morphism effect for chat container */
+    .chat-container {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 
+        0 8px 32px rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      width: 100%;
+    }
+    
+    /* Responsive adjustments for chat container */
+    @media (min-width: 1024px) {
+      .main-container {
+        padding: 1rem;
+      }
+      .chat-container {
+        margin: 1rem auto;
+        max-width: 72rem; /* max-w-6xl */
+        border-radius: 1rem;
+        overflow: hidden;
+      }
+    }
+    
+    @media (min-width: 768px) and (max-width: 1023px) {
+      .main-container {
+        padding: 0.75rem;
+      }
+      .chat-container {
+        margin: 0.75rem auto;
+        border-radius: 0.75rem;
+      }
+    }
+    
+    @media (max-width: 767px) {
+      .main-container {
+        padding: 0.5rem;
+      }
+      .chat-container {
+        margin: 0;
+        border-radius: 0;
+      }
+    }
+    
+    /* Header styling */
+    .header-glass {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.85) 100%
+      );
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+    }
+    
+    /* Responsive header */
+    @media (max-width: 640px) {
+      .header-glass {
+        padding: 0.75rem 1rem;
+      }
+      .header-glass h1 {
+        font-size: 1.125rem;
+      }
+      .header-glass p {
+        font-size: 0.75rem;
+      }
+    }
+    
+    /* Bot avatar with gradient animation */
+    .bot-avatar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 
+        0 4px 15px rgba(102, 126, 234, 0.4),
+        inset 0 2px 0 rgba(255, 255, 255, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .bot-avatar::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        45deg,
+        transparent,
+        rgba(255, 255, 255, 0.1),
+        transparent
+      );
+      transform: rotate(45deg);
+      animation: shine 3s infinite linear;
+    }
+    
+    @keyframes shine {
+      0% {
+        transform: translateX(-100%) translateY(-100%) rotate(45deg);
+      }
+      100% {
+        transform: translateX(100%) translateY(100%) rotate(45deg);
+      }
+    }
+    
+    .message-enter {
+      animation: fadeInUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    /* Chat bubble styling */
+    .chat-bubble {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(248, 249, 250, 0.95) 100%
+      );
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 
+        0 4px 20px rgba(0, 0, 0, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      border-radius: 20px;
+      transition: all 0.3s ease;
+      max-width: 90%;
+    }
+    
+    @media (min-width: 768px) {
+      .chat-bubble {
+        max-width: 36rem;
+      }
+    }
+    
+    @media (max-width: 767px) {
+      .chat-bubble {
+        max-width: 85%;
+        padding: 0.75rem;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .chat-bubble {
+        max-width: 80%;
+        padding: 0.5rem;
+      }
+      .chat-bubble p {
+        font-size: 0.875rem;
+      }
+    }
+    
+    .chat-bubble:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 8px 30px rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+    
+    /* User message with gradient */
+    .user-message {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 20px;
+      border: none;
+      box-shadow: 
+        0 4px 15px rgba(102, 126, 234, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      position: relative;
+      overflow: hidden;
+      max-width: 90%;
+    }
+    
+    @media (min-width: 768px) {
+      .user-message {
+        max-width: 36rem;
+      }
+    }
+    
+    @media (max-width: 767px) {
+      .user-message {
+        max-width: 85%;
+        padding: 0.75rem;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .user-message {
+        max-width: 80%;
+        padding: 0.5rem;
+      }
+    }
+    
+    .user-message::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(
+        45deg,
+        transparent,
+        rgba(255, 255, 255, 0.1),
+        transparent
+      );
+      transform: translateX(-100%);
+      animation: shimmer 2s infinite;
+    }
+    
+    @keyframes shimmer {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+    
+    /* Send button with gradient animation */
+    .send-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: all 0.3s ease;
+      box-shadow: 
+        0 4px 15px rgba(102, 126, 234, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      border: none;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .send-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+      );
+      transition: 0.5s;
+    }
+    
+    .send-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 8px 25px rgba(102, 126, 234, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+    
+    .send-btn:hover::before {
+      left: 100%;
+    }
+    
+    .send-btn:disabled {
+      opacity: 0.7;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    /* Input field styling */
+    .input-field {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(102, 126, 234, 0.2);
+      transition: all 0.3s ease;
+      backdrop-filter: blur(5px);
+      width: 100%;
+    }
+    
+    @media (max-width: 640px) {
+      .input-field {
+        padding-left: 1rem;
+        padding-right: 1rem;
+        font-size: 0.875rem;
+      }
+    }
+    
+    .input-field:focus {
+      border-color: #667eea;
+      box-shadow: 
+        0 0 0 3px rgba(102, 126, 234, 0.1),
+        inset 0 2px 4px rgba(0, 0, 0, 0.05);
+      background: rgba(255, 255, 255, 0.95);
+    }
+    
+    /* Suggestion chips */
+    .suggestion-chip {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(240, 242, 245, 0.9) 100%
+      );
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(102, 126, 234, 0.1);
+      transition: all 0.3s ease;
+      font-size: 0.75rem;
+      padding: 0.375rem 0.75rem;
+    }
+    
+    @media (max-width: 480px) {
+      .suggestion-chip {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+      }
+    }
+    
+    .suggestion-chip:hover {
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.15);
+    }
+    
+    /* Status badge */
+    .status-badge {
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+    }
+    
+    /* Chat area responsive */
+    #chat {
+      padding: 1rem;
+    }
+    
+    @media (max-width: 768px) {
+      #chat {
+        padding: 0.75rem;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      #chat {
+        padding: 0.5rem;
+      }
+    }
+    
+    /* Message container responsive */
+    .flex.gap-3 {
+      gap: 0.75rem;
+    }
+    
+    @media (max-width: 480px) {
+      .flex.gap-3 {
+        gap: 0.5rem;
+      }
+    }
+    
+    /* Scrollbar styling */
+    #chat::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    @media (max-width: 768px) {
+      #chat::-webkit-scrollbar {
+        width: 4px;
+      }
+    }
+    
+    #chat::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+    
+    #chat::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    #chat::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+    
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    
+    /* Floating animation for decorative elements */
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-20px) rotate(5deg);
+      }
+    }
+    
+    /* Decorative floating elements - Hide on small screens */
+    .floating-element {
+      position: absolute;
+      opacity: 0.1;
+      z-index: 0;
+      display: none;
+    }
+    
+    @media (min-width: 768px) {
+      .floating-element {
+        display: block;
+      }
+      
+      .floating-element-1 {
+        top: 10%;
+        left: 5%;
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, #667eea 0%, transparent 70%);
+        border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+        animation: float 8s ease-in-out infinite;
+      }
+      
+      .floating-element-2 {
+        bottom: 20%;
+        right: 10%;
+        width: 150px;
+        height: 150px;
+        background: linear-gradient(135deg, #f093fb 0%, transparent 70%);
+        border-radius: 63% 37% 54% 46% / 55% 48% 52% 45%;
+        animation: float 10s ease-in-out infinite reverse;
+      }
+      
+      .floating-element-3 {
+        top: 40%;
+        right: 20%;
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #f5576c 0%, transparent 70%);
+        border-radius: 50% 20% 50% 20% / 20% 50% 20% 50%;
+        animation: float 12s ease-in-out infinite;
+      }
+    }
+    
+    /* Responsive adjustments for footer */
+    @media (max-width: 640px) {
+      footer.bg-white\\/95 {
+        padding: 0.75rem 1rem;
+      }
+      
+      footer .flex.gap-3 {
+        gap: 0.5rem;
+      }
+      
+      footer .text-xs {
+        font-size: 0.7rem;
+      }
+    }
+    
+    /* Responsive avatar sizes */
+    @media (max-width: 480px) {
+      .bot-avatar {
+        width: 2rem;
+        height: 2rem;
+      }
+      
+      .bot-avatar i {
+        font-size: 0.875rem;
+      }
+      
+      .status-badge {
+        width: 0.75rem;
+        height: 0.75rem;
+      }
+    }
+    
+    /* Input area layout for mobile */
+    @media (max-width: 480px) {
+      .flex.gap-3.items-center {
+        flex-direction: row;
+        gap: 0.5rem;
+      }
+      
+      .send-btn {
+        padding: 0.5rem 0.75rem;
+        min-width: 3rem;
+      }
+      
+      .send-btn span.hidden {
+        display: none;
+      }
+      
+      .send-btn i {
+        margin: 0;
+      }
+    }
+    
+    /* Hide decorative elements on very small screens */
+    @media (max-width: 320px) {
+      .floating-element {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="gradient-bg">
+  <!-- Decorative floating elements -->
+  <div class="floating-element floating-element-1"></div>
+  <div class="floating-element floating-element-2"></div>
+  <div class="floating-element floating-element-3"></div>
+  
+  <div class="main-container">
+    <!-- Main Chat Container -->
+    <div class="chat-container">
+      
+      <!-- Header -->
+      <header class="header-glass px-4 py-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-3">
+            <a href="/" class="text-gray-700 hover:text-purple-600 transition-all duration-200 p-2 hover:bg-purple-50 rounded-lg group">
+              <i class="fa-solid fa-arrow-left text-lg group-hover:-translate-x-1 transition-transform"></i>
+              <span class="ml-2 hidden sm:inline text-sm font-medium">Back</span>
+            </a>
+          </div>
+          
+          <div class="flex items-center gap-3">
+            <div class="relative">
+              <div class="bot-avatar w-10 h-10 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-robot text-white text-lg"></i>
+              </div>
+              <div class="absolute -bottom-1 -right-1 w-4 h-4 status-badge rounded-full border-2 border-white"></div>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-gray-800">Propload Assistant</h1>
+              <p class="text-xs sm:text-sm text-gray-600">
+                Ask anything about our company
+              </p>
+            </div>
+          </div>
+          
+          <div class="flex items-center">
+            <div class="hidden sm:flex items-center gap-2 text-purple-600">
+              <i class="fa-solid fa-bolt text-xs animate-pulse"></i>
+              <span class="text-xs font-medium">AI Powered</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Chat Area -->
+      <main id="chat" class="flex-1 overflow-y-auto px-4 py-6 space-y-6 sm:px-6 lg:px-8">
+        <!-- Welcome Message -->
+        <div class="flex gap-3 message-enter">
+          <div class="flex-shrink-0">
+            <div class="bot-avatar w-10 h-10 rounded-full flex items-center justify-center">
+              <i class="fa-solid fa-robot text-white"></i>
+            </div>
+          </div>
+          <div class="chat-bubble p-4 sm:p-5 rounded-2xl">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="font-bold text-gray-800">Propload Assistant</span>
+              <span class="text-xs px-2 py-0.5 status-badge text-white rounded-full">Online</span>
+            </div>
+            <p class="text-gray-700">
+              👋 Hello there! I'm your AI-powered virtual assistant.  
+              You can ask me anything about our services, company policies, products, or team. 
+              How can I help you today?
+            </p>
+            <div class="mt-4 pt-4 border-t border-purple-100">
+              <p class="text-xs text-purple-600 font-medium mb-2">Try asking:</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="text-xs suggestion-chip hover:text-purple-700 transition-colors rounded-full cursor-pointer" onclick="document.getElementById('msg').value = this.innerText; document.getElementById('msg').focus()">
+                  What services do you offer?
+                </span>
+                
+                <span class="text-xs suggestion-chip hover:text-purple-700 transition-colors rounded-full cursor-pointer" onclick="document.getElementById('msg').value = this.innerText; document.getElementById('msg').focus()">
+                  How to contact support?
+                </span>
+                
+                
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Input Area -->
+      <footer class="header-glass px-4 py-4 border-t border-purple-100 sm:px-6 lg:px-8">
+        <div class="flex gap-3 items-center">
+          <div class="flex-1 relative">
+            <input
+              id="msg"
+              class="input-field w-full border rounded-full px-4 sm:px-5 py-3 sm:py-3.5 focus:ring-0 focus:outline-none text-gray-800 placeholder-purple-400 text-sm sm:text-base"
+              placeholder="Type your question..."
+              onkeypress="if(event.key === 'Enter') ask()"
+            />
+            <div class="absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-400">
+              <i class="fa-solid fa-keyboard text-sm"></i>
+            </div>
+          </div>
+          <button
+            id="sendBtn"
+            onclick="ask()"
+            class="send-btn text-white px-4 sm:px-8 py-3 sm:py-3.5 rounded-full flex items-center justify-center gap-2 font-medium text-sm sm:text-base min-w-[3rem] sm:min-w-auto"
+          >
+            <span class="hidden sm:inline">Send</span>
+            <i class="fa-solid fa-paper-plane text-sm"></i>
+          </button>
+        </div>
+        
+        <div class="mt-3 flex flex-col sm:flex-row justify-between items-center gap-2 sm:gap-0">
+          <p class="text-xs text-purple-500 px-2">
+            <i class="fa-solid fa-shield-alt mr-1"></i>
+            Conversations are secure
+          </p>
+          <p class="text-xs text-purple-500 px-2">
+            <i class="fa-solid fa-lightbulb mr-1"></i>
+            Press Enter to send
+          </p>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const msgInput = document.getElementById("msg");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function addMessage(text, sender) {
+      const div = document.createElement("div");
+      div.classList.add("message-enter");
+
+      if (sender === "user") {
+        div.className = "flex justify-end message-enter";
+        div.innerHTML = `
+          <div class="user-message p-4 rounded-2xl max-w-[85%] sm:max-w-[36rem] shadow-md">
+            <div class="flex items-center gap-2 mb-1">
+              <i class="fa-solid fa-user text-white/80 text-xs"></i>
+              <span class="text-xs font-medium text-white/90">You</span>
+            </div>
+            <div class="text-white break-words">${text}</div>
+          </div>
+        `;
+      } else {
+        div.className = "flex gap-3 message-enter";
+        div.innerHTML = `
+          <div class="flex-shrink-0">
+            <div class="bot-avatar w-10 h-10 rounded-full flex items-center justify-center">
+              <i class="fa-solid fa-robot text-white"></i>
+            </div>
+          </div>
+          <div class="chat-bubble p-4 sm:p-5 rounded-2xl max-w-[85%] sm:max-w-[36rem]">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="font-bold text-gray-800">Propload Assistant</span>
+              <span class="text-xs px-2 py-0.5 status-badge text-white rounded-full">AI</span>
+            </div>
+            <div class="text-gray-700 whitespace-pre-line break-words">${text}</div>
+            <div class="mt-3 pt-3 border-t border-purple-100 flex justify-end">
+              <span class="text-xs text-purple-500">
+                <i class="fa-regular fa-clock mr-1"></i>Just now
+              </span>
+            </div>
+          </div>
+        `;
+      }
+
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      
+      // Add typing indicator temporarily
+      if (sender === "user") {
+        showTypingIndicator();
+      }
+    }
+
+    function showTypingIndicator() {
+      const indicator = document.createElement("div");
+      indicator.className = "flex gap-3 message-enter";
+      indicator.innerHTML = `
+        <div class="flex-shrink-0">
+          <div class="bot-avatar w-10 h-10 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-robot text-white"></i>
+          </div>
+        </div>
+        <div class="chat-bubble p-5 rounded-2xl max-w-[36rem]">
+          <div class="flex items-center gap-2">
+            <div class="flex space-x-1">
+              <div class="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
+              <div class="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-150"></div>
+              <div class="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-300"></div>
+            </div>
+            <span class="text-sm text-purple-600">Typing...</span>
+          </div>
+        </div>
+      `;
+      chat.appendChild(indicator);
+      chat.scrollTop = chat.scrollHeight;
+      
+      // Remove after 1 second (simulating AI thinking time)
+      setTimeout(() => {
+        if (indicator.parentNode) {
+          indicator.remove();
+        }
+      }, 5000);
+    }
+
+    async function ask() {
+      const question = msgInput.value.trim();
+      if (!question) return;
+
+      addMessage(question, "user");
+      msgInput.value = "";
+
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: question })
+        });
+
+        const data = await res.json();
+        addMessage(data.reply, "ai");
+      } catch {
+        addMessage("⚠️ Sorry, I'm having trouble connecting. Please check your internet connection and try again.", "ai");
+      }
+
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = `<span class="hidden sm:inline">Send</span><i class="fa-solid fa-paper-plane text-sm"></i>`;
+    }
+
+    // Focus input on load
+    window.addEventListener('load', () => {
+      msgInput.focus();
+    });
+
+    // Handle window resize for responsive adjustments
+    window.addEventListener('resize', function() {
+      // Force scroll to bottom on resize
+      chat.scrollTop = chat.scrollHeight;
+    });
+  </script>
+
+</body>
+</html>

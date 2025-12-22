@@ -12,8 +12,8 @@ const resetAdminPassword = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/your-db-name');
         
-        const adminEmail = 'bt23ec019@nitmz.ac.in';
-        const newPassword = 'admin123'; // Use a stronger password
+        const adminEmail = 'samarpandas44@gmail.com';
+        const newPassword = '123456'; // Use a stronger password
         
         console.log('=== ADMIN PASSWORD RESET START ===');
         

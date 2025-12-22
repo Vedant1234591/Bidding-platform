@@ -51,6 +51,8 @@ router.get("/refund",authController.getRefund)
 
 
 
+router.get("/registerVendor", authController.getRegisterVendor);
+router.post("/registerVendor", upload.single("moaDocument"), authController.saveRegisterVendor);
 
 
 module.exports = router;

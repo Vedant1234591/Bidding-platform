@@ -215,6 +215,34 @@
 .main-header.hide {
   transform: translateY(-100%);
 }
+/* ===============================
+   Fixed Chatbot Below Header
+================================ */
+.chatbot-fixed {
+  position: fixed;
+  bottom: 20px;              /* header height */
+  right: 40px;
+  width: 56px;
+  height: 56px;
+  background-color: #16a34a;
+  color: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;          /* higher than header */
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.chatbot-fixed i {
+  font-size: 24px;
+}
+
+.chatbot-fixed:hover {
+  background-color: #15803d;
+  transform: scale(1.1);
+}
 
 
 
@@ -235,7 +263,10 @@
 </header>
 
    
-
+   <!-- 🔹 FIXED TOP-RIGHT CHATBOT -->
+<!-- <a href="/chatbot" class="chatbot-fixed" title="Chat with us">
+  <i class="fa-solid fa-robot"></i>
+</a> -->
     <!-- Carousel -->
    <div id="carouselExample" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="6000" data-bs-pause="false">
   <div class="carousel-inner">

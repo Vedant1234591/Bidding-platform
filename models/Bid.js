@@ -245,7 +245,7 @@ bidSchema.methods.handleDefectWithDeadline = function(remarks, adminId = null) {
   this.isActiveInRound = false;
   
   // Set resubmission deadline (24 hours)
-  this.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000);
+  this.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
   
   // Add to defect history
   this.agreementResponses.defectHistory.push({

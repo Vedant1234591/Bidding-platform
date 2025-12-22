@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Categories | Vendor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Font Awesome -->
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    rel="stylesheet"
+  />
+</head>
+
+<body class="bg-light">
+
+<!-- TOP NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
+
+    <div class="d-flex">
+      <span class="text-white me-3">
+        <%= user?.name || "Vendor" %>
+      </span>
+      <a href="/auth/logout" class="btn btn-sm btn-outline-light">
+        Logout
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+
+    <!-- ================= SIDEBAR ================= -->
+    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
+      <ul class="nav flex-column py-3">
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/dashboard">
+            <i class="fas fa-chart-line me-2"></i> Dashboard
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/products">
+            <i class="fas fa-box me-2"></i> Products
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/orders">
+            <i class="fas fa-shopping-cart me-2"></i> Orders
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/warehouse">
+            <i class="fas fa-warehouse me-2"></i> Warehouse
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link active fw-bold" href="/vendor/categories">
+            <i class="fas fa-tags me-2"></i> Categories
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/logistics">
+            <i class="fas fa-truck me-2"></i> Logistics
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/vendor/accounts">
+            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
+          </a>
+        </li>
+
+      </ul>
+    </div>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="col-md-10 p-4">
+
+      <!-- HEADER -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Categories</h3>
+        <a href="/vendor/categories/add" class="btn btn-primary">
+          <i class="fas fa-plus me-1"></i> Add Category
+        </a>
+      </div>
+
+      <!-- FLASH MESSAGES -->
+      <% if (success && success.length) { %>
+        <div class="alert alert-success"><%= success[0] %></div>
+      <% } %>
+
+      <% if (error && error.length) { %>
+        <div class="alert alert-danger"><%= error[0] %></div>
+      <% } %>
+
+      <!-- CATEGORY TABLE -->
+      <div class="card shadow-sm">
+        <div class="card-body p-0">
+
+          <% if (!categories || categories.length === 0) { %>
+            <div class="p-4 text-center text-muted">
+              <i class="fas fa-tags fa-2x mb-2"></i>
+              <p class="mb-0">No categories found</p>
+            </div>
+          <% } else { %>
+
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Title</th>
+                  <th>Slug</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% categories.forEach((cat, i) => { %>
+                  <tr>
+                    <td><%= i + 1 %></td>
+                    <td><%= cat.title %></td>
+                    <td><%= cat.slug %></td>
+                    <td>
+                      <%= new Date(cat.createdAt).toLocaleDateString() %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% } %>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

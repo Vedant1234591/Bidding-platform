@@ -2658,6 +2658,15 @@ exports.approveProject = async (req, res) => {
     } else {
       flashMessage += ` No sellers found with matching pincode (${projectPincode}).`;
     }
+    const StatusAutomationService = require('../services/statusAutomation');
+
+
+  try {
+    await StatusAutomationService.start();
+  } catch (err) {
+    console.error('Failed to start status automation service after approval:', err);
+  }
+
 
     req.flash("success", flashMessage);
     res.redirect("/admin/all-projects");

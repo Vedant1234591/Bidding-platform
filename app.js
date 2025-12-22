@@ -6,31 +6,68 @@ const path = require("path");
 const PDFDocument = require('pdfkit');
 const Contact = require("./models/Contact");
 const Feedback = require("./models/Feedback");
+const Project = require("./models/Project");
+
 const connectDB = require("./config/database");
 
 const Notice = require('./models/Notice');
 
 
+
+
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+
+const multer = require("multer");
+
+const mongoose = require("mongoose");
+
+
+const AdminKnowledge = require("./models/AdminKnowledge");
+
+const fs = require("fs");
+const axios = require("axios");
+const FormData = require("form-data");
+
+
+const cloudinary = require("./config/cloudinary");
+
+
+
+
+
+
+
+
 const blogController = require('./controllers/blogController');const flash = require("express-flash");
 const app = express();
 
-const cron = require("./cron");
 // In app.js - make sure you have this line
 const { upload } = require("./middleware/upload");
 // Connect to database
-connectDB();
 
-// Start cron jobs
-cron;
+
+
 const statusAutomation = require("./services/statusAutomation");
 
-// Start status automation (add this line anywhere after imports)
-statusAutomation.start();
-
-// NEW: Import Project model for auto-processing
-const Project = require("./models/Project");
 
 
+
+(async () => {
+  try {
+    
+await connectDB();
+ 
+
+    // 🔥 NOW SAFE
+    await statusAutomation.start();
+
+  } catch (err) {
+    console.error('❌ Startup failed:', err);
+  }
+})();
 
 // View engine setup
 app.set("view engine", "ejs");
@@ -43,10 +80,11 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json({ limit: "10mb" }));
 // app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-app.use(express.urlencoded({ extended: true }));
-// Handle contact form submission
-// Handle contact form submission
 
+// app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Session configuration
 app.use(
@@ -74,22 +112,22 @@ app.use((req, res, next) => {
 });
 
 // NEW: Global auto-processing middleware
-app.use(async (req, res, next) => {
-  try {
-    // Run auto-processing on every request to ensure real-time status updates
-    if (
-      req.method === "GET" &&
-      !req.path.includes("/api/") &&
-      !req.path.includes("/auth/")
-    ) {
-      await Project.autoProcessProjects();
-    }
-  } catch (error) {
-    console.error("Auto-processing error:", error.message);
-    // Don't block the request if auto-processing fails
-  }
-  next();
-});
+// app.use(async (req, res, next) => {
+//   try {
+//     // Run auto-processing on every request to ensure real-time status updates
+//     if (
+//       req.method === "GET" &&
+//       !req.path.includes("/api/") &&
+//       !req.path.includes("/auth/")
+//     ) {
+//       await Project.autoProcessProjects();
+//     }
+//   } catch (error) {
+//     console.error("Auto-processing error:", error.message);
+//     // Don't block the request if auto-processing fails
+//   }
+//   next();
+// });
 
 // ===== FEEDBACK ROUTES =====
 
@@ -404,6 +442,7 @@ app.use("/auth", require("./routes/auth"));
 app.use("/customer", require("./routes/customer"));
 app.use("/seller", require("./routes/seller"));
 app.use("/admin", require("./routes/admin"));
+app.use("/vendor", require("./routes/vendor"));
 
 // API Routes for real-time updates
 app.get("/api/latest-bids", async (req, res) => {
@@ -1586,6 +1625,90 @@ app.get('/export1/pdf', async (req, res) => {
     }
 });
 
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({
+  model: "gemini-2.5-flash"
+});
+
+// ==============================
+// PAGE ROUTES
+// ==============================
+app.get("/admin", (req, res) => {
+  res.render("admin");
+});
+
+app.get("/chatbot", (req, res) => {
+  res.render("chatbot");
+});
+
+// ==============================
+// ADMIN API – SAVE TO MONGODB
+// ==============================
+app.post("/admin/add-info", async (req, res) => {
+  try {
+    const { text } = req.body;
+
+    if (!text || text.trim() === "") {
+      return res.status(400).json({ message: "Text is required" });
+    }
+
+    await AdminKnowledge.create({ content: text });
+
+    res.json({ message: "Information saved permanently" });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Error saving information" });
+  }
+});
+
+// ==============================
+// USER CHAT API – READ FROM DB
+// ==============================
+app.post("/chat", async (req, res) => {
+  try {
+    const userMessage = req.body.message;
+
+    // Fetch all admin knowledge
+    const records = await AdminKnowledge.find({}, "content");
+    if (!records.length) {
+      return res.json({
+        reply: "Admin has not provided any information yet."
+      });
+    }
+
+    const ADMIN_KNOWLEDGE = records.map(r => r.content).join("\n");
+
+    const prompt = `
+You are a professional company support chatbot.
+
+RULES:
+- Answer ONLY using the ADMIN INFORMATION.
+- Give clear, descriptive, and helpful answers.
+- Use bullet points or short paragraphs if helpful.
+- Do NOT use outside knowledge.
+- If the answer is not present, say exactly:
+  "Sorry, this information is not available."
+
+ADMIN INFORMATION:
+${ADMIN_KNOWLEDGE}
+
+USER QUESTION:
+${userMessage}
+`;
+
+    const result = await model.generateContent(prompt);
+    const reply = result.response.text();
+
+    res.json({ reply });
+
+  } catch (err) {
+    console.error("Gemini error:", err);
+    res.status(500).json({
+      reply: "⚠️ Please wait a moment and try again."
+    });
+  }
+});
 
 
 // 404 handler
