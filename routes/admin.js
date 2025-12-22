@@ -9,6 +9,9 @@ const adminController = require("../controllers/adminController");const mongoose
 const blogController = require("../controllers/blogController");const contactController = require('../controllers/contactController');
 const { ensureAuthenticated, ensureAdmin } = require("../middleware/auth");
 
+const signatureUpload = require('../middleware/signatureUpload');
+
+
 // Apply admin middleware to all routes
 router.use(ensureAuthenticated, ensureAdmin);
 
@@ -63,6 +66,18 @@ router.post('/bulk-approve-contracts', adminController.bulkApproveContracts);
 router.get('/contracts/:contractId/download-customer', adminController.downloadCustomerContract);
 router.get('/contracts/:contractId/download-seller', adminController.downloadSellerContract);
 router.get('/contracts/:contractId/download-template/:party', adminController.downloadContractTemplate);
+
+
+router.get('/verify-signature',adminController.getverifySignature)
+router.post(
+  '/verify-signature',
+  signatureUpload.fields([
+    { name: 'file1', maxCount: 1 },
+    { name: 'file2', maxCount: 1 }
+  ]),
+  adminController.verifySignature
+);
+
 
 // System Management
 router.get('/system-status', adminController.getSystemStatus);
