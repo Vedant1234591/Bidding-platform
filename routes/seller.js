@@ -127,7 +127,7 @@ router.get('/project/:projectId/bid/:bidId/details',
     sellerController.viewProjectDetails);
 
 
-    // routes/seller.js
+    // routes/seller.js for vendor marketplace
 router.get("/allProducts", sellerController.allProducts);
 router.post("/cart/add/:productId", ensureSeller, sellerController.addToCart);
 router.get("/cart", ensureSeller, sellerController.viewCart);

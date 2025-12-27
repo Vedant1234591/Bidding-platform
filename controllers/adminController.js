@@ -14,6 +14,10 @@ const mongoose = require('mongoose');
 const cloudinary = require("cloudinary").v2;
 
 const path = require("path");
+const { 
+  sendProjectApprovedMail,
+  sendProjectDefectedMail 
+} = require("../services/emailService");
 
 
 // ✅ SELLER VERIFICATION BY ADMIN
@@ -2898,6 +2902,60 @@ exports.getAllProjects = async (req, res) => {
     res.redirect("/admin/dashboard");
   }
 };
+
+exports.getverifySignature = async (req,res)=>{
+  res.render('admin/verifyContract', {
+    result: null,
+    error: null
+  });
+}
+
+
+const axios = require('axios');
+const FormData = require('form-data');
+
+exports.verifySignature = async (req, res) => {
+  try {
+    if (!req.files || !req.files.file1 || !req.files.file2) {
+      return res.render('admin/verifyContract', {
+        result: null,
+        error: 'Both files are required'
+      });
+    }
+
+    const file1 = req.files.file1[0];
+    const file2 = req.files.file2[0];
+
+    const form = new FormData();
+    form.append('file1', file1.buffer, file1.originalname);
+    form.append('file2', file2.buffer, file2.originalname);
+
+    const response = await axios.post(
+      `${process.env.ML_SERVICE_URL}/verify`,
+      form,
+      {
+        headers: form.getHeaders(),
+        timeout: 60000
+      }
+    );
+
+    // 🔥 THIS IS THE KEY PART
+    return res.render('admin/verifyContract', {
+      result: response.data,
+      error: null
+    });
+
+  } catch (err) {
+    console.error('Signature verification error:', err.message);
+
+    return res.render('admin/verifyContract', {
+      result: null,
+      error: 'Signature verification failed'
+    });
+  }
+};
+
+
 
 
 

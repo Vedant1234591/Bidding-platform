@@ -165,6 +165,18 @@ const upload = multer({
   }
 });
 
+
+
+// const storage = multer.memoryStorage();
+
+const signatureUpload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB
+  }
+});
+
+
 // ==========================
 // Profile image upload
 // ==========================
@@ -493,5 +505,6 @@ module.exports = {
    uploadProjectUpdates,
   uploadProfileImage,
   uploadContracts,
-  uploadBidAttachments
+  uploadBidAttachments,
+  signatureUpload
 };
