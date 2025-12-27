@@ -127,4 +127,27 @@ router.get('/project/:projectId/bid/:bidId/details',
     sellerController.viewProjectDetails);
 
 
+    // routes/seller.js for vendor marketplace
+router.get("/allProducts", sellerController.allProducts);
+router.post("/cart/add/:productId", ensureSeller, sellerController.addToCart);
+router.get("/cart", ensureSeller, sellerController.viewCart);
+router.post("/cart/update", ensureSeller, sellerController.updateCart);
+router.post("/cart/remove/:itemId", ensureSeller, sellerController.removeFromCart);
+router.get(
+  "/products/view/:id",
+  ensureSeller,
+  sellerController.viewProduct
+);
+router.get(
+  "/checkout",
+  ensureSeller,
+  sellerController.checkout
+);
+router.get("/payment_success", sellerController.paymentSuccess);
+router.get("/orders", ensureSeller, sellerController.orders);
+
+
+
+
+
 module.exports = router;

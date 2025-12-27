@@ -18,6 +18,7 @@
     border: 1px solid rgba(15, 23, 42, 0.04);
     transition: background .2s, color .2s;
   }
+
   .logout-btn:hover {
     background: var(--propload-primary);
     color: #1f2937;
@@ -47,15 +48,17 @@
     font-weight: 600;
     transition: background .18s ease, transform .12s ease, color .12s ease;
   }
+
   .menu-item:hover {
     background: var(--propload-primary);
     color: var(--propload-secondary);
     transform: translateY(-2px);
   }
+
   .menu-item.active {
-    background: linear-gradient(90deg, rgba(233,226,179,0.32), rgba(47,108,123,0.03));
+    background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
     color: var(--propload-secondary);
-    box-shadow: inset 0 0 0 1px rgba(47,108,123,0.04);
+    box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.04);
   }
 
   .menu-item i {
@@ -67,13 +70,18 @@
   .drawer-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.45);
+    background: rgba(0, 0, 0, 0.45);
     z-index: 30;
     display: none;
   }
-  .drawer-backdrop.show { display: block; }
 
-  .muted { color: var(--muted); }
+  .drawer-backdrop.show {
+    display: block;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
 </style>
 
 <!-- Sidebar -->
@@ -84,25 +92,19 @@
 
   <div class="flex flex-col h-full">
     <div class="cursor-pointer" onclick="window.location.href='/seller/profile'">
-      <img
-        src="/images/landing/logo.png"
-        alt="Propload"
-        class="h-12 w-auto object-contain"
-        onerror="this.style.display='none'"
-      >
+      <img src="/images/landing/logo.png" alt="Propload" class="h-12 w-auto object-contain"
+        onerror="this.style.display='none'">
 
       <div class="flex items-center gap-2 mt-3">
         <!-- Avatar -->
-        <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
-          <% if (typeof profile !== 'undefined' && profile && profile.profileImage && profile.profileImage.url) { %>
-            <img
-              src="<%= profile.profileImage.url %>"
-              alt="<%= profile.name || 'Seller' %>"
-              class="w-full h-full object-cover"
-            />
-          <% } else { %>
-            <i class="fas fa-user text-gray-600 text-sm"></i>
-          <% } %>
+        <div
+          class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
+          <% if (typeof profile !=='undefined' && profile && profile.profileImage && profile.profileImage.url) { %>
+            <img src="<%= profile.profileImage.url %>" alt="<%= profile.name || 'Seller' %>"
+              class="w-full h-full object-cover" />
+            <% } else { %>
+              <i class="fas fa-user text-gray-600 text-sm"></i>
+              <% } %>
         </div>
 
         <!-- Role text -->
@@ -130,9 +132,28 @@
         <li>
           <a href="/seller/active-bids"
             class="menu-item <%= (typeof active !== 'undefined' && active==='my-bids') ? 'active' : '' %>">
-          <i class="fas fa-trophy"></i><span>Active project</span>
+            <i class="fas fa-trophy"></i><span>Active project</span>
           </a>
         </li>
+        <li>
+        <!-- <li>
+          <a href="/seller/allProducts"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='products') ? 'active' : '' %>">
+            <i class="fas fa-trophy"></i><span>Products</span>
+          </a>
+        </li>
+        <li>
+          <a href="/seller/cart"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='cart') ? 'active' : '' %>">
+            <i class="fas fa-trophy"></i><span>Cart</span>
+          </a>
+        </li>
+        <li>
+          <a href="/seller/orders"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='orders') ? 'active' : '' %>">
+            <i class="fas fa-trophy"></i><span>Orders</span>
+          </a>
+        </li> -->
         <li>
           <a href="/seller/notices"
             class="menu-item <%= (typeof active !== 'undefined' && active==='notices') ? 'active' : '' %>">
@@ -145,19 +166,19 @@
             <i class="fas fa-headset"></i><span>Support</span>
           </a>
         </li>
-            <li>
+        <li>
           <a href="/list"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
             <i class="fas fa-exclamation-triangle"></i><span>find inspection team</span>
           </a>
         </li>
-          <li>
+        <li>
           <a href="/list1"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
             <i class="fas fa-flag-checkered"></i><span>find local builder</span>
           </a>
         </li>
-         <li>
+        <li>
           <a href="https://idealcrm.app/"
             class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
             <i class="fas fa-headset"></i><span> CRM Support
@@ -179,8 +200,7 @@
 </aside>
 
 <!-- Backdrop for Mobile -->
-<div id="drawerBackdrop"
-  class="drawer-backdrop fixed inset-0 bg-black bg-opacity-30 hidden z-40 lg:hidden"></div>
+<div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black bg-opacity-30 hidden z-40 lg:hidden"></div>
 
 <!-- Mobile Sidebar Toggle -->
 <!-- <button id="openSidebarBtn"
@@ -206,7 +226,7 @@
       backdrop.classList.add("show");
       document.body.classList.add("overflow-hidden"); // prevent body scroll
       openSidebarBtn.classList.add("hidden"); // prevent body scroll
-       // prevent body scroll
+      // prevent body scroll
     };
 
     const closeSidebar = () => {
@@ -233,4 +253,3 @@
     });
   });
 </script>
-
