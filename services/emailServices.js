@@ -803,7 +803,7 @@ async sendBidLostFinalRoundSeller(sellerEmail, projectTitle) {
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color:#6B7280;">Final Round Completed</h2>
         <p>The final round for the project <strong>${projectTitle}</strong> has been completed.</p>
-        <p><strong> Sorry for not choosen for ${project.title}.keep trying on next project</strong></p>
+        <p><strong> Sorry for not choosen for ${project.Title}.keep trying on next project</strong></p>
         <p>Thank you for participating.</p>
         <a href="${process.env.APP_URL}/seller/find-bids"
            style="background:#6B7280;color:#fff;padding:12px 24px;border-radius:6px;

@@ -53,7 +53,7 @@ async hasActiveProjects() {
       return;
     }
 
-    this.cronTask = cron.schedule('*/2 * * * *', async () => {
+    this.cronTask = cron.schedule('*/3 * * * *', async () => {
       // Prevent overlapping execution
       if (this.isExecuting) return;
 

@@ -631,7 +631,7 @@ projectSchema.methods.defectBid = async function (bidId, remarks, customerId) {
   selection.defectRemarks = remarks || "";
   selection.defectCount = (selection.defectCount || 0) + 1;
   selection.lastDefectedAt = new Date();
-  selection.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000); // 3 minutes
+selection.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000); // 3 minutes
 
   if (!Array.isArray(selection.defectHistory)) selection.defectHistory = [];
   selection.defectHistory.push({
@@ -678,7 +678,7 @@ projectSchema.methods.defectBid = async function (bidId, remarks, customerId) {
     bid.agreementResponses.defectCount = (bid.agreementResponses.defectCount || 0) + 1;
     bid.selectionStatus = "defected";
     bid.status = "defected";
-    bid.resubmissionDeadline = new Date(Date.now() + 3 * 60 * 1000);
+    bid.resubmissionDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await bid.save();
   }
@@ -887,7 +887,7 @@ projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
   try {
     // Start Round 2 (2 minutes for testing)
     this.biddingRounds.round2.startDate = new Date();
-    this.biddingRounds.round2.endDate = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+    this.biddingRounds.round2.endDate = new Date(Date.now() + 10 * 60 * 1000); // 2 minutes
     this.biddingRounds.round2.status = 'active';
     this.biddingRounds.round2.selectedBids = selectedBidIds;
     this.biddingRounds.currentRound = 2;
@@ -995,7 +995,7 @@ projectSchema.methods.selectTop3ForRound2 = async function (selectedBidIds) {
           err.message
         );
       }
-    }, 2 * 60 * 1000); // Run after 2 minutes
+    }, 10 * 60 * 1000); // Run after 2 minutes
 
     return this;
   } catch (error) {
