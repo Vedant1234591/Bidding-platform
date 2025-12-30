@@ -16,7 +16,7 @@ const noticeSchema = new mongoose.Schema({
   },
   targetAudience: [{
     type: String,
-    enum: ["all", "customer", "seller", "admin"],
+    enum: ["all", "customer", "seller","vendor" ,"admin"],
     default: ["all"]
   }],
   specificEmail: {

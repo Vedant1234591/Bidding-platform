@@ -154,6 +154,43 @@
                   </div>
                 <% } %>
               </div>
+<!-- 📄 Upload PDF Document -->
+<div class="border border-gray-200 rounded-lg p-4 mt-4">
+  <h4 class="font-semibold text-gray-800 mb-3 flex items-center text-sm">
+    <i class="fas fa-file-pdf mr-2 text-red-500"></i>
+    Upload PDF Document
+  </h4>
+
+  <% if (profile.customerPdfDocument?.url) { %>
+    <p class="text-green-600 text-sm mb-2">
+      ✓ PDF uploaded: <%= profile.customerPdfDocument.originalName %>
+    </p>
+  <% } else { %>
+    <p class="text-gray-500 text-sm mb-2">
+      No PDF uploaded yet
+    </p>
+  <% } %>
+
+  <form
+    action="/customer/profile/upload-pdf"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <input
+      type="file"
+      name="customerPdf"
+      accept="application/pdf"
+      required
+      class="block w-full text-sm mb-3"
+    />
+
+    <button
+      type="submit"
+      class="bg-[var(--propload-secondary)] text-blue-700 px-4 py-2 rounded-lg text-sm hover:opacity-90 transition">
+      Upload PDF
+    </button>
+  </form>
+</div>
 
               <!-- Basic Info -->
               <h2 class="text-lg sm:text-xl font-semibold text-gray-900">

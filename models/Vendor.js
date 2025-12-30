@@ -104,9 +104,10 @@ const vendorSchema = new mongoose.Schema(
        DOCUMENTS
     ====================== */
     moaDocument: {
-      type: String, // file path
+      url: String,
+      public_id: String,
+      originalName: String
     },
-
     /* ======================
        VERIFICATION & STATUS
     ====================== */

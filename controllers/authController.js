@@ -439,6 +439,8 @@ exports.postVerify_otp = async (req, res) => {
     if (user.role === "customer") return res.redirect("/customer/dashboard");
     if (user.role === "seller") return res.redirect("/seller/dashboard");
     if (user.role === "admin") return res.redirect("/admin/dashboard");
+    
+    if (user.role === "vendor") return res.redirect("/vendor/dashboard");
     return res.redirect("/dashboard");
   } catch (err) {
     console.error("❌ Error in postVerify_otp:", err);
@@ -1133,11 +1135,11 @@ Please review the seller documents and verify the account.
 
 
 try {
-  await EmailService.sendNewSellerRegistrationToAdmin({
-    sellerName: user.name,
-    sellerEmail: user.email,
-    businessName: seller.BusinessName
-  });
+  await EmailService.sendNewSellerRegistrationToAdmin(
+    user.name,         // sellerName
+    user.email,        // sellerEmail  
+    seller.BusinessName || BusinessName || user.companyName || "N/A"  // businessName
+  );
 } catch (err) {
   console.error("❌ Seller admin email failed:", err.message);
 }
@@ -1482,10 +1484,10 @@ exports.getRegisterVendor = (req,res)=>{
   })
 
 }
-
-
 exports.saveRegisterVendor = async (req, res) => {
   console.log("=== Vendor Signup Attempt ===");
+  console.log("Uploaded file:", req.file); // Debug log
+  
   try {
     const {
       username,
@@ -1493,69 +1495,44 @@ exports.saveRegisterVendor = async (req, res) => {
       password,
       confirmPassword,
       phoneNumber,
-
       companyName,
       companyEmail,
       companyAddress,
       companyCity,
       companyState,
-
       gstin,
       panNumber,
       tanNumber,
-
       bankName,
       bankAccountName,
       bankAccountNumber,
       bankIFSC,
     } = req.body;
 
-    /* ======================
-       BASIC VALIDATION
-    ====================== */
+    // Validation
     if (password !== confirmPassword) {
       req.flash("error", "Passwords do not match");
       return res.redirect("/registerVender");
     }
 
-    /* ======================
-       DUPLICATE CHECK (USER)
-    ====================== */
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       req.flash("error", "User already exists with this email");
       return res.redirect("/registerVender");
     }
 
-    /* ======================
-       DUPLICATE CHECK (VENDOR)
-    ====================== */
-    // const existingVendor = await Vendor.findOne({
-    //   $or: [{ companyEmail }, { panNumber }],
-    // });
-
-    // if (existingVendor) {
-    //   req.flash(
-    //     "error",
-    //     "Vendor already exists with same company email or PAN"
-    //   );
-    //   return res.redirect("/registerVendor");
-    // }
-
-    /* ======================
-       CREATE USER
-    ====================== */
+    // Create User
     const user = await User.create({
       name: username,
       email,
-      password, // hashed automatically by User schema
+      password,
       role: "vendor",
       phone: phoneNumber,
       isVerified: false,
       emailVerified: false,
     });
 
-     req.session.userId = user._id;
+    req.session.userId = user._id;
     req.session.userRole = user.role;
     req.session.user = {
       _id: user._id,
@@ -1564,56 +1541,102 @@ exports.saveRegisterVendor = async (req, res) => {
       role: user.role,
     };
 
-    /* ======================
-       CREATE VENDOR
-    ====================== */
-    await Vendor.create({
-      user: user._id, // 🔗 link to User
+    // Create Vendor with PROPER document storage
+    const vendorData = {
+      user: user._id,
       username,
       email,
       phoneNumber,
-
       companyName,
       companyEmail,
       companyAddress,
       companyCity,
       companyState,
-
       gstin,
       panNumber,
       tanNumber,
-
       bankName,
       bankAccountName,
       bankAccountNumber,
       bankIFSC,
-
-      moaDocument: req.file
-        ? `/uploads/moa/${req.file.filename}`
-        : null,
-
       status: "pending",
       adminVerified: false,
-    });
+    };
+
+    // Store document as OBJECT, not string
+    if (req.file) {
+      vendorData.moaDocument = {
+        url: req.file.path,
+        public_id: req.file.filename,
+        originalName: req.file.originalname
+      };
+      console.log("Document stored as object:", vendorData.moaDocument);
+    }
+
+    const vendor = await Vendor.create(vendorData);
+
+    // ============ CREATE NOTICE FOR ADMIN ============
+    const Notice = require("../models/Notice"); // Make sure to require the Notice model
+    const adminUser = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });
+
+    if (adminUser) {
+      // Create notice for admin
+      const notice = await Notice.create({
+        title: `New Vendor Registration - ${companyName}`,
+        content: `A new vendor has registered and requires verification.\n\nVendor Details:\n- Company: ${companyName}\n- Contact: ${username} (${email})\n- Phone: ${phoneNumber}\n- Location: ${companyCity}, ${companyState}\n\nPlease verify their documents and approve their account.`,
+        type: "update",
+        targetAudience: ["admin"],
+        priority: "medium",
+        isActive: true,
+        createdBy: user._id,
+        targetId: adminUser._id
+      });
+
+      console.log(`✅ Notice created for admin: ${notice._id}`);
+    }
+
+    // ============ SEND EMAIL TO ADMIN ============
+    // Adjust path as needed
+    
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (adminEmail) {
+      try {
+        await EmailService.sendNewVendorRegistrationToAdmin(
+          adminEmail,
+          {
+            vendorName: username,
+            vendorEmail: email,
+            companyName,
+            companyPhone: phoneNumber,
+            companyCity,
+            companyState,
+            registrationDate: new Date().toLocaleDateString()
+          }
+        );
+        console.log(`✅ New vendor registration email sent to admin: ${adminEmail}`);
+      } catch (emailError) {
+        console.error("❌ Failed to send admin email:", emailError.message);
+        // Don't fail the registration if email fails
+      }
+    }
 
     req.flash(
       "success",
       "Signup successful. Your account is pending admin verification."
     );
-    return res.redirect("/vendor/dashboard");;
+    return res.redirect("/vendor/dashboard");
   } catch (error) {
     console.error("Vendor Signup Error:", error);
+    console.error("Error stack:", error.stack);
 
     if (error.code === 11000) {
       req.flash("error", "Duplicate value found. Please use unique details.");
-      return res.redirect("auth/registerVendor");
+      return res.redirect("/registerVender");
     }
 
     req.flash("error", "Something went wrong. Please try again.");
-    return res.redirect("auth/registerVendor");
+    return res.redirect("/registerVender");
   }
 };
-
-
 
 module.exports = exports;

@@ -27,7 +27,7 @@
       border: 1px solid #e5e7eb; 
       padding: 1.5rem; 
       transition: transform .18s ease, box-shadow .18s ease;
-      overflow: hidden; /* Prevent content overflow */
+      overflow: hidden;
     }
     
     .card:hover { 
@@ -51,7 +51,6 @@
       cursor: pointer; 
     }
 
-    /* Responsive breakpoints */
     @media (max-width: 640px) {
       body {
         margin: 0.5rem !important;
@@ -73,7 +72,7 @@
       }
       
       input, textarea {
-        font-size: 16px !important; /* Prevent zoom on iOS */
+        font-size: 16px !important;
       }
       
       .py-8 {
@@ -102,20 +101,17 @@
       }
     }
 
-    /* Email link fixes */
     .email-link {
       word-break: break-all;
       overflow-wrap: break-word;
     }
     
-    /* FAQ answer styling */
     .faq-answer {
       word-wrap: break-word;
       overflow-wrap: break-word;
       max-width: 100%;
     }
     
-    /* Ensure proper spacing on mobile */
     .space-y-4 > * + * {
       margin-top: 1rem;
     }
@@ -136,6 +132,8 @@
   <% /* include appropriate sidebar for role */ %>
   <% if (user && user.role === 'seller') { %>
     <%- include('./seller/sideNav', { profile: profile, active: active }) %>
+  <% } else if (user && user.role === 'vendor') { %>
+    <%- include('./vendor/vendor-side-nav', { profile: profile, active: active }) %>
   <% } else { %>
     <%- include('./customer/sideNav', { profile: profile, active: active }) %>
   <% } %>
@@ -154,7 +152,7 @@
       <div class="card w-full">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6">
           <h2 class="text-base sm:text-lg font-semibold text-gray-900 mb-2 sm:mb-0">Support</h2>
-          <span class="text-xs sm:text-sm text-gray-400">Quick help for customers & sellers</span>
+          <span class="text-xs sm:text-sm text-gray-400">Quick help for customers, sellers & vendors</span>
         </div>
 
         <% if (flash && flash.error && flash.error.length) { %>
@@ -188,7 +186,7 @@
 
           <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
             <button type="submit" class="btn-primary w-full sm:w-auto text-sm sm:text-base">Send Support Request</button>
-            <a href="<%= user.role === 'seller' ? '/seller/dashboard' : '/customer/dashboard' %>" 
+            <a href="<%= user.role === 'seller' ? '/seller/dashboard' : user.role === 'vendor' ? '/vendor/dashboard' : '/customer/dashboard' %>" 
                class="text-xs sm:text-sm text-gray-500 hover:underline text-center sm:text-left">
               Back to dashboard
             </a>

@@ -5,156 +5,491 @@
   <meta charset="UTF-8">
   <title>Add Product | Vendor</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <!-- Bootstrap -->
+  
+  <!-- Bootstrap 5 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
   <!-- Font Awesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  
+  <style>
+    :root {
+      --sidebar-width: 250px;
+      --primary-color: #4361ee;
+      --sidebar-bg: #1a1d29;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8f9fa;
+      min-height: 100vh;
+    }
+    
+    /* Sidebar Styles */
+    .sidebar {
+      background-color: var(--sidebar-bg);
+      min-height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: var(--sidebar-width);
+      z-index: 1000;
+      box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .sidebar-header {
+      padding: 1.5rem 1rem;
+      border-bottom: 1px solid #2d3748;
+    }
+    
+    .sidebar-header h5 {
+      font-weight: 600;
+      color: #fff;
+      margin: 0;
+    }
+    
+    .sidebar .nav-link {
+      color: #cbd5e0;
+      padding: 0.75rem 1rem;
+      margin: 0.25rem 0.75rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+    
+    .sidebar .nav-link:hover {
+      background-color: #2d3748;
+      color: #fff;
+    }
+    
+    .sidebar .nav-link.active {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .sidebar .nav-link i {
+      width: 20px;
+      text-align: center;
+      margin-right: 10px;
+    }
+    
+    /* Main Content */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      transition: all 0.3s ease;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 992px) {
+      .sidebar {
+        width: 70px;
+        overflow: hidden;
+      }
+      
+      .sidebar:hover {
+        width: var(--sidebar-width);
+      }
+      
+      .sidebar-header h5,
+      .sidebar .nav-link span:not(.icon-text) {
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      
+      .sidebar:hover .sidebar-header h5,
+      .sidebar:hover .nav-link span:not(.icon-text) {
+        opacity: 1;
+      }
+      
+      .main-content {
+        margin-left: 70px;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 100%;
+        height: auto;
+        min-height: auto;
+        position: relative;
+        margin-bottom: 20px;
+      }
+      
+      .sidebar .nav {
+        flex-direction: row;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      
+      .sidebar .nav-link {
+        margin: 0.25rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+      }
+      
+      .main-content {
+        margin-left: 0;
+        padding: 15px;
+      }
+      
+      .form-label {
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+    }
+    
+    @media (max-width: 576px) {
+      .main-content {
+        padding: 10px;
+      }
+      
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 15px;
+      }
+      
+      .page-header h3 {
+        font-size: 1.5rem;
+      }
+      
+      .card {
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      }
+      
+      .form-control, .form-select {
+        font-size: 0.9rem;
+        padding: 0.5rem 0.75rem;
+      }
+    }
+    
+    /* Card Styles */
+    .form-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    
+    .form-card .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #e9ecef;
+      padding: 1.25rem 1.5rem;
+      font-weight: 600;
+      color: #2d3748;
+    }
+    
+    .form-card .card-body {
+      padding: 1.5rem;
+    }
+    
+    /* Form Styles */
+    .form-label {
+      font-weight: 500;
+      color: #4a5568;
+      margin-bottom: 0.5rem;
+    }
+    
+    .form-control, .form-select {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.625rem 0.875rem;
+      transition: all 0.2s;
+    }
+    
+    .form-control:focus, .form-select:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    }
+    
+    .required-field::after {
+      content: "*";
+      color: #e53e3e;
+      margin-left: 4px;
+    }
+    
+    /* Button Styles */
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+      padding: 0.625rem 1.5rem;
+      font-weight: 500;
+      border-radius: 8px;
+    }
+    
+    .btn-primary:hover {
+      background-color: #3a56d4;
+      border-color: #3a56d4;
+    }
+    
+    .btn-secondary {
+      background-color: #718096;
+      border-color: #718096;
+      border-radius: 8px;
+      padding: 0.625rem 1.25rem;
+    }
+    
+    /* Page Header */
+    .page-header {
+      background-color: #fff;
+      padding: 1.25rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    
+    /* Alert Messages */
+    .alert {
+      border: none;
+      border-radius: 8px;
+      padding: 0.875rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    
+    /* Image Upload Preview */
+    .image-upload-container {
+      border: 2px dashed #cbd5e0;
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      background-color: #f8fafc;
+      transition: all 0.3s;
+    }
+    
+    .image-upload-container:hover {
+      border-color: var(--primary-color);
+      background-color: #f0f7ff;
+    }
+    
+    .image-preview {
+      max-width: 200px;
+      max-height: 200px;
+      border-radius: 8px;
+      display: none;
+      margin: 0 auto 15px;
+    }
+  </style>
 </head>
 
-<body class="bg-light">
+<body>
 
-  <div class="container-fluid">
-    <div class="row">
+  >
 
-      <!-- ================= SIDEBAR ================= -->
-      <div class="col-md-2 bg-dark min-vh-100 text-white p-3">
-        <h5 class="text-center mb-4">Vendor Panel</h5>
-        <ul class="nav flex-column">
-          <li class="nav-item">
-            <a class="nav-link text-white" href="/vendor/dashboard">
-              <i class="fas fa-home me-2"></i> Dashboard
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white active bg-primary rounded" href="/vendor/products">
-              <i class="fas fa-box me-2"></i> Products
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link text-white" href="/auth/logout">
-              <i class="fas fa-sign-out-alt me-2"></i> Logout
-            </a>
-          </li>
-        </ul>
+  <!-- ================= MAIN CONTENT ================= -->
+  <div class="main-content">
+
+    <!-- Page Header -->
+    <div class="page-header d-flex justify-content-between align-items-center">
+      <div>
+        <h3 class="mb-1">Add New Product</h3>
+        <p class="text-muted mb-0">Fill in the details below to add a new product to your inventory</p>
       </div>
+      <a href="/vendor/products" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Back to Products
+      </a>
+    </div>
 
-      <!-- ================= MAIN CONTENT ================= -->
-      <div class="col-md-10 p-4">
+    <!-- Flash Messages -->
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger d-flex align-items-center" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        <div><%= error[0] %></div>
+      </div>
+    <% } %>
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <h3>Add New Product</h3>
-          <a href="/vendor/products" class="btn btn-secondary">
-            <i class="fas fa-arrow-left"></i> Back
-          </a>
-        </div>
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex align-items-center" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        <div><%= success[0] %></div>
+      </div>
+    <% } %>
 
-        <!-- Flash Messages -->
-        <% if (error && error.length) { %>
-          <div class="alert alert-danger">
-            <%= error[0] %>
+    <!-- Product Form Card -->
+    <div class="form-card">
+      <div class="card-header">
+        <i class="fas fa-plus-circle me-2"></i> Product Information
+      </div>
+      
+      <div class="card-body">
+        <form action="/vendor/products/add" method="POST" enctype="multipart/form-data" id="productForm">
+
+          <!-- Basic Information Section -->
+          <div class="row mb-4">
+            <div class="col-12 mb-3">
+              <h5 class="mb-3 text-primary"><i class="fas fa-info-circle me-2"></i> Basic Information</h5>
+            </div>
+            
+            <!-- Product Title -->
+            <div class="col-md-12 mb-3">
+              <label class="form-label required-field">Product Title</label>
+              <input type="text" name="title" class="form-control" placeholder="Enter product name" required>
+              <small class="form-text text-muted">Enter a clear and descriptive product name</small>
+            </div>
+
+            <!-- Description -->
+            <div class="col-md-12 mb-3">
+              <label class="form-label required-field">Description</label>
+              <textarea name="description" class="form-control" rows="4" placeholder="Describe your product features, specifications, and benefits..." required></textarea>
+            </div>
           </div>
-          <% } %>
 
-            <% if (success && success.length) { %>
-              <div class="alert alert-success">
-                <%= success[0] %>
+          <!-- Category & Warehouse Section -->
+          <div class="row mb-4">
+            <div class="col-12 mb-3">
+              <h5 class="mb-3 text-primary"><i class="fas fa-tags me-2"></i> Classification</h5>
+            </div>
+            
+            <!-- Category -->
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Category</label>
+              <select name="category" class="form-select">
+                <option value="">Select Category (Optional)</option>
+                <% if (categories && categories.length) { %>
+                  <% categories.forEach(cat=> { %>
+                    <option value="<%= cat._id %>"><%= cat.title %></option>
+                  <% }) %>
+                <% } %>
+              </select>
+            </div>
+
+            <!-- Warehouse -->
+            <div class="col-md-6 mb-3">
+              <label class="form-label required-field">Warehouse</label>
+              <select name="warehouse" class="form-select" required>
+                <option value="">Select Warehouse</option>
+                <% warehouses.forEach(w=> { %>
+                  <option value="<%= w._id %>"><%= w.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pricing & Inventory Section -->
+          <div class="row mb-4">
+            <div class="col-12 mb-3">
+              <h5 class="mb-3 text-primary"><i class="fas fa-chart-line me-2"></i> Pricing & Inventory</h5>
+            </div>
+            
+            <!-- Price -->
+            <div class="col-md-4 mb-3">
+              <label class="form-label required-field">Price (₹)</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="number" name="price" class="form-control" placeholder="0.00" min="0" step="0.01" required>
               </div>
-              <% } %>
+            </div>
 
-                <!-- ================= FORM ================= -->
-                <div class="card shadow-sm">
-                  <div class="card-body">
+            <!-- Stock -->
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Stock Quantity</label>
+              <input type="number" name="stock" class="form-control" value="0" min="0">
+            </div>
 
-                    <form action="/vendor/products/add" method="POST" enctype="multipart/form-data">
+            <!-- Status -->
+            <div class="col-md-4 mb-3">
+              <label class="form-label">Status</label>
+              <select name="status" class="form-select">
+                <option value="Enabled">Enabled</option>
+                <option value="Disabled">Disabled</option>
+              </select>
+            </div>
+          </div>
 
-                      <!-- PRODUCT TITLE -->
-                      <div class="mb-3">
-                        <label class="form-label">Product Title *</label>
-                        <input type="text" name="title" class="form-control" required>
-                      </div>
-
-                      <!-- DESCRIPTION -->
-                      <div class="mb-3">
-                        <label class="form-label">Description *</label>
-                        <textarea name="description" class="form-control" rows="3" required></textarea>
-                      </div>
-
-                      <!-- CATEGORY + WAREHOUSE -->
-                      <div class="row mb-3">
-                        <div class="col-md-6">
-                          <label class="form-label">Category</label>
-                          <select name="category" class="form-select">
-                            <option value="">Select Category (Optional)</option>
-
-                            <% if (categories && categories.length) { %>
-                              <% categories.forEach(cat=> { %>
-                                <option value="<%= cat._id %>">
-                                  <%= cat.title %>
-                                </option>
-                                <% }) %>
-                                  <% } %>
-                          </select>
-                        </div>
-
-
-                        <div class="col-md-6">
-                          <label class="form-label">Warehouse *</label>
-                          <select name="warehouse" class="form-select">
-                            <option value="">Select Warehouse</option>
-                            <% warehouses.forEach(w=> { %>
-                              <option value="<%= w._id %>">
-                                <%= w.name %>
-                              </option>
-                              <% }) %>
-                          </select>
-                        </div>
-                      </div>
-
-                      <!-- PRICE / STOCK / STATUS -->
-                      <div class="row mb-3">
-                        <div class="col-md-4">
-                          <label class="form-label">Price (₹) *</label>
-                          <input type="number" name="price" class="form-control" required>
-                        </div>
-
-                        <div class="col-md-4">
-                          <label class="form-label">Stock Quantity</label>
-                          <input type="number" name="stock" class="form-control" value="0">
-                        </div>
-
-                        <div class="col-md-4">
-                          <label class="form-label">Status</label>
-                          <select name="status" class="form-select">
-                            <option value="Enabled">Enabled</option>
-                            <option value="Disabled">Disabled</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <!-- IMAGE -->
-                      <div class="mb-4">
-                        <label class="form-label">Product Image</label>
-                        <input type="file" name="image" class="form-control">
-                      </div>
-
-                      <!-- SUBMIT -->
-                      <div class="text-end">
-                        <button type="submit" class="btn btn-primary px-4">
-                          <i class="fas fa-save me-1"></i> Save Product
-                        </button>
-                      </div>
-
-                    </form>
-
-
-                  </div>
+          <!-- Image Upload Section -->
+          <div class="row mb-4">
+            <div class="col-12 mb-3">
+              <h5 class="mb-3 text-primary"><i class="fas fa-image me-2"></i> Product Image</h5>
+            </div>
+            
+            <div class="col-md-12">
+              <label class="form-label">Upload Product Image</label>
+              <div class="image-upload-container">
+                <img id="imagePreview" class="image-preview" alt="Preview">
+                <div class="mb-3">
+                  <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
+                  <p class="mb-2">Drag & drop your image here or click to browse</p>
+                  <small class="text-muted d-block mb-2">Supports JPG, PNG, GIF up to 5MB</small>
+                  <input type="file" name="image" class="form-control" id="imageUpload" accept="image/*">
                 </div>
+              </div>
+            </div>
+          </div>
 
+          <!-- Form Actions -->
+          <div class="row mt-4">
+            <div class="col-12">
+              <div class="d-flex justify-content-between align-items-center">
+                <button type="reset" class="btn btn-outline-secondary">
+                  <i class="fas fa-redo me-1"></i> Reset Form
+                </button>
+                <button type="submit" class="btn btn-primary px-4">
+                  <i class="fas fa-save me-1"></i> Save Product
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
+
   </div>
 
+  <!-- Bootstrap JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // Image preview functionality
+    document.getElementById('imageUpload').addEventListener('change', function(e) {
+      const preview = document.getElementById('imagePreview');
+      const file = e.target.files[0];
+      
+      if (file) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          preview.src = e.target.result;
+          preview.style.display = 'block';
+        }
+        
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Form validation
+    document.getElementById('productForm').addEventListener('submit', function(e) {
+      const requiredFields = this.querySelectorAll('[required]');
+      let isValid = true;
+      
+      requiredFields.forEach(field => {
+        if (!field.value.trim()) {
+          isValid = false;
+          field.classList.add('is-invalid');
+        } else {
+          field.classList.remove('is-invalid');
+        }
+      });
+      
+      if (!isValid) {
+        e.preventDefault();
+        alert('Please fill in all required fields marked with *');
+      }
+    });
+
+    // Responsive sidebar toggle for mobile
+    function toggleSidebar() {
+      const sidebar = document.querySelector('.sidebar');
+      const mainContent = document.querySelector('.main-content');
+      
+      if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('d-none');
+      }
+    }
+  </script>
 </body>
 
 </html>

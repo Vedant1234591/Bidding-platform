@@ -136,5 +136,12 @@ router.get('/download-final-certificate/:bidId', customerController.downloadFina
 // ==================== SYSTEM MANAGEMENT ====================
 router.get('/update-statuses', customerController.updateStatuses);
 router.get('/notifications', customerController.getNotifications);
+const uploadCustomerPdf = require('../middleware/uploadCustomerPdf');
 
+router.post(
+  '/profile/upload-pdf',
+  
+  uploadCustomerPdf.single('customerPdf'),
+  customerController.uploadCustomerPdf
+);
 module.exports = router;

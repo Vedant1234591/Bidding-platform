@@ -1,0 +1,291 @@
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+<style>
+  :root {
+    --propload-primary: #e9e2b3;
+    --propload-secondary: #2f6c7b;
+    --surface: #ffffff;
+    --muted: #6b7280;
+    --card-shadow: 0 8px 20px rgba(47, 108, 123, 0.06);
+  }
+
+  .logout-btn {
+    background: #ffffff;
+    color: var(--propload-secondary);
+    border: 1px solid rgba(15, 23, 42, 0.04);
+    transition: background .2s, color .2s;
+  }
+
+  .logout-btn:hover {
+    background: var(--propload-primary);
+    color: #1f2937;
+  }
+
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid rgba(15, 23, 42, 0.04);
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    padding: 1.25rem;
+    transition: transform .3s ease;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    padding: .625rem .75rem;
+    border-radius: .75rem;
+    color: var(--propload-secondary);
+    font-weight: 600;
+    transition: background .18s ease, transform .12s ease, color .12s ease;
+  }
+
+  .menu-item:hover {
+    background: var(--propload-primary);
+    color: var(--propload-secondary);
+    transform: translateY(-2px);
+  }
+
+  .menu-item.active {
+    background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
+    color: var(--propload-secondary);
+    box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.04);
+  }
+
+  .menu-item i {
+    width: 1.25rem;
+    text-align: center;
+    font-size: 1.05rem;
+  }
+
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 40;
+    display: none;
+  }
+
+  .drawer-backdrop.show {
+    display: block;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* Vendor specific styles - UPDATED with EXACT colors */
+  .profile-section {
+    background: var(--propload-secondary); /* Changed to solid #2f6c7b */
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    color: white; /* Changed to white text */
+  }
+
+  .profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+  }
+
+  .vendor-info h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: white;
+  }
+
+  .vendor-info p {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  /* Notification badges - updated colors */
+  .badge-blue {
+    background: rgba(233, 226, 179, 0.2); /* Using primary color with transparency */
+    color: var(--propload-secondary);
+  }
+  
+  .badge-green {
+    background: rgba(233, 226, 179, 0.2);
+    color: var(--propload-secondary);
+  }
+  
+  .badge-purple {
+    background: rgba(233, 226, 179, 0.2);
+    color: var(--propload-secondary);
+  }
+</style>
+
+<!-- Sidebar -->
+<aside id="vendorSidebar" class="sidebar fixed top-0 left-0 h-full w-64 bg-white shadow-lg transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out z-50"
+      aria-hidden="true">
+
+  <div class="flex flex-col h-full">
+    <!-- Logo - Now matches the exact structure of second sidebar -->
+    <div class="cursor-pointer" onclick="window.location.href='/vendor/profile'">
+      <img src="/images/landing/logo.png" alt="Propload" class="h-12 w-auto object-contain"
+        onerror="this.style.display='none'">
+
+      <div class="flex items-center gap-2 mt-3">
+        <!-- Avatar -->
+        <div
+          class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
+          <% if (typeof vendor !== 'undefined' && vendor && vendor.companyLogo && vendor.companyLogo.url) { %>
+            <img src="<%= vendor.companyLogo.url %>" alt="<%= vendor.companyName || 'Vendor' %>"
+              class="w-full h-full object-cover" />
+            <% } else { %>
+              <i class="fas fa-store text-gray-600 text-sm"></i>
+              <% } %>
+        </div>
+
+        <!-- Role text - EXACT same text as second sidebar -->
+        <div class="text-md font-medium text-gray-600">
+          See your Profile
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto mt-4">
+      <ul class="space-y-1">
+        <li>
+          <a href="/vendor/dashboard"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='dashboard') ? 'active' : '' %>">
+            <i class="fas fa-chart-line"></i><span>Dashboard</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="/vendor/products"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='products') ? 'active' : '' %>">
+            <i class="fas fa-box"></i><span>Products</span>
+            <% if (typeof stats !== 'undefined' && stats?.products > 0) { %>
+              <span class="ml-auto text-xs font-semibold px-2 py-1 rounded-full badge-blue">
+                <%= stats.products %>
+              </span>
+            <% } %>
+          </a>
+        </li>
+
+        <li>
+          <a href="/vendor/orders"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='orders') ? 'active' : '' %>">
+            <i class="fas fa-shopping-cart"></i><span>Orders</span>
+            <% if (typeof stats !== 'undefined' && stats?.orders > 0) { %>
+              <span class="ml-auto text-xs font-semibold px-2 py-1 rounded-full badge-green">
+                <%= stats.orders %>
+              </span>
+            <% } %>
+          </a>
+        </li>
+
+        <li>
+          <a href="/vendor/warehouse"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='warehouse') ? 'active' : '' %>">
+            <i class="fas fa-warehouse"></i><span>Warehouses</span>
+            <% if (typeof stats !== 'undefined' && stats?.warehouses > 0) { %>
+              <span class="ml-auto text-xs font-semibold px-2 py-1 rounded-full badge-purple">
+                <%= stats.warehouses %>
+              </span>
+            <% } %>
+          </a>
+        </li>
+
+        <li>
+          <a href="/vendor/categories"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='categories') ? 'active' : '' %>">
+            <i class="fas fa-tags"></i><span>Categories</span>
+          </a>
+        </li>
+           <li>
+          <a href="/vendor/notices"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='notices') ? 'active' : '' %>">
+            <i class="fas fa-bell"></i><span>Notices</span>
+          </a>
+        </li>
+          <li>
+          <a href="/support"
+            class="menu-item <%= (typeof active !== 'undefined' && active==='support') ? 'active' : '' %>">
+            <i class="fas fa-headset"></i><span>Support</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Footer / Logout -->
+    <div class="mt-6">
+      <form action="/auth/logout" method="post" class="inline-block w-full">
+        <button type="submit" class="w-full text-left px-3 py-2 rounded-md font-semibold logout-btn">
+          <i class="fas fa-sign-out-alt mr-3"></i>
+          <span>Logout</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<!-- Mobile Toggle Button - EXACT same as second sidebar -->
+<button id="vendorSidebarToggle"
+  class="fixed top-1 left-1 z-50 lg:hidden text-[var(--propload-secondary)] bg-white border border-gray-100 shadow-sm rounded-md flex items-center gap-2 px-3 py-2">
+  <i class="fas fa-bars"></i>
+</button>
+
+<!-- Backdrop for Mobile -->
+<div id="vendorDrawerBackdrop" class="drawer-backdrop fixed inset-0 bg-black bg-opacity-30 hidden z-40 lg:hidden"></div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const sidebar = document.getElementById("vendorSidebar");
+    const openBtn = document.getElementById("vendorSidebarToggle");
+    const backdrop = document.getElementById("vendorDrawerBackdrop");
+
+    const openSidebar = () => {
+      sidebar.classList.remove("-translate-x-full");
+      backdrop.classList.add("show");
+      document.body.classList.add("overflow-hidden");
+      openBtn.classList.add("hidden");
+    };
+
+    const closeSidebar = () => {
+      sidebar.classList.add("-translate-x-full");
+      backdrop.classList.remove("show");
+      document.body.classList.remove("overflow-hidden");
+      openBtn.classList.remove("hidden");
+    };
+
+    // Listeners
+    openBtn?.addEventListener("click", openSidebar);
+    backdrop?.addEventListener("click", closeSidebar);
+
+    // Responsive reset (ensures sidebar reappears properly when resizing)
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("show");
+        document.body.classList.remove("overflow-hidden");
+        openBtn.classList.add("hidden");
+      } else {
+        sidebar.classList.add("-translate-x-full");
+        openBtn.classList.remove("hidden");
+      }
+    });
+
+    // Initialize based on screen size
+    if (window.innerWidth >= 1024) {
+      sidebar.classList.remove("-translate-x-full");
+      openBtn.classList.add("hidden");
+    }
+  });
+</script>

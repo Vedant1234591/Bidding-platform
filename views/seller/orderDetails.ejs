@@ -1,0 +1,885 @@
+<!-- views/seller/orderDetails.ejs -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | Seller Panel</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --success-color: #1cc88a;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --info-color: #36b9cc;
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+        }
+        
+        /* Sidebar Styles */
+        .logout-btn {
+            background: #ffffff;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(15, 23, 42, 0.04);
+            transition: background .2s, color .2s;
+        }
+
+        .logout-btn:hover {
+            background: var(--propload-primary);
+            color: #1f2937;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: var(--surface);
+            border-right: 1px solid rgba(15, 23, 42, 0.04);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            padding: 1.25rem;
+            transition: transform .3s ease;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            padding: .625rem .75rem;
+            border-radius: .75rem;
+            color: var(--propload-secondary);
+            font-weight: 600;
+            transition: background .18s ease, transform .12s ease, color .12s ease;
+        }
+
+        .menu-item:hover {
+            background: var(--propload-primary);
+            color: var(--propload-secondary);
+            transform: translateY(-2px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
+            color: var(--propload-secondary);
+            box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.04);
+        }
+
+        .menu-item i {
+            width: 1.25rem;
+            text-align: center;
+            font-size: 1.05rem;
+        }
+
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 30;
+            display: none;
+        }
+
+        .drawer-backdrop.show {
+            display: block;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        /* Main Content Adjustments */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left .3s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Order Details Styles */
+        .order-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .order-timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e3e6f0;
+        }
+        
+        .timeline-step {
+            position: relative;
+            margin-bottom: 30px;
+        }
+        
+        .timeline-step::before {
+            content: '';
+            position: absolute;
+            left: -30px;
+            top: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #e3e6f0;
+        }
+        
+        .timeline-step.completed::before {
+            border-color: var(--success-color);
+            background: var(--success-color);
+        }
+        
+        .timeline-step.active::before {
+            border-color: var(--primary-color);
+            background: var(--primary-color);
+        }
+        
+        .timeline-step.pending::before {
+            border-color: var(--warning-color);
+            background: #fff;
+        }
+        
+        .product-image {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        
+        .vendor-card {
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .decision-modal .modal-header {
+            background: linear-gradient(135deg, var(--primary-color), #224abe);
+            color: white;
+        }
+        
+        /* Safe access helper classes */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .bg-status-paid { background: #d4edda; color: #155724; }
+        .bg-status-pending { background: #fff3cd; color: #856404; }
+        .bg-status-confirmed { background: #d1ecf1; color: #0c5460; }
+        .bg-status-shipped { background: #cce5ff; color: #004085; }
+        .bg-status-delivered { background: #d4edda; color: #155724; }
+        .bg-status-cancelled { background: #f8d7da; color: #721c24; }
+        .bg-status-refunded { background: #e2e3e5; color: #383d41; }
+
+        /* Mobile Sidebar Toggle */
+        .sidebar-toggle {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+            color: var(--propload-secondary);
+            background: white;
+            border: 1px solid rgba(209, 213, 219, 1);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            border-radius: 0.375rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar-toggle {
+                display: flex;
+            }
+        }
+
+        /* Remove old navbar styles */
+        .navbar-dark {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <%- include('./sideNav') %>
+
+    <!-- Backdrop for Mobile -->
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+    <!-- Mobile Sidebar Toggle Button -->
+    <!-- <button id="openSidebarBtn" class="sidebar-toggle lg:hidden">
+        <i class="fas fa-bars"></i>
+    </button> -->
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="p-4">
+            <!-- Back Button -->
+            <a href="/seller/orders" class="btn btn-outline-secondary mb-4">
+                <i class="fas fa-arrow-left me-2"></i>Back to Orders
+            </a>
+
+            <!-- Flash Messages -->
+            <% if (success && success.length > 0) { %>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <%= success[0] %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <% } %>
+            
+            <% if (error && error.length > 0) { %>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <%= error[0] %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <% } %>
+
+            <!-- Order Header -->
+            <div class="card shadow mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>
+                        Order #<%= order._id.toString().slice(-8).toUpperCase() %>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1">
+                                <strong>Order Date:</strong>
+                                <%= new Date(order.createdAt).toLocaleDateString('en-IN', { 
+                                    weekday: 'long', 
+                                    year: 'numeric', 
+                                    month: 'long', 
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                }) %>
+                            </p>
+                            <p class="mb-1">
+                                <strong>Payment Method:</strong>
+                                Razorpay
+                            </p>
+                            <% 
+                                // Define paymentStatus variables
+                                const paymentStatus = order.payment?.status || 'pending';
+                                let paymentStatusClass = 'warning';
+                                let paymentStatusText = 'Pending';
+                                
+                                if (paymentStatus === 'paid') {
+                                    paymentStatusClass = 'success';
+                                    paymentStatusText = 'Paid';
+                                } else if (paymentStatus === 'refunded') {
+                                    paymentStatusClass = 'info';
+                                    paymentStatusText = 'Refunded';
+                                } else if (paymentStatus === 'failed') {
+                                    paymentStatusClass = 'danger';
+                                    paymentStatusText = 'Failed';
+                                }
+                            %>
+                            <p class="mb-1">
+                                <strong>Payment Status:</strong>
+                                <span class="badge bg-<%= paymentStatusClass %>">
+                                    <%= paymentStatusText.toUpperCase() %>
+                                </span>
+                            </p>
+                            <% if (order.payment?.razorpayOrderId) { %>
+                                <p class="mb-1">
+                                    <strong>Transaction ID:</strong>
+                                    <code><%= order.payment.razorpayOrderId %></code>
+                                </p>
+                            <% } %>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1">
+                                <%
+                                    const sellerStatus = order.sellerStatus || 'pending';
+                                    let sellerStatusClass = 'warning';
+                                    
+                                    if (sellerStatus === 'paid') sellerStatusClass = 'success';
+                                    else if (sellerStatus === 'confirmed') sellerStatusClass = 'info';
+                                    else if (sellerStatus === 'delivered') sellerStatusClass = 'primary';
+                                    else if (sellerStatus === 'cancelled') sellerStatusClass = 'danger';
+                                    else if (sellerStatus === 'refunded') sellerStatusClass = 'secondary';
+                                %>
+                                <strong>Order Status:</strong>
+                                <span class="badge bg-<%= sellerStatusClass %>">
+                                    <%= sellerStatus.toUpperCase() %>
+                                </span>
+                            </p>
+                            <p class="mb-1">
+                                <strong>Total Amount:</strong>
+                                <span class="h5 text-success">₹<%= (order.totalAmount || 0).toLocaleString() %></span>
+                            </p>
+                            <% if (order.acknowledgment.sellerDecision === 'accepted' && order.acknowledgment.adminAction === 'pending') { %>
+                                <p class="mb-0 text-info">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Vendor payment is being processed
+                                </p>
+                            <% } else if (order.acknowledgment.sellerDecision === 'declined' && order.acknowledgment.adminAction === 'pending') { %>
+                                <p class="mb-0 text-warning">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Refund will be processed in 24-48 hours
+                                </p>
+                            <% } else if (order.sellerRefund?.status === 'completed') { %>
+                                <p class="mb-0 text-success">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    Refund completed on <%= order.sellerRefund.processedAt ? new Date(order.sellerRefund.processedAt).toLocaleDateString() : '' %>
+                                </p>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Decision Required Alert -->
+            <% if (needsDecision) { %>
+                <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+                        <div>
+                            <h5 class="alert-heading mb-1">Action Required!</h5>
+                            <p class="mb-0">Vendor has taken acknowledgment. Please accept or decline this order within 24 hours.</p>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-success btn-sm me-2" data-bs-toggle="modal" data-bs-target="#acceptModal">
+                                    <i class="fas fa-check me-1"></i>Accept Order
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineModal">
+                                    <i class="fas fa-times me-1"></i>Decline Order
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- Order Timeline -->
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>Order Timeline</h6>
+                </div>
+                <div class="card-body">
+                    <div class="order-timeline">
+                        <!-- Step 1: Order Placed -->
+                        <div class="timeline-step completed">
+                            <h6 class="mb-1">Order Placed</h6>
+                            <p class="text-muted small mb-0">
+                                <%= new Date(order.createdAt).toLocaleDateString('en-IN', { 
+                                    day: 'numeric', 
+                                    month: 'short', 
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                }) %>
+                            </p>
+                        </div>
+                        
+                        <!-- Step 2: Payment -->
+                        <% 
+                            // Reuse paymentStatus variable from above
+                            let paymentStepClass = 'pending';
+                            let paymentStepText = 'Payment Pending';
+                            
+                            if (paymentStatus === 'paid') {
+                                paymentStepClass = 'completed';
+                                paymentStepText = 'Payment Completed';
+                            } else if (paymentStatus === 'failed') {
+                                paymentStepText = 'Payment Failed';
+                            }
+                        %>
+                        <div class="timeline-step <%= paymentStepClass %>">
+                            <h6 class="mb-1"><%= paymentStepText %></h6>
+                            <% if (order.payment?.paidAt) { %>
+                                <p class="text-muted small mb-0">
+                                    <%= new Date(order.payment.paidAt).toLocaleDateString('en-IN', { 
+                                        day: 'numeric', 
+                                        month: 'short', 
+                                        year: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                    }) %>
+                                </p>
+                            <% } %>
+                        </div>
+                        
+                        <!-- Step 3: Acknowledgment -->
+                        <div class="timeline-step <%= order.acknowledgment.taken ? 'completed' : 'pending' %>">
+                            <h6 class="mb-1">Vendor Acknowledgment</h6>
+                            <% if (order.acknowledgment.takenAt) { %>
+                                <p class="text-muted small mb-0">
+                                    Acknowledged on <%= new Date(order.acknowledgment.takenAt).toLocaleDateString('en-IN') %>
+                                </p>
+                            <% } else { %>
+                                <p class="text-muted small mb-0">Waiting for vendor acknowledgment</p>
+                            <% } %>
+                        </div>
+                        
+                        <!-- Step 4: Seller Decision -->
+                        <%
+                            const sellerDecision = order.acknowledgment.sellerDecision;
+                            let decisionStepClass = 'pending';
+                            let decisionStepText = 'Seller Decision';
+                            
+                            if (sellerDecision === 'accepted') {
+                                decisionStepClass = 'completed';
+                                decisionStepText = 'Order Accepted';
+                            } else if (sellerDecision === 'declined') {
+                                decisionStepClass = 'completed';
+                                decisionStepText = 'Order Declined';
+                            } else if (order.acknowledgment.taken) {
+                                decisionStepClass = 'active';
+                            }
+                        %>
+                        <div class="timeline-step <%= decisionStepClass %>">
+                            <h6 class="mb-1"><%= decisionStepText %></h6>
+                            <% if (order.acknowledgment.sellerDecisionAt) { %>
+                                <p class="text-muted small mb-0">
+                                    <%= order.acknowledgment.sellerDecision %> on <%= new Date(order.acknowledgment.sellerDecisionAt).toLocaleDateString('en-IN') %>
+                                </p>
+                            <% } else if (order.acknowledgment.taken) { %>
+                                <p class="text-muted small mb-0">Decision required</p>
+                            <% } else { %>
+                                <p class="text-muted small mb-0">Waiting for vendor acknowledgment</p>
+                            <% } %>
+                        </div>
+                        
+                        <!-- Step 5: Processing -->
+                        <!-- <% if (order.acknowledgment.sellerDecision === 'accepted') { %> -->
+                            <!-- <%
+                                const vendorStatus = order.vendorStatus || 'placed';
+                                let processingStepClass = 'pending';
+                                if (vendorStatus === 'confirmed') processingStepClass = 'active';
+                            %>
+                            <div class="timeline-step <%= processingStepClass %>">
+                                <h6 class="mb-1">Order Processing</h6>
+                                <p class="text-muted small mb-0">Vendor is processing your order</p>
+                            </div> -->
+                            
+                            <!-- Step 6: Shipping -->
+                            <!-- <%
+                                let shippingStepClass = 'pending';
+                                if (vendorStatus === 'shipped') shippingStepClass = 'active';
+                                else if (vendorStatus === 'delivered') shippingStepClass = 'completed';
+                            %>
+                            <div class="timeline-step <%= shippingStepClass %>">
+                                <h6 class="mb-1">Shipping</h6>
+                                <p class="text-muted small mb-0">
+                                    <%= vendorStatus === 'shipped' ? 'Order has been shipped' : 'Will be shipped soon' %>
+                                </p>
+                            </div>
+                             -->
+                            <!-- Step 7: Delivery -->
+                            <!-- <div class="timeline-step <%= vendorStatus === 'delivered' ? 'completed' : 'pending' %>">
+                                <h6 class="mb-1">Delivery</h6>
+                                <p class="text-muted small mb-0">
+                                    <%= vendorStatus === 'delivered' ? 'Order delivered successfully' : 'Estimated delivery in 3-5 days' %>
+                                </p>
+                            </div>
+                        <% }%> -->
+                       <%  if (order.acknowledgment.sellerDecision === 'declined') { %>
+                            <div class="timeline-step completed">
+                                <h6 class="mb-1">Refund Processing</h6>
+                                <p class="text-muted small mb-0">
+                                    <% if (order.sellerRefund?.status === 'completed') { %>
+                                        Refund completed on <%= order.sellerRefund.processedAt ? new Date(order.sellerRefund.processedAt).toLocaleDateString() : '' %>
+                                    <% } else { %>
+                                        Refund will be processed in 24-48 hours
+                                    <% } %>
+                                </p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vendor-wise Order Details -->
+            <% if (vendorSummary && vendorSummary.length > 0) { %>
+                <% vendorSummary.forEach((vendor, vendorIndex) => { %>
+                    <div class="card shadow mb-4 vendor-card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-store me-2"></i>
+                                <%= vendor.name %>
+                                <small class="text-muted">(<%= vendor.email %>)</small>
+                            </h6>
+                            <div>
+                                <span class="badge bg-primary">Total: ₹<%= vendor.total.toLocaleString() %></span>
+                                <%
+                                    // Find item status for this vendor
+                                    let vendorItemStatus = 'pending';
+                                    const vendorItem = order.items.find(item => 
+                                        item.vendor && item.vendor._id.toString() === vendor._id
+                                    );
+                                    if (vendorItem) {
+                                        vendorItemStatus = vendorItem.vendorStatus || 'pending';
+                                    }
+                                %>
+                                <span class="status-badge bg-status-<%= vendorItemStatus %> ms-2">
+                                    <%= vendorItemStatus %>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Price</th>
+                                            <th>Quantity</th>
+                                            <th>Total</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% vendor.items.forEach(item => { %>
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <% if (item.product?.image) { %>
+                                                            <img src="<%= item.product.image %>" alt="<%= item.product.title %>" 
+                                                                 class="product-image me-3">
+                                                        <% } else { %>
+                                                            <div class="product-image bg-light d-flex align-items-center justify-content-center me-3">
+                                                                <i class="fas fa-box text-muted"></i>
+                                                            </div>
+                                                        <% } %>
+                                                        <div>
+                                                            <strong><%= item.product?.title || 'Product' %></strong>
+                                                            <% if (item.product?.sku) { %>
+                                                                <div class="text-muted small">SKU: <%= item.product.sku %></div>
+                                                            <% } %>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>₹<%= (item.price || 0).toLocaleString() %></td>
+                                                <td><%= item.quantity || 1 %></td>
+                                                <td><strong>₹<%= ((item.price || 0) * (item.quantity || 1)).toLocaleString() %></strong></td>
+                                                <td>
+                                                    <%
+                                                        const itemStatus = item.vendorStatus || 'pending';
+                                                        let itemStatusClass = 'secondary';
+                                                        
+                                                        if (itemStatus === 'confirmed') itemStatusClass = 'info';
+                                                        else if (itemStatus === 'shipped') itemStatusClass = 'primary';
+                                                        else if (itemStatus === 'delivered') itemStatusClass = 'success';
+                                                        else if (itemStatus === 'cancelled') itemStatusClass = 'danger';
+                                                    %>
+                                                    <span class="badge bg-<%= itemStatusClass %>">
+                                                        <%= itemStatus %>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Vendor Contact Info -->
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <h6 class="mb-2">Vendor Information</h6>
+                                    <p class="mb-1">
+                                        <strong>Shop:</strong> <%= vendor.shopName || 'Not specified' %>
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>Phone:</strong> <%= vendor.phone || 'Not specified' %>
+                                    </p>
+                                  
+                                </div>
+                                <div class="col-md-6">
+                                    <% if (order.acknowledgment.sellerDecision === 'accepted' && order.acknowledgment.adminAction === 'pending') { %>
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Vendor payment is being processed
+                                        </div>
+                                    <% } else if (order.vendorPayment?.status === 'completed') { %>
+                                        <div class="alert alert-success">
+                                            <i class="fas fa-check-circle me-2"></i>
+                                            Vendor payment completed on 
+                                            <%= order.vendorPayment.processedAt ? new Date(order.vendorPayment.processedAt).toLocaleDateString() : '' %>
+                                        </div>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    No vendor information available for this order.
+                </div>
+            <% } %>
+
+            <!-- Order Summary -->
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-calculator me-2"></i>Order Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Subtotal</strong></td>
+                                            <td class="text-end">₹<%= (order.totalAmount || 0).toLocaleString() %></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Shipping</strong></td>
+                                            <td class="text-end">₹0.00</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Tax</strong></td>
+                                            <td class="text-end">₹0.00</td>
+                                        </tr>
+                                        <tr class="table-active">
+                                            <td><strong>Total Amount</strong></td>
+                                            <td class="text-end">
+                                                <h5 class="text-success mb-0">₹<%= (order.totalAmount || 0).toLocaleString() %></h5>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">Need Help?</h6>
+                                    <p class="card-text small">
+                                        If you have any questions about your order, please contact our support team.
+                                    </p>
+                                    <a href="/seller/support" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-headset me-1"></i>Contact Support
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accept Order Modal -->
+    <div class="modal fade decision-modal" id="acceptModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="/seller/orders/<%= order._id %>/decision" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-check-circle me-2"></i>Accept Order
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-success">
+                            <i class="fas fa-info-circle me-2"></i>
+                            By accepting this order, you confirm that you want to proceed with the purchase.
+                        </div>
+                        <p>The vendor will start processing your order immediately.</p>
+                        <div class="mb-3">
+                            <label for="acceptReason" class="form-label">Additional Notes (Optional)</label>
+                            <textarea class="form-control" id="acceptReason" name="reason" 
+                                      rows="3" placeholder="Add any special instructions..."></textarea>
+                        </div>
+                        <input type="hidden" name="decision" value="accept">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Confirm Acceptance</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Decline Order Modal -->
+    <div class="modal fade decision-modal" id="declineModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="/seller/orders/<%= order._id %>/decision" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-times-circle me-2"></i>Decline Order
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            By declining this order, you will cancel the purchase and a refund will be initiated.
+                        </div>
+                        <p>The refund will be processed to your original payment method within 24-48 hours.</p>
+                        <div class="mb-3">
+                            <label for="declineReason" class="form-label">Reason for Decline <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="declineReason" name="reason" 
+                                      rows="3" placeholder="Please provide a reason for declining this order..." required></textarea>
+                            <div class="form-text">This information will be shared with the vendor.</div>
+                        </div>
+                        <input type="hidden" name="decision" value="decline">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Confirm Decline</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancel Order Modal -->
+    <div class="modal fade" id="cancelModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="/seller/orders/<%= order._id %>/cancel" method="POST">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-times me-2"></i>Cancel Order
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            You can cancel this order because the vendor hasn't taken acknowledgment yet.
+                        </div>
+                        <p>A refund will be processed to your original payment method.</p>
+                        <div class="mb-3">
+                            <label for="cancelReason" class="form-label">Reason for Cancellation</label>
+                            <textarea class="form-control" id="cancelReason" name="reason" 
+                                      rows="3" placeholder="Why are you cancelling this order?"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Go Back</button>
+                        <button type="submit" class="btn btn-danger">Cancel Order</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script>
+        // Auto-dismiss only success/error messages after 5 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.alert-success, .alert-danger').forEach(alert => {
+                const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+
+        // Modal validation
+        document.getElementById('declineModal')?.addEventListener('show.bs.modal', function() {
+            const form = this.querySelector('form');
+            form.addEventListener('submit', function(e) {
+                const reason = this.querySelector('[name="reason"]').value.trim();
+                if (!reason) {
+                    e.preventDefault();
+                    alert('Please provide a reason for declining the order.');
+                }
+            });
+        });
+
+        // Print order
+        function printOrder() {
+            window.print();
+        }
+
+        // Share order
+        function shareOrder() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Order Details',
+                    text: `Check out my order #${'<%= order._id.toString().slice(-8).toUpperCase() %>'}`,
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(window.location.href);
+                alert('Order link copied to clipboard!');
+            }
+        }
+
+        // Sidebar toggle functionality
+        document.addEventListener("DOMContentLoaded", () => {
+            const sidebar = document.getElementById("sidebar");
+            const openBtn = document.getElementById("openSidebarBtn");
+            const backdrop = document.getElementById("drawerBackdrop");
+            const closeBtn = document.getElementById("sidebarCloseBtn");
+
+            const openSidebar = () => {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.add("show");
+                document.body.classList.add("overflow-hidden");
+            };
+
+            const closeSidebar = () => {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.remove("show");
+                document.body.classList.remove("overflow-hidden");
+            };
+
+            // Listeners
+            openBtn?.addEventListener("click", openSidebar);
+            closeBtn?.addEventListener("click", closeSidebar);
+            backdrop?.addEventListener("click", closeSidebar);
+
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', (e) => {
+                if (window.innerWidth < 1024 && 
+                    !sidebar.contains(e.target) && 
+                    !openBtn.contains(e.target) &&
+                    !sidebar.classList.contains('-translate-x-full')) {
+                    closeSidebar();
+                }
+            });
+
+            // Responsive reset
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    sidebar.classList.remove("-translate-x-full");
+                    backdrop.classList.remove("show");
+                    document.body.classList.remove("overflow-hidden");
+                } else {
+                    sidebar.classList.add("-translate-x-full");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

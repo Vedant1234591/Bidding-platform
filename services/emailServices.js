@@ -466,6 +466,855 @@ async sendRound1LostSeller(sellerEmail, projectTitle) {
 }
 
 
+
+
+
+// Add this method to EmailService class
+async sendNewVendorRegistrationToAdmin(adminEmail, vendorDetails) {
+  if (!adminEmail) {
+    console.warn("ADMIN_EMAIL not set; skipping new vendor registration email to admin");
+    return;
+  }
+
+  const {
+    vendorName,
+    vendorEmail,
+    companyName,
+    companyPhone,
+    companyCity,
+    companyState,
+    registrationDate
+  } = vendorDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `New Vendor Registration Pending Verification - ${companyName}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#2563EB;">New Vendor Registration</h2>
+        <p>A new vendor has registered and requires verification.</p>
+        
+        <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 15px 0;">
+          <p><strong>Company Name:</strong> ${companyName || 'N/A'}</p>
+          <p><strong>Contact Person:</strong> ${vendorName || 'N/A'}</p>
+          <p><strong>Email:</strong> ${vendorEmail || 'N/A'}</p>
+          <p><strong>Phone:</strong> ${companyPhone || 'N/A'}</p>
+          <p><strong>Location:</strong> ${companyCity || ''}, ${companyState || ''}</p>
+          <p><strong>Registration Date:</strong> ${registrationDate || new Date().toLocaleDateString()}</p>
+        </div>
+        
+        <p>Please log in to the admin panel to review and verify this vendor's documents.</p>
+        
+        <a href="${process.env.APP_URL}/admin/vendors"
+           style="background:#2563EB;color:#fff;padding:10px 20px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin-top:15px;">
+          Review Vendor
+        </a>
+        
+        <p style="margin-top:20px;font-size:12px;color:#666;">
+          This is an automated message from Propload.
+        </p>
+      </div>
+    `,
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log("✅ New vendor registration email sent to admin");
+  } catch (err) {
+    console.error("❌ Error sending new vendor registration email to admin:", err.message);
+    throw err;
+  }
+}
+
+
+// ✅ ORDER CONFIRMATION TO SELLER (Buyer)
+async sendOrderConfirmationToSeller(sellerEmail, orderDetails) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    orderDate,
+    totalAmount,
+    paymentId,
+    items,
+    orderLink
+  } = orderDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Order Confirmation - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#10B981;">Order Confirmed! 🎉</h2>
+        <p>Dear ${sellerName},</p>
+        <p>Thank you for your order. Your payment was successful and your order has been confirmed.</p>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Order Date:</strong> ${orderDate}</p>
+          <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
+          <p><strong>Payment ID:</strong> ${paymentId}</p>
+          <p><strong>Status:</strong> <span style="color: #10B981; font-weight: bold;">Confirmed</span></p>
+        </div>
+        
+        <h3 style="color:#374151; margin-top: 25px;">Order Summary</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f3f4f6;">
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Product</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Vendor</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Qty</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Price</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.name}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.vendor}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.price}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.quantity * item.price}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <p>You can track your order status from your dashboard:</p>
+        <a href="${orderLink}"
+           style="background:#10B981;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          View Order Details
+        </a>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated message. Please do not reply to this email.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order confirmation email sent to seller: ${sellerEmail}`);
+}
+
+// ✅ ORDER NOTIFICATION TO VENDOR
+async sendOrderNotificationToVendor(vendorEmail, orderDetails) {
+  if (!vendorEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    sellerEmail,
+    orderDate,
+    items,
+    vendorTotal,
+    vendorDashboardLink
+  } = orderDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: `New Order Received - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#3B82F6;">New Order Alert! 📦</h2>
+        <p>Dear ${vendorName},</p>
+        <p>You have received a new order on Propload. Please prepare the items for dispatch.</p>
+        
+        <div style="background: #eff6ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Buyer:</strong> ${sellerName} (${sellerEmail})</p>
+          <p><strong>Order Date:</strong> ${orderDate}</p>
+          <p><strong>Your Total:</strong> ₹${vendorTotal}</p>
+        </div>
+        
+        <h3 style="color:#374151; margin-top: 25px;">Items Ordered from You</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f3f4f6;">
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Product</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Quantity</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Unit Price</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.product}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.price}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.total}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <p>Please log in to your vendor dashboard to view order details and update status:</p>
+        <a href="${vendorDashboardLink}"
+           style="background:#3B82F6;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          Go to Vendor Dashboard
+        </a>
+        
+        <div style="margin-top: 25px; padding: 15px; background: #f0f9ff; border-radius: 6px;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>Important:</strong> Please ensure timely dispatch of the items as per Propload's delivery guidelines.
+          </p>
+        </div>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order notification email sent to vendor: ${vendorEmail}`);
+}
+
+// ✅ ORDER NOTIFICATION TO ADMIN
+async sendOrderNotificationToAdmin(adminEmail, orderDetails) {
+  if (!adminEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    sellerEmail,
+    totalAmount,
+    paymentId,
+    orderDate,
+    numberOfItems,
+    numberOfVendors,
+    orderLink
+  } = orderDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `New Order Placed - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#8B5CF6;">New Order Notification 🔔</h2>
+        <p>A new order has been successfully placed on Propload.</p>
+        
+        <div style="background: #f5f3ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Customer:</strong> ${sellerName} (${sellerEmail})</p>
+          <p><strong>Order Date:</strong> ${orderDate}</p>
+          <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
+          <p><strong>Payment ID:</strong> ${paymentId}</p>
+          <p><strong>Items:</strong> ${numberOfItems}</p>
+          <p><strong>Vendors Involved:</strong> ${numberOfVendors}</p>
+          <p><strong>Status:</strong> <span style="color: #10B981; font-weight: bold;">Paid & Processing</span></p>
+        </div>
+        
+        <p>You can view the complete order details in the admin panel:</p>
+        <a href="${orderLink}"
+           style="background:#8B5CF6;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          View Order in Admin Panel
+        </a>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated notification for admin monitoring.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order notification email sent to admin: ${adminEmail}`);
+}
+
+// ✅ PAYMENT TO VENDOR EMAIL
+async sendPaymentToVendor(vendorEmail, details) {
+  if (!vendorEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    amount,
+    transactionId,
+    paymentDate,
+    adminNote
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: `Payment Received - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#10B981;">Payment Received 💰</h2>
+        <p>Dear ${vendorName},</p>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Amount:</strong> ₹${amount}</p>
+          <p><strong>Transaction ID:</strong> ${transactionId}</p>
+          <p><strong>Payment Date:</strong> ${paymentDate}</p>
+          <p><strong>Status:</strong> <span style="color:#10B981; font-weight:bold;">Completed</span></p>
+        </div>
+        
+        <p>Payment has been successfully processed to your account.</p>
+        
+        <div style="background: #f9fafb; padding: 12px; border-radius: 6px; margin: 15px 0;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>Note:</strong> ${adminNote || 'Payment processed by admin'}
+          </p>
+        </div>
+        
+        <p style="color:#6b7280; font-size: 12px; margin-top: 20px;">
+          This is an automated payment notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Payment email sent to vendor: ${vendorEmail}`);
+}
+
+// ✅ VENDOR PAYMENT NOTIFICATION TO SELLER
+async sendVendorPaymentNotificationToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    vendorName,
+    amount,
+    transactionId,
+    paymentDate
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Vendor Payment Processed - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#3B82F6;">Vendor Payment Processed</h3>
+        <p>Dear ${sellerName},</p>
+        
+        <p>Admin has processed payment to vendor for your order.</p>
+        
+        <div style="background: #eff6ff; padding: 12px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Amount:</strong> ₹${amount}</p>
+          <p><strong>Transaction ID:</strong> ${transactionId}</p>
+          <p><strong>Date:</strong> ${paymentDate}</p>
+        </div>
+        
+        <p style="color:#6b7280; font-size: 12px;">
+          This is a notification for your records.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Vendor payment notification email sent to seller: ${sellerEmail}`);
+}
+
+// ✅ REFUND TO SELLER EMAIL
+async sendRefundToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    amount,
+    transactionId,
+    refundDate,
+    adminNote
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Refund Processed - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#10B981;">Refund Processed 💰</h2>
+        <p>Dear ${sellerName},</p>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Refund Amount:</strong> ₹${amount}</p>
+          <p><strong>Transaction ID:</strong> ${transactionId}</p>
+          <p><strong>Refund Date:</strong> ${refundDate}</p>
+          <p><strong>Status:</strong> <span style="color:#10B981; font-weight:bold;">Completed</span></p>
+        </div>
+        
+        <p>Your refund has been successfully processed to your original payment method.</p>
+        
+        <div style="background: #f9fafb; padding: 12px; border-radius: 6px; margin: 15px 0;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>Note:</strong> ${adminNote || 'Refund processed by admin'}
+          </p>
+        </div>
+        
+        <p style="color:#6b7280; font-size: 12px; margin-top: 20px;">
+          This is an automated refund notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Refund email sent to seller: ${sellerEmail}`);
+}
+
+// ✅ ORDER REFUNDED NOTIFICATION TO VENDOR
+async sendOrderRefundedToVendor(vendorEmail, details) {
+  if (!vendorEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    amount,
+    transactionId,
+    refundDate,
+    reason
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: `Order Refunded - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#6B7280;">Order Refunded</h3>
+        <p>Dear ${vendorName},</p>
+        
+        <p>The following order has been refunded to the seller:</p>
+        
+        <div style="background: #f3f4f6; padding: 12px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Refund Amount:</strong> ₹${amount}</p>
+          <p><strong>Transaction ID:</strong> ${transactionId}</p>
+          <p><strong>Refund Date:</strong> ${refundDate}</p>
+          <p><strong>Reason:</strong> ${reason || 'Order declined'}</p>
+        </div>
+        
+        <p style="color:#6b7280; font-size: 12px;">
+          This is a notification for your records.
+        </p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order refunded notification email sent to vendor: ${vendorEmail}`);
+}
+
+
+
+
+
+
+
+
+// ✅ VENDOR REACHED NOTIFICATION TO ADMIN (SHORT)
+async sendVendorReachedToAdmin(adminEmail, details) {
+  if (!adminEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    time
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `Vendor Reached - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#4B5563;">Vendor Reached Delivery Address</h3>
+        
+        <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Time:</strong> ${time}</p>
+        </div>
+        
+        <p style="color:#6B7280; font-size: 12px; margin-top: 20px;">
+          Vendor has acknowledged order and reached at delivery address.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Vendor reached email sent to admin: ${adminEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending vendor reached email to admin:`, err.message);
+    throw err;
+  }
+}
+
+
+// ✅ ORDER ACCEPTED EMAIL TO VENDOR
+async sendOrderAcceptedToVendor(vendorEmail, details) {
+  if (!vendorEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    totalAmount,
+    decisionTime,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: `Order Accepted - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#10B981;">Order Accepted ✅</h3>
+        
+        <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Total:</strong> ₹${totalAmount}</p>
+          <p><strong>Accepted At:</strong> ${decisionTime}</p>
+        </div>
+        
+        <p>Seller accepted your acknowledgment. Proceed with delivery.</p>
+        
+        <a href="${orderLink}"
+           style="background:#10B981;color:#fff;padding:8px 16px;border-radius:4px;text-decoration:none;font-size:14px;">
+           View Order
+        </a>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order accepted email sent to vendor: ${vendorEmail}`);
+}
+
+// ✅ ORDER ACCEPTED EMAIL TO ADMIN
+async sendOrderAcceptedToAdmin(adminEmail, details) {
+  if (!adminEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    decisionTime
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `Order Accepted - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#10B981;">Order Accepted</h3>
+        
+        <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Time:</strong> ${decisionTime}</p>
+        </div>
+        
+        <p>Seller accepted vendor acknowledgment.</p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order accepted email sent to admin: ${adminEmail}`);
+}
+
+// ✅ ORDER DECLINED EMAIL TO VENDOR
+async sendOrderDeclinedToVendor(vendorEmail, details) {
+  if (!vendorEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    totalAmount,
+    decisionTime,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: `Order Declined - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#DC2626;">Order Declined ❌</h3>
+        
+        <div style="background: #fef2f2; padding: 10px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Amount:</strong> ₹${totalAmount}</p>
+          <p><strong>Declined At:</strong> ${decisionTime}</p>
+        </div>
+        
+        <p>Seller declined your acknowledgment. Order cancelled.</p>
+        
+        <a href="${orderLink}"
+           style="background:#DC2626;color:#fff;padding:8px 16px;border-radius:4px;text-decoration:none;font-size:14px;">
+           View Orders
+        </a>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order declined email sent to vendor: ${vendorEmail}`);
+}
+
+// ✅ ORDER DECLINED EMAIL TO ADMIN
+async sendOrderDeclinedToAdmin(adminEmail, details) {
+  if (!adminEmail) return;
+
+  const {
+    orderId,
+    vendorName,
+    sellerName,
+    decisionTime
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: adminEmail,
+    subject: `Order Declined - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#DC2626;">Order Declined</h3>
+        
+        <div style="background: #fef2f2; padding: 10px; border-radius: 6px; margin: 15px 0;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Seller:</strong> ${sellerName}</p>
+          <p><strong>Time:</strong> ${decisionTime}</p>
+        </div>
+        
+        <p>Seller declined vendor acknowledgment.</p>
+      </div>
+    `
+  };
+
+  await this.transporter.sendMail(mailOptions);
+  console.log(`✅ Order declined email sent to admin: ${adminEmail}`);
+}
+// ✅ ORDER ACKNOWLEDGMENT NOTIFICATION TO SELLER
+async sendOrderAcknowledgmentToSeller(sellerEmail, acknowledgmentDetails) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    vendorName,
+    vendorEmail,
+    acknowledgmentTime,
+    items,
+    totalQuantity,
+    totalAmount,
+    decisionDeadline,
+    orderLink
+  } = acknowledgmentDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Action Required: Vendor Acknowledged Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#F59E0B;">Vendor Acknowledged Your Order 🛒</h2>
+        <p>Dear ${sellerName},</p>
+        
+        <p>A vendor has acknowledged your order and is ready to process it. You need to Accept or Reject this acknowledgment within <strong>24 hours</strong>.</p>
+        
+        <div style="background: #fffbeb; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #F59E0B;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Vendor Email:</strong> ${vendorEmail}</p>
+          <p><strong>Acknowledgment Time:</strong> ${acknowledgmentTime}</p>
+          <p><strong>Decision Deadline:</strong> ${decisionDeadline}</p>
+          <p><strong>Total Items:</strong> ${items.length}</p>
+          <p><strong>Total Quantity:</strong> ${totalQuantity}</p>
+          <p><strong>Total Amount:</strong> ₹${totalAmount}</p>
+        </div>
+        
+        <h3 style="color:#374151; margin-top: 25px;">Items from this Vendor</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f3f4f6;">
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Product</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Quantity</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Unit Price</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.productName}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.price}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">₹${item.total}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <div style="background: #dbeafe; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p style="margin: 0; color: #1e40af; font-weight: bold;">
+            ⏰ <strong>Action Required:</strong> Please make your decision within 24 hours.
+          </p>
+        </div>
+        
+        <a href="${orderLink}"
+           style="background:#F59E0B;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          Go to Order & Make Decision
+        </a>
+        
+        <div style="margin-top: 25px; padding: 15px; background: #f9fafb; border-radius: 6px;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>What happens next?</strong><br>
+            • If you <strong>Accept</strong>: Vendor will proceed with order processing<br>
+            • If you <strong>Reject</strong>: Vendor's items will be removed from order<br>
+            • If <strong>No decision in 24 hours</strong>: Auto-reject after deadline
+          </p>
+        </div>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Order acknowledgment email sent to seller: ${sellerEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending acknowledgment email to ${sellerEmail}:`, err.message);
+    throw err;
+  }
+}
+
+
+
+
+
+
+
+// ✅ VENDOR VERIFIED EMAIL
+async sendVendorVerified(vendorEmail, vendorDetails) {
+  if (!vendorEmail) return;
+
+  const {
+    vendorName,
+    companyName,
+    verifiedBy,
+    verificationDate,
+    loginUrl
+  } = vendorDetails;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: vendorEmail,
+    subject: "Your Vendor Account is Verified ✅ - Propload",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#16A34A;">Vendor Verification Successful!</h2>
+        
+        <p>Dear ${vendorName || 'Vendor'},</p>
+        
+        <p>We are pleased to inform you that your vendor account has been <strong>successfully verified</strong> by our admin team.</p>
+        
+        <div style="background: #f0f9ff; border-left: 4px solid #3b82f6; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p><strong>Account Details:</strong></p>
+          <p>• Company: <strong>${companyName || 'N/A'}</strong></p>
+          <p>• Verified By: ${verifiedBy || 'Admin'}</p>
+          <p>• Verification Date: ${verificationDate || new Date().toLocaleDateString()}</p>
+          <p>• Status: <span style="color: #16A34A; font-weight: bold;">ACTIVE</span></p>
+        </div>
+        
+        <p>You now have full access to:</p>
+        <ul style="line-height: 1.8;">
+          <li>📋 View and manage vendor dashboard</li>
+          <li>🏗️ Access project listings</li>
+          <li>📝 Submit proposals and bids</li>
+          <li>📊 Track your project status</li>
+          <li>📄 Manage documents and contracts</li>
+        </ul>
+        
+        <p>To get started, please log in to your vendor dashboard:</p>
+        
+        <a href="${loginUrl || process.env.APP_URL + '/vendor/dashboard'}"
+           style="background:#16A34A;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          Go to Vendor Dashboard
+        </a>
+        
+        <div style="margin-top: 25px; padding: 15px; background: #f9fafb; border-radius: 6px; border: 1px solid #e5e7eb;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>Need Help?</strong><br>
+            If you have any questions or need assistance, please contact our support team at 
+            <a href="mailto:support@propload.in" style="color: #2563EB;">support@propload.in</a>
+          </p>
+        </div>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px; text-align: center;">
+          This is an automated message from Propload. Please do not reply to this email.<br>
+          © ${new Date().getFullYear()} Propload. All rights reserved.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Vendor verification email sent to: ${vendorEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending vendor verification email to ${vendorEmail}:`, err.message);
+    throw err;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // 1) Add this method INSIDE your EmailService class
 async sendBidDefectedSeller(sellerEmail, projectTitle, customerName, remarks) {
   if (!sellerEmail) return;

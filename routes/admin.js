@@ -77,8 +77,21 @@ router.post(
   ]),
   adminController.verifySignature
 );
+router.post(
+  "/vendors/:id/verify",
+  
+  adminController.verifyVendor
+);
+router.get(
+  '/users/:userId/download-moa',
+  // if you have middleware
+  adminController.downloadMOADocumentAdmin
+);
 
-
+router.get('/orders', adminController.orders);
+router.get('/orders/:id', adminController.orderDetails);
+router.post('/orders/:id/payment', adminController.givePayment);
+router.post('/orders/:id/refund', adminController.giveRefund);
 // System Management
 router.get('/system-status', adminController.getSystemStatus);
 router.post('/auto-process-all', adminController.autoProcessAll);
@@ -95,6 +108,11 @@ router.post('/notices/:noticeId/delete', adminController.deleteNotice);
 router.post('/generate-certificate/:bidId', adminController.generateCertificate);
 
 
+router.get(
+  '/users/:userId/download-customer-pdf',
+ 
+  adminController.downloadCustomerPdfAdmin
+);
 
 router.post('/contracts/:contractId/approve', adminController.approveContract);
 router.post('/contracts/:contractId/reject-customer', adminController.rejectCustomerContract);

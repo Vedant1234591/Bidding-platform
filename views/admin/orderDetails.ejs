@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Details - Admin</title>
+  
+  <!-- Force Light Theme BEFORE Bootstrap -->
+  <style>
+    /* Force light theme variables */
+    :root, [data-bs-theme="light"], [data-bs-theme="dark"] {
+      --bs-body-bg: #f8fafc !important;
+      --bs-body-color: #212529 !important;
+      --bs-border-color: #dee2e6 !important;
+      --bs-border-color-translucent: rgba(0, 0, 0, 0.175) !important;
+      --bs-light-rgb: 248, 250, 252 !important;
+      --bs-dark-rgb: 33, 37, 41 !important;
+      --bs-card-bg: #ffffff !important;
+      --bs-modal-bg: #ffffff !important;
+      --bs-modal-color: #212529 !important;
+      --bs-table-bg: transparent !important;
+      --bs-table-color: #212529 !important;
+      --bs-heading-color: #212529 !important;
+      --bs-link-color: #0d6efd !important;
+      --bs-link-hover-color: #0a58ca !important;
+      --bs-code-color: #d63384 !important;
+      --bs-highlight-bg: #fff3cd !important;
+    }
+    
+    /* Immediate body styling to prevent flash */
+    body {
+      background-color: #f8fafc !important;
+      color: #212529 !important;
+      min-height: 100vh;
+      margin: 0;
+    }
+  </style>
+  
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  
+  <!-- Custom CSS -->
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+    }
+
+    /* Base Styles */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f8fafc !important;
+      color: #212529 !important;
+      overflow-x: hidden;
+    }
+
+    /* Force all backgrounds to light */
+ .bg-dark, .bg-secondary, .bg-black {
+  background-color: inherit !important;
+}
+
+    /* Sidebar Width */
+    .sidebar-width {
+      width: 280px;
+    }
+
+    /* Main Content Adjustments */
+    .main-content {
+      margin-left: 280px;
+      transition: all 0.3s ease;
+      min-height: 100vh;
+      background: #f8fafc !important;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1400px) {
+      .sidebar-width {
+        width: 260px;
+      }
+      .main-content {
+        margin-left: 260px;
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .sidebar-width {
+        width: 240px;
+      }
+      .main-content {
+        margin-left: 240px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar-width {
+        width: 280px;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar-width {
+        width: 280px;
+      }
+      .main-content {
+        margin-left: 0;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      
+      .container-fluid.px-4 {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+      }
+      
+      .page-header .container-fluid {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+      }
+      
+      .order-summary-card {
+        height: auto !important;
+      }
+      
+      .seller-info-card {
+        height: auto !important;
+        margin-top: 1rem;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .sidebar-width {
+        width: 100%;
+      }
+      
+      .main-content {
+        margin-left: 0;
+      }
+    }
+
+    /* Card Styles */
+    .propload-card {
+      background: var(--surface) !important;
+      border: 1px solid rgba(15, 23, 42, 0.06) !important;
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      color: #212529 !important;
+    }
+    
+    /* Order Summary Card - Fixed height */
+    .order-summary-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Seller Info Card - Optimized layout */
+    .seller-info-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .seller-info-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Timeline - Mobile Responsive */
+    .timeline {
+      position: relative;
+      padding-left: 2rem;
+      margin-top: auto;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0.75rem;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--propload-secondary), #e2e8f0);
+    }
+
+    .timeline-step {
+      position: relative;
+      margin-bottom: 1.5rem;
+      color: #212529 !important;
+    }
+
+    .timeline-step::before {
+      content: '';
+      position: absolute;
+      left: -2rem;
+      top: 0.25rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      background: #e2e8f0;
+      border: 3px solid white;
+      z-index: 1;
+    }
+
+    .timeline-step.completed::before {
+      background: var(--propload-secondary);
+    }
+
+    .timeline-step.active::before {
+      background: #4f46e5;
+    }
+
+    @media (max-width: 768px) {
+      .timeline {
+        padding-left: 1.5rem;
+      }
+      
+      .timeline-step::before {
+        left: -1.5rem;
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+      
+      .timeline-step h6 {
+        font-size: 0.9rem;
+      }
+      
+      .timeline-step p {
+        font-size: 0.8rem;
+      }
+    }
+
+    /* Seller Profile Section */
+    .seller-profile {
+      padding: 1rem;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-radius: 10px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .seller-avatar {
+      width: 60px;
+      height: 60px;
+      background: var(--propload-primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      border: 3px solid white;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .seller-avatar i {
+      font-size: 1.5rem;
+      color: var(--propload-secondary);
+    }
+    
+    .seller-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--propload-secondary);
+      margin-bottom: 0.25rem;
+    }
+    
+    .seller-email {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+    
+    .seller-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .stat-item {
+      text-align: center;
+      flex: 1;
+    }
+    
+    .stat-label {
+      font-size: 0.75rem;
+      color: #6b7280;
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    
+    .stat-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--propload-secondary);
+    }
+
+    /* Contact Info Styling */
+    .contact-info {
+      margin-bottom: 1.5rem;
+    }
+    
+    .contact-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      padding: 0.75rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+    
+    .contact-item:hover {
+      background: #e9ecef;
+      transform: translateY(-2px);
+    }
+    
+    .contact-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--propload-primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 0.75rem;
+      flex-shrink: 0;
+    }
+    
+    .contact-icon i {
+      color: var(--propload-secondary);
+      font-size: 0.9rem;
+    }
+    
+    .contact-details {
+      flex: 1;
+    }
+    
+    .contact-label {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+    
+    .contact-value {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #212529;
+    }
+
+    /* Business Info Card */
+    .business-info {
+      background: linear-gradient(135deg, #f0f7ff 0%, #e6f0ff 100%);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(13, 110, 253, 0.1);
+    }
+    
+    .business-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--propload-secondary);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+    }
+    
+    .business-title i {
+      margin-right: 0.5rem;
+    }
+    
+    .business-details {
+      font-size: 0.85rem;
+      color: #495057;
+      line-height: 1.5;
+    }
+
+    /* Quick Stats */
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .stat-card {
+      background: white;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card .stat-icon {
+      font-size: 1.25rem;
+      color: var(--propload-secondary);
+      margin-bottom: 0.5rem;
+    }
+    
+    .stat-card .stat-title {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+    
+    .stat-card .stat-data {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #212529;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .badge-success { background: #d4edda !important; color: #155724 !important; }
+    .badge-warning { background: #fff3cd !important; color: #856404 !important; }
+    .badge-info { background: #d1ecf1 !important; color: #0c5460 !important; }
+    .badge-danger { background: #f8d7da !important; color: #721c24 !important; }
+    .badge-primary { background: #cce5ff !important; color: #004085 !important; }
+
+    /* Vendor Section - Mobile Responsive */
+    .vendor-section {
+      border-left: 3px solid var(--propload-secondary);
+      padding-left: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .vendor-section {
+        padding-left: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      
+      .vendor-section h6 {
+        font-size: 0.9rem;
+      }
+      
+      .quick-stats {
+        grid-template-columns: 1fr;
+      }
+      
+      .seller-stats {
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      
+      .stat-item {
+        text-align: left;
+      }
+    }
+
+    /* Mobile Toggle Button */
+    .sidebar-toggle {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 10000;
+      color: var(--propload-secondary);
+      background: white !important;
+      border: 1px solid rgba(209, 213, 219, 1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: none;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar-toggle {
+        display: flex;
+      }
+    }
+
+    /* Table Responsive */
+    @media (max-width: 768px) {
+      .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      .propload-table {
+        min-width: 600px;
+      }
+    }
+
+    /* Action Cards - Mobile Responsive */
+    .action-card {
+      border: 2px solid;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      height: 100%;
+      background: white !important;
+      color: #212529 !important;
+    }
+
+    @media (max-width: 768px) {
+      .action-card {
+        margin-bottom: 1rem;
+      }
+      
+      .action-card .fa-4x {
+        font-size: 2.5rem !important;
+      }
+      
+      .action-card h4 {
+        font-size: 1.1rem !important;
+      }
+      
+      .action-card p {
+        font-size: 0.85rem !important;
+      }
+      
+      .action-card .btn-lg {
+        padding: 0.5rem 1rem !important;
+        font-size: 0.9rem !important;
+      }
+    }
+
+    /* Grid System Responsive */
+    @media (max-width: 768px) {
+      .row.g-4 {
+        margin-left: -0.5rem;
+        margin-right: -0.5rem;
+      }
+      
+      .col-lg-8, .col-lg-4, .col-md-6 {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      
+      .mb-4, .mb-5 {
+        margin-bottom: 1.5rem !important;
+      }
+    }
+
+    /* Page Header Responsive */
+    .page-header {
+      background: white !important;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      padding: 1.5rem 0;
+      margin-bottom: 2rem;
+      color: #212529 !important;
+    }
+
+
+/* ============================= */
+/* FIX: Mobile Sidebar Toggle Visibility */
+/* ============================= */
+
+#openSidebarBtn {
+  background-color: #ffffff !important;
+  border: 1px solid #dee2e6 !important;
+  color: #2f6c7b !important;
+  z-index: 9999 !important;
+}
+
+#openSidebarBtn i {
+  color: #2f6c7b !important;
+  font-size: 1.1rem;
+}
+
+/* Ensure it stays visible above forced bg rules */
+@media (max-width: 1024px) {
+  #openSidebarBtn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+
+
+
+
+    @media (max-width: 768px) {
+      .page-header {
+        padding: 1rem 0;
+        margin-bottom: 1rem;
+      }
+      
+      .page-title {
+        font-size: 1.25rem !important;
+        margin-bottom: 0.5rem !important;
+      }
+      
+      .breadcrumb {
+        margin-bottom: 0.5rem !important;
+        font-size: 0.85rem;
+      }
+      
+      .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 1rem;
+      }
+    }
+
+    /* Button Styles Responsive */
+    .btn-propload {
+      background: var(--propload-secondary) !important;
+      color: white !important;
+      border: none;
+      padding: 0.5rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .btn-propload:hover {
+      background: #265c69 !important;
+      color: white !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(47, 108, 123, 0.2);
+    }
+
+    .btn-outline-propload {
+      background: transparent !important;
+      color: var(--propload-secondary) !important;
+      border: 1px solid rgba(47, 108, 123, 0.3);
+      padding: 0.5rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .btn-outline-propload:hover {
+      background: rgba(47, 108, 123, 0.1) !important;
+      border-color: var(--propload-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .btn-propload, .btn-outline-propload {
+        padding: 0.4rem 1rem;
+        font-size: 0.875rem;
+      }
+      
+      .d-flex.gap-2 {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Modal Responsive */
+    .modal-content {
+      background: white !important;
+      color: #212529 !important;
+    }
+
+    @media (max-width: 768px) {
+      .modal-dialog {
+        margin: 0.5rem;
+      }
+      
+      .propload-modal .modal-content {
+        padding: 1rem;
+      }
+    }
+
+    /* Utility Classes */
+    .bg-propload-primary {
+      background: var(--propload-primary) !important;
+    }
+
+    .text-propload-secondary {
+      color: var(--propload-secondary) !important;
+    }
+
+    /* Force form controls */
+    .form-control, .form-select, .input-group-text {
+      background-color: white !important;
+      color: #212529 !important;
+      border-color: #dee2e6 !important;
+    }
+
+    /* Typography Responsive */
+    @media (max-width: 768px) {
+      h1, .h1 { font-size: 1.5rem !important; }
+      h2, .h2 { font-size: 1.25rem !important; }
+      h3, .h3 { font-size: 1.1rem !important; }
+      h4, .h4 { font-size: 1rem !important; }
+      h5, .h5 { font-size: 0.95rem !important; }
+      h6, .h6 { font-size: 0.9rem !important; }
+      
+      .display-1 { font-size: 2rem !important; }
+      .display-2 { font-size: 1.75rem !important; }
+      .display-3 { font-size: 1.5rem !important; }
+      .display-4 { font-size: 1.25rem !important; }
+    }
+
+    /* Hide/Show Elements on Mobile */
+    .mobile-only {
+      display: none !important;
+    }
+    
+    .desktop-only {
+      display: block !important;
+    }
+    
+    @media (max-width: 768px) {
+      .mobile-only {
+        display: block !important;
+      }
+      
+      .desktop-only {
+        display: none !important;
+      }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--propload-secondary);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #265c69;
+    }
+
+    /* Force text colors */
+    .text-dark, .text-black, .text-body, .text-muted, p, h1, h2, h3, h4, h5, h6, span, div {
+      color: #212529 !important;
+    }
+    
+    .text-muted {
+      color: #6b7280 !important;
+    }
+  </style>
+</head>
+<body class="bg-light text-dark">
+  <!-- Sidebar -->
+  <%- include('./sideNav') %>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Page Header -->
+    <div class="page-header py-3 py-md-4">
+      <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="flex-grow-1">
+            <nav aria-label="breadcrumb" class="mb-2">
+              <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="/admin/orders" class="text-propload-secondary">
+                  <i class="fas fa-shopping-cart me-1"></i>Orders
+                </a></li>
+                <li class="breadcrumb-item active" aria-current="page">
+                  Order Details
+                </li>
+              </ol>
+            </nav>
+            <h1 class="page-title mb-0">
+              <i class="fas fa-file-invoice me-2 me-md-3"></i>Order Details
+            </h1>
+            <p class="text-muted mb-0 d-none d-md-block">Order #<%= order._id.toString().slice(-8).toUpperCase() %></p>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="/admin/orders" class="btn btn-outline-propload">
+              <i class="fas fa-arrow-left me-1 me-md-2"></i>
+              <span class="d-none d-md-inline">Back to Orders</span>
+            </a>
+            <button class="btn btn-propload d-none d-md-inline-block" onclick="window.print()">
+              <i class="fas fa-print me-1 me-md-2"></i>Print
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-4">
+      <!-- Order Summary -->
+      <div class="row g-3 g-md-4 mb-3 mb-md-4">
+        <div class="col-12 col-lg-8">
+          <div class="propload-card p-3 p-md-4 order-summary-card">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 mb-md-4">
+              <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2 text-propload-secondary"></i>
+                Order Information
+              </h5>
+              <div class="d-flex gap-2">
+                <span class="badge <%= order.payment.status === 'paid' ? 'bg-success' : order.payment.status === 'refunded' ? 'bg-warning' : 'bg-secondary' %>">
+                  <%= order.payment.status.toUpperCase() %>
+                </span>
+                <span class="badge bg-primary"><%= order.sellerStatus.toUpperCase() %></span>
+              </div>
+            </div>
+            
+            <div class="row">
+              <div class="col-12 col-md-6 mb-3 mb-md-0">
+                <div class="mb-3">
+                  <label class="form-label text-muted mb-1 small">Order ID</label>
+                  <div class="fw-bold text-propload-secondary">
+                    #<%= order._id.toString().slice(-8).toUpperCase() %>
+                  </div>
+                  <small class="text-muted d-none d-md-block"><%= order._id %></small>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label text-muted mb-1 small">Order Date</label>
+                  <div class="fw-bold">
+                    <%= new Date(order.createdAt).toLocaleDateString('en-IN') %>
+                  </div>
+                  <small class="text-muted d-none d-md-block">
+                    <%= new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
+                  </small>
+                </div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="mb-3">
+                  <label class="form-label text-muted mb-1 small">Total Amount</label>
+                  <div class="h4 h3-md text-success fw-bold">
+                    ₹<%= order.totalAmount.toLocaleString() %>
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label text-muted mb-1 small">Vendor Status</label>
+                  <span class="badge bg-info"><%= order.vendorStatus.toUpperCase() %></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Acknowledgment Timeline -->
+            <div class="mt-4">
+              <h6 class="border-bottom pb-2 mb-3">
+                <i class="fas fa-history me-2"></i>Order Timeline
+              </h6>
+              <div class="timeline">
+                <div class="timeline-step <%= order.payment.status === 'paid' ? 'completed' : '' %>">
+                  <h6 class="mb-1">Payment <%= order.payment.status === 'paid' ? 'Completed' : 'Pending' %></h6>
+                  <p class="text-muted small mb-0">
+                    <% if (order.payment.paidAt) { %>
+                      Paid on <%= new Date(order.payment.paidAt).toLocaleDateString() %>
+                    <% } else { %>
+                      Waiting for payment
+                    <% } %>
+                  </p>
+                </div>
+                
+                <div class="timeline-step <%= order.acknowledgment.taken ? 'completed' : '' %>">
+                  <h6 class="mb-1">Vendor Acknowledgment</h6>
+                  <p class="text-muted small mb-0">
+                    <% if (order.acknowledgment.takenAt) { %>
+                      Acknowledged on <%= new Date(order.acknowledgment.takenAt).toLocaleDateString() %>
+                    <% } else { %>
+                      Waiting for vendor acknowledgment
+                    <% } %>
+                  </p>
+                </div>
+                
+                <div class="timeline-step <%= order.acknowledgment.sellerDecision !== 'pending' ? 'completed' : 'active' %>">
+                  <h6 class="mb-1">Seller Decision</h6>
+                  <p class="text-muted small mb-0">
+                    <%= order.acknowledgment.sellerDecision.toUpperCase() %>
+                    <% if (order.acknowledgment.sellerDecisionAt) { %>
+                      on <%= new Date(order.acknowledgment.sellerDecisionAt).toLocaleDateString() %>
+                    <% } %>
+                  </p>
+                </div>
+                
+                <div class="timeline-step <%= order.acknowledgment.adminAction !== 'pending' ? 'completed' : order.acknowledgment.sellerDecision !== 'pending' ? 'active' : '' %>">
+                  <h6 class="mb-1">Admin Action</h6>
+                  <p class="text-muted small mb-0">
+                    <%= order.acknowledgment.adminAction.toUpperCase() %>
+                    <% if (order.acknowledgment.adminActionAt) { %>
+                      on <%= new Date(order.acknowledgment.adminActionAt).toLocaleDateString() %>
+                    <% } %>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <div class="propload-card p-3 p-md-4 seller-info-card">
+            <h5 class="mb-3">
+              <i class="fas fa-user me-2 text-propload-secondary"></i>
+              Seller Information
+            </h5>
+            
+            <div class="seller-info-content">
+              <!-- Seller Profile Section -->
+              <div class="seller-profile">
+                <div class="seller-avatar">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div class="seller-name"><%= order.seller.name %></div>
+                <div class="seller-email"><%= order.seller.email %></div>
+                
+                <div class="seller-stats">
+                  <div class="stat-item">
+                    <span class="stat-label">Status</span>
+                    <span class="stat-value <%= order.sellerStatus === 'completed' ? 'text-success' : 'text-warning' %>">
+                      <%= order.sellerStatus.toUpperCase() %>
+                    </span>
+                  </div>
+                  <div class="stat-item">
+                    <span class="stat-label">Payment</span>
+                    <span class="stat-value <%= order.payment.status === 'paid' ? 'text-success' : 'text-warning' %>">
+                      <%= order.payment.status.toUpperCase() %>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Contact Information -->
+              <div class="contact-info">
+                <h6 class="mb-3 small fw-bold">
+                  <i class="fas fa-address-card me-1 text-propload-secondary"></i>
+                  Contact Details
+                </h6>
+                
+                <% if (order.seller.phone) { %>
+                  <div class="contact-item">
+                    <div class="contact-icon">
+                      <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="contact-details">
+                      <div class="contact-label">Phone Number</div>
+                      <div class="contact-value"><%= order.seller.phone %></div>
+                    </div>
+                  </div>
+                <% } %>
+                
+                <!-- Additional contact info can be added here -->
+                <div class="contact-item">
+                  <div class="contact-icon">
+                    <i class="fas fa-envelope"></i>
+                  </div>
+                  <div class="contact-details">
+                    <div class="contact-label">Email Address</div>
+                    <div class="contact-value"><%= order.seller.email %></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Business Information -->
+              <div class="business-info">
+                <div class="business-title">
+                  <i class="fas fa-briefcase"></i>
+                  Business Details
+                </div>
+                <div class="business-details">
+                  <div class="mb-2">
+                    <strong>Order Value:</strong> ₹<%= order.totalAmount.toLocaleString() %>
+                  </div>
+                  <div class="mb-2">
+                    <strong>Order Date:</strong> <%= new Date(order.createdAt).toLocaleDateString('en-IN') %>
+                  </div>
+                  <div>
+                    <strong>Items:</strong> <%= order.items.reduce((total, item) => total + item.quantity, 0) %> products
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Stats -->
+              <!-- <div class="quick-stats">
+                <div class="stat-card">
+                  <div class="stat-icon">
+                    <i class="fas fa-box"></i>
+                  </div>
+                  <div class="stat-title">Total Items</div>
+                  <div class="stat-data"><%= order.items.reduce((total, item) => total + item.quantity, 0) %></div>
+                </div>
+                
+                <div class="stat-card">
+                  <div class="stat-icon">
+                    <i class="fas fa-store"></i>
+                  </div>
+                  <div class="stat-title">Vendors</div>
+                  <div class="stat-data"><%= new Set(order.items.map(item => item.vendor._id)).size %></div>
+                </div>
+                
+                <div class="stat-card">
+                  <div class="stat-icon">
+                    <i class="fas fa-calendar"></i>
+                  </div>
+                  <div class="stat-title">Order Age</div>
+                  <div class="stat-data">
+                    <% 
+                      const orderDate = new Date(order.createdAt);
+                      const now = new Date();
+                      const diffTime = Math.abs(now - orderDate);
+                      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    %>
+                    <%= diffDays %> day<%= diffDays !== 1 ? 's' : '' %>
+                  </div>
+                </div>
+                
+                <div class="stat-card">
+                  <div class="stat-icon">
+                    <i class="fas fa-tags"></i>
+                  </div>
+                  <div class="stat-title">Categories</div>
+                  <div class="stat-data">
+                    <% 
+                      const categories = [...new Set(order.items.map(item => item.product?.category || 'Unknown'))];
+                    %>
+                    <%= categories.length %>
+                  </div>
+                </div>
+              </div> -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vendor-wise Breakdown -->
+      <div class="propload-card p-3 p-md-4 mb-3 mb-md-4">
+        <h5 class="mb-3 mb-md-4">
+          <i class="fas fa-store me-2 text-propload-secondary"></i>
+          Vendor-wise Order Breakdown
+        </h5>
+        
+        <% vendorSummary.forEach((vendorData, index) => { %>
+          <div class="vendor-section">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div class="flex-grow-1">
+                <h6 class="mb-0 mb-1">
+                  <%= vendorData.vendor.name %>
+                  <small class="text-muted d-none d-md-inline">(<%= vendorData.vendor.email %>)</small>
+                </h6>
+                <small class="text-muted d-block d-md-none mb-1"><%= vendorData.vendor.email %></small>
+                <small class="text-muted d-block">
+                  <i class="fas fa-phone me-1 fa-sm"></i><%= vendorData.vendor.phone || 'No phone' %>
+                  <% if (vendorData.vendor.shopName) { %>
+                    <span class="d-none d-md-inline">|</span> <br class="d-md-none">
+                    <i class="fas fa-store me-1 fa-sm"></i><%= vendorData.vendor.shopName %>
+                  <% } %>
+                </small>
+              </div>
+              <div class="d-flex align-items-center flex-wrap gap-2 mt-2 mt-md-0">
+                <span class="badge bg-primary">Total: ₹<%= vendorData.total.toLocaleString() %></span>
+                <% if (order.acknowledgment.sellerDecision === 'accepted' && 
+                      order.acknowledgment.adminAction === 'pending' &&
+                      showPaymentButton) { %>
+                  <button type="button" class="btn btn-sm btn-success" 
+                          data-bs-toggle="modal" data-bs-target="#paymentModal" 
+                          data-vendor-id="<%= vendorData.vendor._id %>"
+                          data-vendor-name="<%= vendorData.vendor.name %>">
+                    <i class="fas fa-rupee-sign me-1"></i>
+                    <span class="d-none d-md-inline">Give Payment</span>
+                  </button>
+                <% } else if (order.vendorPayment.status === 'completed') { %>
+                  <span class="badge bg-success">
+                    <i class="fas fa-check-circle me-1"></i>
+                    <span class="d-none d-md-inline">Payment Done</span>
+                  </span>
+                <% } %>
+              </div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="table table-sm table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% vendorData.items.forEach(item => { %>
+                    <tr>
+                      <td>
+                        <div class="fw-bold"><%= item.product.title %></div>
+                        <% if (item.product.sku) { %>
+                          <small class="text-muted d-none d-md-block">SKU: <%= item.product.sku %></small>
+                        <% } %>
+                      </td>
+                      <td>₹<%= item.price.toLocaleString() %></td>
+                      <td><%= item.quantity %></td>
+                      <td class="fw-bold">₹<%= (item.price * item.quantity).toLocaleString() %></td>
+                      <td>
+                        <span class="status-badge <%= item.vendorStatus === 'acknowledged' ? 'badge-info' : 'badge-secondary' %>">
+                          <%= item.vendorStatus.charAt(0).toUpperCase() + item.vendorStatus.slice(1) %>
+                        </span>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <!-- Admin Actions Required -->
+      <% if (showPaymentButton || showRefundButton) { %>
+        <div class="propload-card p-3 p-md-4">
+          <h5 class="mb-3 mb-md-4">
+            <i class="fas fa-cog me-2 text-propload-secondary"></i>
+            Admin Actions Required
+          </h5>
+          
+          <div class="row g-3">
+            <% if (showPaymentButton) { %>
+              <div class="col-12 col-md-6">
+                <div class="action-card payment p-3 p-md-4 text-center h-100">
+                  <div class="mb-3">
+                    <i class="fas fa-rupee-sign fa-3x fa-4x-md text-success mb-2 mb-md-3"></i>
+                    <h4 class="mb-2">Process Vendor Payment</h4>
+                    <p class="text-muted mb-0">Seller has accepted the order. Please process payment to the vendor(s).</p>
+                  </div>
+                  <button type="button" class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                    <i class="fas fa-rupee-sign me-1 me-md-2"></i>
+                    Give Payment to Vendor(s)
+                  </button>
+                </div>
+              </div>
+            <% } %>
+            
+            <% if (showRefundButton) { %>
+              <div class="col-12 col-md-6">
+                <div class="action-card refund p-3 p-md-4 text-center h-100">
+                  <div class="mb-3">
+                    <i class="fas fa-undo fa-3x fa-4x-md text-warning mb-2 mb-md-3"></i>
+                    <h4 class="mb-2">Process Seller Refund</h4>
+                    <p class="text-muted mb-0">Seller has declined the order. Please process refund to the seller.</p>
+                  </div>
+                  <button type="button" class="btn btn-warning w-100" data-bs-toggle="modal" data-bs-target="#refundModal">
+                    <i class="fas fa-undo me-1 me-md-2"></i>
+                    Give Refund to Seller
+                  </button>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form action="/admin/orders/<%= order._id %>/payment" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-rupee-sign me-2"></i>Process Payment
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info mb-3">
+              <i class="fas fa-info-circle me-2"></i>
+              Confirm that you have processed payment to the vendor(s).
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Transaction ID</label>
+              <input type="text" name="transactionId" class="form-control" 
+                     placeholder="Enter transaction/reference ID" required>
+              <div class="form-text">Enter the payment transaction reference ID.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Payment Amount</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="text" class="form-control" value="<%= order.totalAmount.toLocaleString() %>" readonly>
+              </div>
+            </div>
+            <input type="hidden" name="vendorId" id="vendorIdInput">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success">
+              <i class="fas fa-check me-1"></i>Confirm Payment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Refund Modal -->
+  <div class="modal fade" id="refundModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form action="/admin/orders/<%= order._id %>/refund" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-undo me-2"></i>Process Refund
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-warning mb-3">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              Confirm that you have processed refund to the seller.
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Refund Transaction ID</label>
+              <input type="text" name="transactionId" class="form-control" 
+                     placeholder="Enter refund transaction ID" required>
+              <div class="form-text">Enter the refund transaction reference ID.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Refund Amount</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="text" class="form-control" value="<%= order.totalAmount.toLocaleString() %>" readonly>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-warning">
+              <i class="fas fa-check me-1"></i>Confirm Refund
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // IMMEDIATELY force light theme on page load
+    (function() {
+      document.documentElement.setAttribute('data-bs-theme', 'light');
+      document.body.classList.add('bg-light', 'text-dark');
+      document.body.style.backgroundColor = '#f8fafc';
+      document.body.style.color = '#212529';
+    })();
+
+    // Auto-close alerts
+    setTimeout(() => {
+      document.querySelectorAll('.alert').forEach(alert => {
+        new bootstrap.Alert(alert).close();
+      });
+    }, 5000);
+
+    // Handle vendor-specific payment
+    document.addEventListener('DOMContentLoaded', function() {
+      const paymentModal = document.getElementById('paymentModal');
+      if (paymentModal) {
+        paymentModal.addEventListener('show.bs.modal', function(event) {
+          const button = event.relatedTarget;
+          const vendorId = button.getAttribute('data-vendor-id');
+          const vendorName = button.getAttribute('data-vendor-name');
+          
+          const title = paymentModal.querySelector('.modal-title');
+          const vendorIdInput = document.getElementById('vendorIdInput');
+          
+          if (vendorId) {
+            title.innerHTML = `<i class="fas fa-rupee-sign me-2"></i>Process Payment to ${vendorName}`;
+            if (vendorIdInput) vendorIdInput.value = vendorId;
+            
+            const form = paymentModal.querySelector('form');
+            form.action = `/admin/orders/<%= order._id %>/payment?vendor=${vendorId}`;
+          } else {
+            title.innerHTML = `<i class="fas fa-rupee-sign me-2"></i>Process Payment to All Vendors`;
+            if (vendorIdInput) vendorIdInput.value = '';
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

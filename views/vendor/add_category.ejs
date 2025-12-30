@@ -1,33 +1,343 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Add Category</title>
+  <meta charset="UTF-8">
+  <title>Add Category | Vendor Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  
+  <style>
+    body {
+      background-color: #f8f9fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      padding-top: 1rem;
+    }
+    
+    .page-container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 15px;
+    }
+    
+    .form-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      padding: 2rem;
+      margin-top: 1rem;
+    }
+    
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    
+    .page-title {
+      color: #2c3e50;
+      font-weight: 600;
+      margin: 0;
+      flex-grow: 1;
+    }
+    
+    .back-btn {
+      background-color: #6c757d;
+      color: white;
+      border: none;
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    
+    .back-btn:hover {
+      background-color: #5a6268;
+      color: white;
+      text-decoration: none;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .back-btn:active {
+      transform: translateY(0);
+    }
+    
+    .form-label {
+      font-weight: 500;
+      color: #495057;
+      margin-bottom: 0.5rem;
+    }
+    
+    .form-control, .form-control:focus {
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      transition: all 0.3s;
+    }
+    
+    .form-control:focus {
+      border-color: #4dabf7;
+      box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.15);
+    }
+    
+    .btn-primary {
+      background-color: #4361ee;
+      border-color: #4361ee;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    
+    .btn-primary:hover {
+      background-color: #3a56d4;
+      border-color: #3a56d4;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(67, 97, 238, 0.2);
+    }
+    
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    
+    .alert {
+      border-radius: 8px;
+      border: none;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .alert-danger {
+      background-color: #ffe3e6;
+      color: #c92a2a;
+      border-left: 4px solid #ff6b6b;
+    }
+    
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      flex-wrap: wrap;
+    }
+    
+    @media (max-width: 768px) {
+      .page-container {
+        padding: 0 10px;
+      }
+      
+      .form-card {
+        padding: 1.5rem;
+        margin-top: 0.5rem;
+      }
+      
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      
+      .back-btn {
+        align-self: flex-start;
+      }
+      
+      .form-actions {
+        flex-direction: column-reverse;
+      }
+      
+      .form-actions .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+    
+    @media (max-width: 576px) {
+      body {
+        padding-top: 0.5rem;
+      }
+      
+      .form-card {
+        padding: 1.25rem;
+        border-radius: 10px;
+      }
+      
+      .page-title {
+        font-size: 1.5rem;
+      }
+      
+      .form-control, .form-control:focus {
+        padding: 0.625rem 0.875rem;
+        font-size: 0.95rem;
+      }
+      
+      .btn-primary, .back-btn {
+        padding: 0.625rem 1.25rem;
+        font-size: 0.95rem;
+      }
+    }
+    
+    @media (max-width: 400px) {
+      .form-card {
+        padding: 1rem;
+      }
+      
+      .page-title {
+        font-size: 1.35rem;
+      }
+    }
+    
+    /* Animation for form elements */
+    .form-group {
+      animation: fadeInUp 0.5s ease forwards;
+      opacity: 0;
+    }
+    
+    .form-group:nth-child(1) { animation-delay: 0.1s; }
+    .form-group:nth-child(2) { animation-delay: 0.2s; }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
 </head>
-<body class="bg-light">
+<body>
 
-<div class="container p-4">
-  <h4 class="mb-3">Add Category</h4>
+<div class="page-container">
+  
+  <!-- Page Header with Back Button -->
+  <div class="page-header">
+    <h1 class="page-title">
+      <i class="bi bi-folder-plus me-2"></i>Add New Category
+    </h1>
+    <a href="/vendor/categories" class="back-btn">
+      <i class="bi bi-arrow-left"></i> Back to Categories
+    </a>
+  </div>
 
+  <!-- Error Message -->
   <% if (error && error.length) { %>
-    <div class="alert alert-danger"><%= error[0] %></div>
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      <strong>Error:</strong> <%= error[0] %>
+    </div>
   <% } %>
 
-  <form method="POST" action="/vendor/categories/add">
-    <div class="mb-3">
-      <label class="form-label">Category Title</label>
-      <input type="text" name="title" class="form-control" required>
-    </div>
+  <!-- Category Form -->
+  <div class="form-card">
+    <form method="POST" action="/vendor/categories/add" id="categoryForm">
+      
+      <!-- Category Title -->
+      <div class="form-group mb-4">
+        <label class="form-label">
+          Category Title <span class="text-danger">*</span>
+        </label>
+        <input 
+          type="text" 
+          name="title" 
+          class="form-control" 
+          placeholder="Enter category name (e.g., Electronics, Clothing)"
+          required
+          autofocus
+        >
+        <small class="form-text text-muted">
+          Choose a clear and descriptive name for your category
+        </small>
+      </div>
 
-    <div class="mb-3">
-      <label class="form-label">Description</label>
-      <textarea name="description" class="form-control"></textarea>
-    </div>
+      <!-- Description -->
+      <div class="form-group mb-4">
+        <label class="form-label">Description (Optional)</label>
+        <textarea 
+          name="description" 
+          class="form-control" 
+          rows="4"
+          placeholder="Add a brief description about this category..."
+        ></textarea>
+        <small class="form-text text-muted">
+          Provide additional details about what products belong in this category
+        </small>
+      </div>
 
-    <button class="btn btn-primary">Save Category</button>
-    <a href="/vendor/categories" class="btn btn-secondary">Back</a>
-  </form>
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-circle me-1"></i> Save Category
+        </button>
+        <a href="/vendor/categories" class="back-btn" style="background-color: #6c757d;">
+          <i class="bi bi-x-circle me-1"></i> Cancel
+        </a>
+      </div>
+
+    </form>
+  </div>
+  
 </div>
+
+<!-- Bootstrap JS Bundle (optional, for future enhancements) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  // Form validation with better UX
+  document.getElementById('categoryForm').addEventListener('submit', function(e) {
+    const titleInput = this.querySelector('input[name="title"]');
+    
+    if (!titleInput.value.trim()) {
+      e.preventDefault();
+      titleInput.classList.add('is-invalid');
+      titleInput.focus();
+      
+      // Add validation message
+      if (!document.querySelector('.invalid-feedback')) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'invalid-feedback mt-1';
+        errorDiv.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Please enter a category title';
+        titleInput.parentNode.appendChild(errorDiv);
+      }
+    } else {
+      titleInput.classList.remove('is-invalid');
+    }
+  });
+
+  // Clear validation on input
+  document.querySelector('input[name="title"]').addEventListener('input', function() {
+    this.classList.remove('is-invalid');
+    const errorDiv = this.parentNode.querySelector('.invalid-feedback');
+    if (errorDiv) {
+      errorDiv.remove();
+    }
+  });
+
+  // Responsive adjustments on window resize
+  window.addEventListener('resize', function() {
+    // Adjust form padding for very small screens
+    const formCard = document.querySelector('.form-card');
+    if (window.innerWidth < 400) {
+      formCard.style.padding = '1rem';
+    } else if (window.innerWidth < 576) {
+      formCard.style.padding = '1.25rem';
+    } else {
+      formCard.style.padding = '2rem';
+    }
+  });
+</script>
 
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Edit Warehouse | Vendor</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 
   <!-- Bootstrap -->
   <link
@@ -16,194 +16,383 @@
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
     rel="stylesheet"
   />
+
+  <style>
+    /* Custom styles for better responsiveness */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 56px;
+        left: -100%;
+        width: 250px;
+        height: calc(100vh - 56px);
+        z-index: 1000;
+        transition: left 0.3s ease;
+        overflow-y: auto;
+      }
+      
+      .sidebar.active {
+        left: 0;
+      }
+      
+      .main-content {
+        padding-left: 0 !important;
+      }
+      
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 999;
+      }
+      
+      .sidebar-overlay.active {
+        display: block;
+      }
+      
+      .navbar-brand {
+        font-size: 1rem;
+      }
+      
+      .btn-responsive {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+      }
+    }
+    
+    @media (min-width: 768px) {
+      .sidebar {
+        min-height: calc(100vh - 56px);
+      }
+      
+      .main-content {
+        padding-left: 250px;
+      }
+    }
+    
+    /* General styles */
+    .sidebar {
+      background: #f8f9fa;
+      border-right: 1px solid #dee2e6;
+    }
+    
+    .nav-link {
+      color: #495057;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    
+    .nav-link:hover, .nav-link.active {
+      background-color: #e9ecef;
+      color: #0d6efd;
+      border-left-color: #0d6efd;
+    }
+    
+    .nav-link i {
+      width: 20px;
+      text-align: center;
+    }
+    
+    .card {
+      border: none;
+      box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    }
+    
+    .form-label {
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+    
+    .form-control, .form-select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #ced4da;
+      border-radius: 0.375rem;
+    }
+    
+    .form-control:focus, .form-select:focus {
+      border-color: #86b7fe;
+      box-shadow: 0 0 0 0.25rem rgba(13,110,253,0.25);
+    }
+    
+    /* Mobile menu button */
+    .sidebar-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.25rem;
+      padding: 0.25rem 0.75rem;
+    }
+    
+    @media (max-width: 768px) {
+      .sidebar-toggle {
+        display: block;
+      }
+    }
+    
+    /* Responsive table adjustments */
+    .table-responsive {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Better spacing for mobile */
+    .mobile-spacing {
+      margin-bottom: 1rem;
+    }
+  </style>
 </head>
 
 <body class="bg-light">
 
 <!-- TOP NAVBAR -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
   <div class="container-fluid">
-    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
-
-    <div class="d-flex">
-      <span class="text-white me-3">
-        <%= user?.name || "Vendor" %>
-      </span>
-      <a href="/auth/logout" class="btn btn-sm btn-outline-light">
-        Logout
+   <a href="/vendor/warehouse" class="btn btn-secondary btn-responsive">
+        <i class="fas fa-arrow-left me-1"></i> Back to List
       </a>
     </div>
   </div>
 </nav>
 
-<div class="container-fluid">
-  <div class="row">
 
-    <!-- ================= SIDEBAR ================= -->
-    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
-      <ul class="nav flex-column py-3">
 
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/dashboard">
-            <i class="fas fa-chart-line me-2"></i> Dashboard
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/products">
-            <i class="fas fa-box me-2"></i> Products
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link active fw-bold" href="/vendor/warehouse">
-            <i class="fas fa-warehouse me-2"></i> Warehouse
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/categories">
-            <i class="fas fa-tags me-2"></i> Categories
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/orders">
-            <i class="fas fa-shopping-cart me-2"></i> Orders
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/accounts">
-            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
-          </a>
-        </li>
-
-      </ul>
-    </div>
-
-    <!-- ================= MAIN CONTENT ================= -->
-    <div class="col-md-10 p-4">
-
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3>Edit Warehouse</h3>
-        <a href="/vendor/warehouse" class="btn btn-secondary">
-          <i class="fas fa-arrow-left me-1"></i> Back
-        </a>
+<!-- ================= MAIN CONTENT ================= -->
+<div class="main-content pt-5 mt-4">
+  <div class="container-fluid px-3 px-md-4 py-4">
+ 
+    <!-- FLASH MESSAGES -->
+    <% if (success && success.length) { %>
+      <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+        <%= success[0] %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
+    <% } %>
 
-      <!-- FLASH MESSAGES -->
-      <% if (success && success.length) { %>
-        <div class="alert alert-success"><%= success[0] %></div>
-      <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <%= error[0] %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
 
-      <% if (error && error.length) { %>
-        <div class="alert alert-danger"><%= error[0] %></div>
-      <% } %>
+    <!-- ================= FORM ================= -->
+    <div class="row">
+      <div class="col-12 col-lg-10 col-xl-8">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0">Warehouse Information</h5>
+          </div>
+          
+          <div class="card-body p-3 p-md-4">
+            <form action="/vendor/warehouse/edit/<%= warehouse._id %>" method="POST">
+              
+              <!-- Basic Information -->
+              <div class="mb-4">
+                <h6 class="border-bottom pb-2 mb-3">Basic Information</h6>
+                
+                <div class="row g-3">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label">Warehouse Name <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      name="name"
+                      class="form-control"
+                      value="<%= warehouse.name %>"
+                      required
+                      placeholder="Enter warehouse name"
+                    />
+                    <div class="form-text">Unique name for identification</div>
+                  </div>
 
-      <!-- ================= FORM ================= -->
-      <div class="card shadow-sm">
-        <div class="card-body">
-
-          <form
-            action="/vendor/warehouse/edit/<%= warehouse._id %>"
-            method="POST"
-          >
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Warehouse Name *</label>
-                <input
-                  type="text"
-                  name="name"
-                  class="form-control"
-                  value="<%= warehouse.name %>"
-                  required
-                />
+                  <div class="col-12 col-md-6">
+                    <label class="form-label">Contact Phone</label>
+                    <input
+                      type="text"
+                      name="phone"
+                      class="form-control"
+                      value="<%= warehouse.phone || '' %>"
+                      placeholder="Enter contact number"
+                    />
+                    <div class="form-text">Optional contact number</div>
+                  </div>
+                </div>
               </div>
 
-              <div class="col-md-6">
-                <label class="form-label">Phone</label>
-                <input
-                  type="text"
-                  name="phone"
-                  class="form-control"
-                  value="<%= warehouse.phone || '' %>"
-                />
+              <!-- Address Information -->
+              <div class="mb-4">
+                <h6 class="border-bottom pb-2 mb-3">Address Information</h6>
+                
+                <div class="mb-3">
+                  <label class="form-label">Full Address <span class="text-danger">*</span></label>
+                  <textarea
+                    name="address"
+                    class="form-control"
+                    rows="2"
+                    required
+                    placeholder="Enter complete address"
+                  ><%= warehouse.address %></textarea>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-12 col-md-4">
+                    <label class="form-label">City <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      name="city"
+                      class="form-control"
+                      value="<%= warehouse.city %>"
+                      required
+                      placeholder="Enter city"
+                    />
+                  </div>
+
+                  <div class="col-12 col-md-4">
+                    <label class="form-label">State <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      name="state"
+                      class="form-control"
+                      value="<%= warehouse.state %>"
+                      required
+                      placeholder="Enter state"
+                    />
+                  </div>
+
+                  <div class="col-12 col-md-4">
+                    <label class="form-label">Pincode</label>
+                    <input
+                      type="text"
+                      name="pincode"
+                      class="form-control"
+                      value="<%= warehouse.pincode || '' %>"
+                      placeholder="Enter pincode"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Status Settings -->
+              <div class="mb-4">
+                <h6 class="border-bottom pb-2 mb-3">Status Settings</h6>
+                
+                <div class="row align-items-center">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label">Warehouse Status</label>
+                    <select name="status" class="form-select">
+                      <option value="Active" <%= warehouse.status === "Active" ? "selected" : "" %>>Active</option>
+                      <option value="Inactive" <%= warehouse.status === "Inactive" ? "selected" : "" %>>Inactive</option>
+                    </select>
+                  </div>
+                  <div class="col-12 col-md-6 mt-3 mt-md-0">
+                    <div class="alert alert-info mb-0">
+                      <i class="fas fa-info-circle me-2"></i>
+                      <small>Active warehouses are available for operations</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Form Actions -->
+              <div class="d-flex flex-column flex-md-row justify-content-between align-items-center border-top pt-4 mt-3">
+                <div class="mb-3 mb-md-0">
+                  <p class="text-muted mb-0">
+                    <i class="fas fa-exclamation-circle me-1"></i>
+                    Fields marked with <span class="text-danger">*</span> are required
+                  </p>
+                </div>
+                <div class="d-flex gap-2">
+                  <a href="/vendor/warehouse" class="btn btn-outline-secondary btn-responsive">
+                    Cancel
+                  </a>
+                  <button type="submit" class="btn btn-primary px-4 btn-responsive">
+                    <i class="fas fa-save me-1"></i> Update Warehouse
+                  </button>
+                </div>
+              </div>
+
+            </form>
+          </div>
+        </div>
+        
+        <!-- Additional Info (Desktop only) -->
+        <div class="mt-4 d-none d-md-block">
+          <div class="card border-0 bg-light">
+            <div class="card-body p-3">
+              <div class="d-flex align-items-center">
+                <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                <div>
+                  <small class="text-muted">
+                    Warehouse information is used for inventory management and shipping calculations.
+                    Ensure all details are accurate for smooth operations.
+                  </small>
+                </div>
               </div>
             </div>
-
-            <div class="mb-3">
-              <label class="form-label">Address *</label>
-              <textarea
-                name="address"
-                class="form-control"
-                rows="2"
-                required
-              ><%= warehouse.address %></textarea>
-            </div>
-
-            <div class="row mb-3">
-              <div class="col-md-4">
-                <label class="form-label">City *</label>
-                <input
-                  type="text"
-                  name="city"
-                  class="form-control"
-                  value="<%= warehouse.city %>"
-                  required
-                />
-              </div>
-
-              <div class="col-md-4">
-                <label class="form-label">State *</label>
-                <input
-                  type="text"
-                  name="state"
-                  class="form-control"
-                  value="<%= warehouse.state %>"
-                  required
-                />
-              </div>
-
-              <div class="col-md-4">
-                <label class="form-label">Pincode</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  class="form-control"
-                  value="<%= warehouse.pincode || '' %>"
-                />
-              </div>
-            </div>
-
-            <div class="mb-4">
-              <label class="form-label">Status</label>
-         <select name="status" class="form-select">
-  <option value="Active" <%= warehouse.status === "Active" ? "selected" : "" %>>
-    Active
-  </option>
-  <option value="Inactive" <%= warehouse.status === "Inactive" ? "selected" : "" %>>
-    Inactive
-  </option>
-</select>
-
-            </div>
-
-            <div class="text-end">
-              <button type="submit" class="btn btn-primary px-4">
-                <i class="fas fa-save me-1"></i> Update Warehouse
-              </button>
-            </div>
-
-          </form>
-
+          </div>
         </div>
       </div>
-
     </div>
+
   </div>
 </div>
+
+<script>
+  // Mobile sidebar toggle functionality
+  document.addEventListener('DOMContentLoaded', function() {
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    
+    // Toggle sidebar on mobile
+    sidebarToggle.addEventListener('click', function() {
+      sidebar.classList.toggle('active');
+      sidebarOverlay.classList.toggle('active');
+    });
+    
+    // Close sidebar when clicking overlay
+    sidebarOverlay.addEventListener('click', function() {
+      sidebar.classList.remove('active');
+      sidebarOverlay.classList.remove('active');
+    });
+    
+    // Close sidebar when clicking outside on mobile
+    document.addEventListener('click', function(event) {
+      const isClickInsideSidebar = sidebar.contains(event.target);
+      const isClickOnToggle = sidebarToggle.contains(event.target);
+      
+      if (!isClickInsideSidebar && !isClickOnToggle && window.innerWidth <= 768) {
+        sidebar.classList.remove('active');
+        sidebarOverlay.classList.remove('active');
+      }
+    });
+    
+    // Handle window resize
+    window.addEventListener('resize', function() {
+      if (window.innerWidth > 768) {
+        sidebar.classList.remove('active');
+        sidebarOverlay.classList.remove('active');
+      }
+    });
+    
+    // Auto-dismiss alerts after 5 seconds
+    setTimeout(function() {
+      const alerts = document.querySelectorAll('.alert');
+      alerts.forEach(function(alert) {
+        const bsAlert = new bootstrap.Alert(alert);
+        bsAlert.close();
+      });
+    }, 5000);
+  });
+</script>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

@@ -3571,26 +3571,6 @@ exports.viewProjectDetails = async (req, res) => {
 };
 
 
-exports.allProducts = async (req, res) => {
-  try {
-    const products = await Product.find({
-      status: "Enabled",          // only active products
-    })
-      .populate("vendor", "name email") // vendor info
-      .sort({ createdAt: -1 })
-      .lean();
-
-    res.render("seller/allProducts", {
-      active: "products",
-      products,
-      user: req.session.user,
-    });
-  } catch (error) {
-    console.error("Seller All Products Error:", error);
-    req.flash("error", "Unable to load products");
-    res.redirect("/seller/dashboard");
-  }
-};
 
 
 
@@ -3632,7 +3612,33 @@ exports.addToCart = async (req, res) => {
     res.redirect("/seller/allProducts");
   }
 };
+// In sellerController.js - Add this function
+exports.getCartCount = async (req, res) => {
+  try {
+    const sellerId = req.session.userId;
+    
+    if (!sellerId) {
+      return res.json({ count: 0 });
+    }
 
+    const cart = await Cart.findOne({ seller: sellerId });
+    
+    if (!cart || !cart.items || cart.items.length === 0) {
+      return res.json({ count: 0 });
+    }
+    
+    // Calculate total quantity (sum of all item quantities)
+    const totalCount = cart.items.reduce((total, item) => {
+      return total + (item.quantity || 1);
+    }, 0);
+    
+    return res.json({ count: totalCount });
+    
+  } catch (error) {
+    console.error('Get Cart Count Error:', error);
+    return res.json({ count: 0 });
+  }
+};
 
 
 exports.viewCart = async (req, res) => {
@@ -3759,14 +3765,9 @@ exports.checkout = async (req, res) => {
   }
 };
 
-
 exports.paymentSuccess = async (req, res) => {
   try {
-    const {
-      order_id,
-      payment_id,
-      signature
-    } = req.query;
+    const { order_id, payment_id, signature } = req.query;
 
     if (!order_id || !payment_id || !signature) {
       req.flash("error", "Invalid payment response");
@@ -3775,7 +3776,6 @@ exports.paymentSuccess = async (req, res) => {
 
     // 🔐 VERIFY SIGNATURE
     const body = order_id + "|" + payment_id;
-
     const expectedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(body.toString())
@@ -3789,7 +3789,8 @@ exports.paymentSuccess = async (req, res) => {
     // ✅ PAYMENT VERIFIED
     const cart = await Cart.findOne({ seller: req.session.userId })
       .populate("items.product")
-      .populate("items.vendor");
+      .populate("items.vendor")
+      .populate("seller");
 
     if (!cart || cart.items.length === 0) {
       req.flash("error", "Cart is empty");
@@ -3802,8 +3803,6 @@ exports.paymentSuccess = async (req, res) => {
       totalAmount += item.quantity * item.price;
     });
 
-    
-
     // 🧾 CREATE ORDER
     const order = new Order({
       seller: req.session.userId,
@@ -3811,24 +3810,177 @@ exports.paymentSuccess = async (req, res) => {
         product: item.product._id,
         vendor: item.vendor._id,
         quantity: item.quantity,
-        price: item.price
+        price: item.price,
+        productName: item.product.name
       })),
       totalAmount,
       payment: {
         razorpayOrderId: order_id,
         razorpayPaymentId: payment_id,
         razorpaySignature: signature,
-        status: "paid"
-      }
+        status: "paid",
+        amount: totalAmount,
+        date: new Date()
+      },
+      orderDate: new Date(),
+      status: "processing"
     });
 
     await order.save();
+
+    // 📦 GROUP ITEMS BY VENDOR FOR NOTIFICATIONS
+    const vendorItemsMap = new Map();
+    cart.items.forEach(item => {
+      if (item.vendor && item.vendor._id) {
+        if (!vendorItemsMap.has(item.vendor._id.toString())) {
+          vendorItemsMap.set(item.vendor._id.toString(), {
+            vendor: item.vendor,
+            items: []
+          });
+        }
+        vendorItemsMap.get(item.vendor._id.toString()).items.push({
+          product: item.product.name,
+          quantity: item.quantity,
+          price: item.price,
+          total: item.quantity * item.price
+        });
+      }
+    });
 
     // 📉 UPDATE PRODUCT STOCK
     for (const item of cart.items) {
       await Product.findByIdAndUpdate(item.product._id, {
         $inc: { stock: -item.quantity }
       });
+    }
+
+    // ============ NOTICES FOR ALL PARTIES ============
+
+    // 1️⃣ NOTICE FOR SELLER (Buyer)
+    await Notice.create({
+      title: "Order Placed Successfully 🎉",
+      content: `Your order #${order._id.toString().slice(-8).toUpperCase()} has been placed successfully!\n\nTotal Amount: ₹${totalAmount}\nPayment ID: ${payment_id}\nOrder Date: ${new Date().toLocaleDateString()}\n\nItems: ${cart.items.length} product(s)\nStatus: Processing`,
+      type: "success",
+      targetAudience: ["seller"],
+      specificUser: req.session.userId,
+      priority: "high",
+      isActive: true,
+      startDate: new Date(),
+      createdBy: req.session.userId,
+      targetId: req.session.userId
+    });
+
+    // 2️⃣ NOTICES FOR EACH VENDOR
+    for (const [vendorId, vendorData] of vendorItemsMap.entries()) {
+      const vendor = vendorData.vendor;
+      const items = vendorData.items;
+      const vendorTotal = items.reduce((sum, item) => sum + item.total, 0);
+      
+      await Notice.create({
+        title: `New Order Received - Order #${order._id.toString().slice(-8).toUpperCase()}`,
+        content: `You have received a new order!\n\nOrder ID: ${order._id.toString().slice(-8).toUpperCase()}\nSeller: ${cart.seller?.name || 'Unknown Seller'}\nTotal Amount from you: ₹${vendorTotal}\n\nItems Ordered:\n${items.map(item => `• ${item.product} x${item.quantity} = ₹${item.total}`).join('\n')}\n\nPlease prepare the items for dispatch.`,
+        type: "update",
+        targetAudience: ["vendor"],
+        specificUser: vendor.user?._id || vendor._id,
+        specificEmail: vendor.email,
+        priority: "medium",
+        isActive: true,
+        startDate: new Date(),
+        createdBy: req.session.userId,
+        targetId: vendor.user?._id || vendor._id
+      });
+    }
+
+    // 3️⃣ NOTICE FOR ADMIN
+    const adminUser = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });
+    if (adminUser) {
+      await Notice.create({
+        title: `New Order Placed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
+        content: `A new order has been placed!\n\nOrder ID: ${order._id.toString().slice(-8).toUpperCase()}\nSeller: ${cart.seller?.name || 'Unknown'} (${cart.seller?.email || 'No email'})\nTotal Amount: ₹${totalAmount}\nPayment ID: ${payment_id}\n\nItems: ${cart.items.length} product(s)\nVendors: ${vendorItemsMap.size} vendor(s)\n\nOrder Details:\n${cart.items.map(item => `• ${item.product?.name || 'Product'} (Vendor: ${item.vendor?.companyName || 'Unknown'})`).join('\n')}`,
+        type: "info",
+        targetAudience: ["admin"],
+        priority: "medium",
+        isActive: true,
+        startDate: new Date(),
+        createdBy: req.session.userId,
+        targetId: adminUser._id
+      });
+    }
+
+    // ============ EMAILS FOR ALL PARTIES ============
+
+    // 1️⃣ EMAIL TO SELLER (Buyer)
+    if (cart.seller?.email) {
+      try {
+        await EmailService.sendOrderConfirmationToSeller(
+          cart.seller.email,
+          {
+            orderId: order._id.toString().slice(-8).toUpperCase(),
+            sellerName: cart.seller.name,
+            orderDate: new Date().toLocaleString(),
+            totalAmount: totalAmount,
+            paymentId: payment_id,
+            items: cart.items.map(item => ({
+              name: item.product?.name || 'Product',
+              quantity: item.quantity,
+              price: item.price,
+              vendor: item.vendor?.companyName || 'Vendor'
+            })),
+            orderLink: `${process.env.APP_URL}/seller/orders/${order._id}`
+          }
+        );
+      } catch (emailError) {
+        console.error("❌ Error sending email to seller:", emailError.message);
+      }
+    }
+
+    // 2️⃣ EMAILS TO EACH VENDOR
+    for (const [vendorId, vendorData] of vendorItemsMap.entries()) {
+      const vendor = vendorData.vendor;
+      const items = vendorData.items;
+      
+      if (vendor.email) {
+        try {
+          await EmailService.sendOrderNotificationToVendor(
+            vendor.email,
+            {
+              orderId: order._id.toString().slice(-8).toUpperCase(),
+              vendorName: vendor.companyName || vendor.username,
+              sellerName: cart.seller?.name || 'Unknown Seller',
+              sellerEmail: cart.seller?.email || 'No email',
+              orderDate: new Date().toLocaleString(),
+              items: items,
+              vendorTotal: items.reduce((sum, item) => sum + item.total, 0),
+              vendorDashboardLink: `${process.env.APP_URL}/vendor/orders`
+            }
+          );
+        } catch (emailError) {
+          console.error(`❌ Error sending email to vendor ${vendor.email}:`, emailError.message);
+        }
+      }
+    }
+
+    // 3️⃣ EMAIL TO ADMIN
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (adminEmail) {
+      try {
+        await EmailService.sendOrderNotificationToAdmin(
+          adminEmail,
+          {
+            orderId: order._id.toString().slice(-8).toUpperCase(),
+            sellerName: cart.seller?.name || 'Unknown Seller',
+            sellerEmail: cart.seller?.email || 'No email',
+            totalAmount: totalAmount,
+            paymentId: payment_id,
+            orderDate: new Date().toLocaleString(),
+            numberOfItems: cart.items.length,
+            numberOfVendors: vendorItemsMap.size,
+            orderLink: `${process.env.APP_URL}/admin/orders/${order._id}`
+          }
+        );
+      } catch (emailError) {
+        console.error("❌ Error sending email to admin:", emailError.message);
+      }
     }
 
     // 🧹 CLEAR CART
@@ -3845,18 +3997,599 @@ exports.paymentSuccess = async (req, res) => {
   }
 };
 
-exports.orders = async (req, res) => {
+
+
+
+exports.allProducts = async (req, res) => {
   try {
-    const orders = await Order.find({ seller: req.session.userId })
-      .populate("items.product")
-      .populate("items.vendor")
+    const {
+      search,
+      category,
+      minPrice,
+      maxPrice,
+      pincode,
+      warehouse,
+      vendor,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      rating,
+      availability
+    } = req.query;
+
+    // Build filter
+    const filter = { status: "Enabled" };
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { "vendor.name": { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    if (category && category !== 'all') {
+      filter.category = category;
+    }
+
+    if (minPrice || maxPrice) {
+      filter.price = {};
+      if (minPrice) filter.price.$gte = parseFloat(minPrice);
+      if (maxPrice) filter.price.$lte = parseFloat(maxPrice);
+    }
+
+    // Filter by pincode (warehouse pincode)
+    if (pincode) {
+      const warehouses = await Warehouse.find({ pincode: pincode }).select('_id');
+      const warehouseIds = warehouses.map(w => w._id);
+      filter.warehouse = { $in: warehouseIds };
+    }
+
+    if (warehouse && warehouse !== 'all') {
+      filter.warehouse = warehouse;
+    }
+
+    if (vendor && vendor !== 'all') {
+      filter.vendor = vendor;
+    }
+
+    if (availability === 'inStock') {
+      filter.stock = { $gt: 0 };
+    } else if (availability === 'outOfStock') {
+      filter.stock = 0;
+    }
+
+    // Build sort
+    const sort = {};
+    sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+
+    // Pagination
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 12;
+    const skip = (page - 1) * limit;
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter)
+        .populate("vendor", "name email rating")
+        .populate("category", "title")
+        .populate("warehouse", "name city state pincode")
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Product.countDocuments(filter)
+    ]);
+
+    // Get filter options
+    const [categories, vendors, warehouses] = await Promise.all([
+      Category.find().lean(),
+      User.find({ role: 'vendor' }).select('name email').lean(),
+      Warehouse.find().select('name city state pincode').lean()
+    ]);
+
+    // Get unique pincodes for filter
+    const uniquePincodes = [...new Set(warehouses.map(w => w.pincode))].filter(Boolean);
+
+    // Calculate statistics
+    const stats = {
+      total: totalProducts,
+      inStock: await Product.countDocuments({ ...filter, stock: { $gt: 0 } }),
+      averagePrice: products.length > 0 
+        ? products.reduce((sum, p) => sum + p.price, 0) / products.length 
+        : 0
+    };
+
+    res.render("seller/allProducts", {
+      active: "products",
+      products,
+      categories,
+      vendors,
+      warehouses,
+      pincodes: uniquePincodes,
+      user: req.session.user,
+      filter: req.query,
+      stats,
+      pagination: {
+        page,
+        limit,
+        total: totalProducts,
+        pages: Math.ceil(totalProducts / limit)
+      }
+    });
+  } catch (error) {
+    console.error("Seller All Products Error:", error);
+    req.flash("error", "Unable to load products");
+    res.redirect("/seller/dashboard");
+  }
+};
+
+/* =========================
+   ENHANCED SELLER DASHBOARD
+========================= */
+exports.dashboard = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+
+    if (!userId) {
+      req.flash("error", "Please login first");
+      return res.redirect("/auth/login");
+    }
+
+    const user = await User.findById(userId).lean();
+
+    // Get recent orders
+    const recentOrders = await Order.find({ seller: userId })
+      .populate("items.product", "title")
+      .populate("items.vendor", "name")
       .sort({ createdAt: -1 })
+      .limit(5)
       .lean();
 
+    // Get statistics
+    const totalOrders = await Order.countDocuments({ seller: userId });
+    const totalSpent = await Order.aggregate([
+      { $match: { seller: userId, "payment.status": "paid" } },
+      { $group: { _id: null, total: { $sum: "$totalAmount" } } }
+    ]);
+
+    const favoriteVendors = await Order.aggregate([
+      { $match: { seller: userId } },
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.vendor",
+          orderCount: { $sum: 1 },
+          totalSpent: { $sum: { $multiply: ["$items.price", "$items.quantity"] } }
+        }
+      },
+      { $sort: { orderCount: -1 } },
+      { $limit: 3 },
+      {
+        $lookup: {
+          from: "users",
+          localField: "_id",
+          foreignField: "_id",
+          as: "vendorDetails"
+        }
+      },
+      { $unwind: "$vendorDetails" }
+    ]);
+
+    // Get cart count
+    const cart = await Cart.findOne({ seller: userId });
+    const cartCount = cart ? cart.items.length : 0;
+
+    // Monthly spending
+    const monthlySpending = await Order.aggregate([
+      { $match: { 
+        seller: userId, 
+        "payment.status": "paid",
+        createdAt: { 
+          $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) 
+        }
+      }},
+      { $group: { _id: null, total: { $sum: "$totalAmount" } } }
+    ]);
+
+    const stats = {
+      totalOrders,
+      totalSpent: totalSpent[0]?.total || 0,
+      monthlySpent: monthlySpending[0]?.total || 0,
+      cartCount,
+      favoriteVendors: favoriteVendors.length
+    };
+
+    res.render("seller/dashboard", {
+      active: "dashboard",
+      user,
+      stats,
+      recentOrders,
+      favoriteVendors
+    });
+  } catch (error) {
+    console.error("Seller Dashboard Error:", error);
+    req.flash("error", "Unable to load dashboard");
+    res.redirect("/");
+  }
+};
+
+/* =========================
+   ENHANCED SELLER ORDERS
+========================= */
+// controllers/seller/orderController.js
+// controllers/sellerController.js
+// exports.orders = async (req, res) => {
+//   try {
+//     const userId = req.session.userId;
+//     const { 
+//       status, 
+//       vendor, 
+//       date_from, 
+//       date_to, 
+//       minAmount, 
+//       maxAmount,
+//       search,
+//       sortBy = "createdAt",
+//       sortOrder = "desc",
+//       page = 1,
+//       limit = 10,
+//       payment_status
+//     } = req.query;
+
+//     // Build filter for seller
+//     const filter = { seller: userId };
+
+//     // Filter by seller status
+//     if (status && status !== 'all') {
+//       if (status === 'paid') {
+//         filter["payment.status"] = "paid";
+//       } else {
+//         filter.sellerStatus = status;
+//       }
+//     }
+
+//     // Filter by payment status
+//     if (payment_status && payment_status !== 'all') {
+//       filter["payment.status"] = payment_status;
+//     }
+
+//     if (vendor && vendor !== 'all') {
+//       filter["items.vendor"] = vendor;
+//     }
+
+//     // Date filter
+//     if (date_from || date_to) {
+//       filter.createdAt = {};
+//       if (date_from) {
+//         const fromDate = new Date(date_from);
+//         fromDate.setHours(0, 0, 0, 0);
+//         filter.createdAt.$gte = fromDate;
+//       }
+//       if (date_to) {
+//         const toDate = new Date(date_to);
+//         toDate.setHours(23, 59, 59, 999);
+//         filter.createdAt.$lte = toDate;
+//       }
+//     }
+
+//     if (search) {
+//       filter.$or = [
+//         { _id: { $regex: search, $options: 'i' } },
+//         { "items.product.title": { $regex: search, $options: 'i' } },
+//         { "items.vendor.name": { $regex: search, $options: 'i' } }
+//       ];
+//     }
+
+//     // Amount filter
+//     if (minAmount || maxAmount) {
+//       filter.totalAmount = {};
+//       if (minAmount) filter.totalAmount.$gte = parseFloat(minAmount);
+//       if (maxAmount) filter.totalAmount.$lte = parseFloat(maxAmount);
+//     }
+
+//     // Build sort
+//     const sort = {};
+//     sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+
+//     // Pagination
+//     const currentPage = parseInt(page);
+//     const pageLimit = parseInt(limit);
+//     const skip = (currentPage - 1) * pageLimit;
+
+//     const [orders, totalOrders] = await Promise.all([
+//       Order.find(filter)
+//         .populate("items.product", "title price image")
+//         .populate("items.vendor", "name email")
+//         .populate("seller", "name email")
+//         .sort(sort)
+//         .skip(skip)
+//         .limit(pageLimit)
+//         .lean(),
+//       Order.countDocuments(filter)
+//     ]);
+
+//     // Get vendors for filter
+//     const vendors = await Order.aggregate([
+//       { $match: { seller: userId } },
+//       { $unwind: "$items" },
+//       { $group: { _id: "$items.vendor" } },
+//       {
+//         $lookup: {
+//           from: "users",
+//           localField: "_id",
+//           foreignField: "_id",
+//           as: "vendor"
+//         }
+//       },
+//       { $unwind: "$vendor" }
+//     ]);
+
+//     // Calculate statistics
+//     const orderStats = {
+//       total: totalOrders,
+//       totalSpent: orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0),
+//       pending: orders.filter(o => o.sellerStatus === 'pending' || (o.payment?.status === 'pending')).length,
+//       paid: orders.filter(o => o.payment?.status === 'paid').length,
+//       confirmed: orders.filter(o => o.sellerStatus === 'confirmed').length,
+//       delivered: orders.filter(o => o.sellerStatus === 'delivered').length,
+//       cancelled: orders.filter(o => o.sellerStatus === 'cancelled').length,
+//       refunded: orders.filter(o => o.sellerStatus === 'refunded').length
+//     };
+
+//     res.render("seller/orders", {
+//       title: "My Orders",
+//       active: "orders",
+//       orders,
+//       vendors,
+//       stats: orderStats,
+//       user: req.session.user,
+//       filters: { // Changed from filter to filters
+//         status: status || 'all',
+//         vendor: vendor || 'all',
+//         date_from: date_from || '',
+//         date_to: date_to || '',
+//         minAmount: minAmount || '',
+//         maxAmount: maxAmount || '',
+//         search: search || '',
+//         sortBy: sortBy,
+//         sortOrder: sortOrder,
+//         payment_status: payment_status || 'all',
+//         page: page,
+//         limit: limit
+//       },
+//       pagination: {
+//         currentPage,
+//         totalPages: Math.ceil(totalOrders / pageLimit),
+//         totalOrders,
+//         hasPrevPage: currentPage > 1,
+//         hasNextPage: currentPage < Math.ceil(totalOrders / pageLimit),
+//         prevPage: currentPage - 1,
+//         nextPage: currentPage + 1
+//       }
+//     });
+//   } catch (error) {
+//     console.error("Seller Orders Error:", error);
+//     req.flash("error", "Unable to load orders");
+//     res.redirect("/seller/dashboard");
+//   }
+// };
+exports.orders = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const { 
+      status, 
+      vendor, 
+      date_from, 
+      date_to, 
+      minAmount, 
+      maxAmount,
+      search,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      page = 1,
+      limit = 10,
+      payment_status
+    } = req.query;
+
+    // Build filter for seller
+    const filter = { seller: userId };
+
+    // Filter by seller status
+    if (status && status !== 'all') {
+      if (status === 'paid') {
+        filter["payment.status"] = "paid";
+      } else {
+        filter.sellerStatus = status;
+      }
+    }
+
+    // Filter by payment status
+    if (payment_status && payment_status !== 'all') {
+      filter["payment.status"] = payment_status;
+    }
+
+    if (vendor && vendor !== 'all') {
+      filter["items.vendor"] = vendor;
+    }
+
+    // Date filter
+    if (date_from || date_to) {
+      filter.createdAt = {};
+      if (date_from) {
+        const fromDate = new Date(date_from);
+        fromDate.setHours(0, 0, 0, 0);
+        filter.createdAt.$gte = fromDate;
+      }
+      if (date_to) {
+        const toDate = new Date(date_to);
+        toDate.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = toDate;
+      }
+    }
+
+    if (search) {
+      filter.$or = [
+        { _id: { $regex: search, $options: 'i' } },
+        { "items.product.title": { $regex: search, $options: 'i' } },
+        { "items.vendor.name": { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    // Amount filter
+    if (minAmount || maxAmount) {
+      filter.totalAmount = {};
+      if (minAmount) filter.totalAmount.$gte = parseFloat(minAmount);
+      if (maxAmount) filter.totalAmount.$lte = parseFloat(maxAmount);
+    }
+
+    // Build sort
+    const sort = {};
+    sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+
+    // Pagination
+    const currentPage = parseInt(page);
+    const pageLimit = parseInt(limit);
+    const skip = (currentPage - 1) * pageLimit;
+
+    const [orders, totalOrders] = await Promise.all([
+      Order.find(filter)
+        .populate("items.product", "title price image")
+        .populate("items.vendor", "name email")
+        .populate("seller", "name email")
+        .sort(sort)
+        .skip(skip)
+        .limit(pageLimit)
+        .lean(),
+      Order.countDocuments(filter)
+    ]);
+
+    // Get vendors for filter
+    const vendors = await Order.aggregate([
+      { $match: { seller: userId } },
+      { $unwind: "$items" },
+      { $group: { _id: "$items.vendor" } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "_id",
+          foreignField: "_id",
+          as: "vendor"
+        }
+      },
+      { $unwind: "$vendor" }
+    ]);
+
+    // Get ALL orders for this seller (without current filters) to calculate accurate stats
+    const allOrdersForSeller = await Order.find({ seller: userId }).lean();
+
+    // Calculate accurate statistics based on complete workflow
+ // Update your stats calculation in the controller
+const stats = {
+  total: allOrdersForSeller.length,
+  totalSpent: allOrdersForSeller.reduce((sum, order) => sum + (order.totalAmount || 0), 0),
+  
+  // Orders that are paid but waiting for vendor acknowledgment
+  pendingAcknowledgment: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    (!order.acknowledgment?.taken || order.acknowledgment?.taken === false)
+  ).length,
+  
+  // Orders where vendor has acknowledged but seller needs to decide
+  pendingDecision: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'pending'
+  ).length,
+  
+  // Orders where seller has accepted but waiting for admin action
+  pendingAdminAction: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'accepted' &&
+    order.acknowledgment?.adminAction === 'pending'
+  ).length,
+  
+  // Confirmed orders (seller accepted, admin completed, vendor confirmed)
+  confirmedOrders: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'accepted' &&
+  order.vendorStatus === 'confirmed'&&
+    order.vendorPayment.status === 'completed'
+  
+  ).length,
+  
+  // Shipped orders
+  shippedOrders: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'accepted' &&
+    order.acknowledgment?.adminAction === 'completed' &&
+    order.vendorStatus === 'shipped'
+  ).length,
+  
+  // Active orders (both confirmed + shipped)
+  activeOrders: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'accepted' &&
+    order.acknowledgment?.adminAction === 'completed' &&
+    ['confirmed', 'shipped'].includes(order.vendorStatus)
+  ).length,
+  
+  // Orders where seller declined and waiting for refund
+  pendingRefund: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'paid' && 
+    order.acknowledgment?.taken === true &&
+    order.acknowledgment?.sellerDecision === 'declined' &&
+    order.acknowledgment?.adminAction === 'pending'
+  ).length,
+  
+  // Completed orders (delivered)
+  completed: allOrdersForSeller.filter(order => 
+    order.vendorStatus === 'delivered'
+  ).length,
+  
+  // Cancelled orders
+  cancelled: allOrdersForSeller.filter(order => 
+    order.vendorStatus === 'cancelled'
+  ).length,
+  
+  // Refunded orders
+  refunded: allOrdersForSeller.filter(order => 
+    order.payment?.status === 'refunded'
+  ).length
+};
+
     res.render("seller/orders", {
+      title: "My Orders",
       active: "orders",
       orders,
-      user: req.session.user
+      vendors,
+      stats: stats, // Updated stats object
+      user: req.session.user,
+      filters: {
+        status: status || 'all',
+        vendor: vendor || 'all',
+        date_from: date_from || '',
+        date_to: date_to || '',
+        minAmount: minAmount || '',
+        maxAmount: maxAmount || '',
+        search: search || '',
+        sortBy: sortBy,
+        sortOrder: sortOrder,
+        payment_status: payment_status || 'all',
+        page: page,
+        limit: limit
+      },
+      pagination: {
+        currentPage,
+        totalPages: Math.ceil(totalOrders / pageLimit),
+        totalOrders,
+        hasPrevPage: currentPage > 1,
+        hasNextPage: currentPage < Math.ceil(totalOrders / pageLimit),
+        prevPage: currentPage - 1,
+        nextPage: currentPage + 1
+      }
     });
   } catch (error) {
     console.error("Seller Orders Error:", error);
@@ -3864,7 +4597,480 @@ exports.orders = async (req, res) => {
     res.redirect("/seller/dashboard");
   }
 };
+// controllers/sellerController.js
+exports.orderDetails = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const orderId = req.params.id;
 
+    const order = await Order.findById(orderId)
+      .populate("seller", "name email phone address")
+      .populate("items.product", "title price image description category sku")
+      .populate("items.vendor", "name email phone shopName address")
+      .lean();
 
+    if (!order) {
+      req.flash("error", "Order not found");
+      return res.redirect("/seller/orders");
+    }
 
+    // Check if seller owns this order
+    if (order.seller._id.toString() !== userId) {
+      req.flash("error", "Unauthorized access");
+      return res.redirect("/seller/orders");
+    }
 
+    // Ensure acknowledgment field exists
+    const acknowledgment = order.acknowledgment || {
+      taken: false,
+      sellerDecision: 'pending',
+      adminAction: 'pending'
+    };
+
+    // Group items by vendor
+    const vendorSummary = {};
+    order.items.forEach(item => {
+      if (!item.vendor) return;
+      
+      const vendorId = item.vendor._id.toString();
+      if (!vendorSummary[vendorId]) {
+        vendorSummary[vendorId] = {
+          _id: vendorId,
+          name: item.vendor.name,
+          email: item.vendor.email,
+          phone: item.vendor.phone,
+          shopName: item.vendor.shopName,
+          address: item.vendor.address,
+          items: [],
+          total: 0
+        };
+      }
+      vendorSummary[vendorId].items.push(item);
+      vendorSummary[vendorId].total += (item.price || 0) * (item.quantity || 0);
+    });
+
+    // Convert vendorSummary object to array
+    const vendorSummaryArray = Object.values(vendorSummary);
+
+    // Check if seller needs to make a decision
+    const needsDecision = 
+      acknowledgment.taken && 
+      acknowledgment.sellerDecision === 'pending' &&
+      order.payment?.status === 'paid'
+    ;
+
+    res.render("seller/orderDetails", {
+      title: `Order #${order._id.toString().slice(-8)}`,
+      active: "orders",
+      order: {
+        ...order,
+        acknowledgment: acknowledgment
+      },
+      vendorSummary: vendorSummaryArray,
+      needsDecision: needsDecision,
+      user: req.session.user
+    });
+  } catch (error) {
+    console.error("Order Details Error:", error);
+    req.flash("error", "Unable to load order details");
+    res.redirect("/seller/orders");
+  }
+};
+exports.makeDecision = async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const orderId = req.params.id;
+    const { decision } = req.body;
+
+    if (!['accept', 'decline'].includes(decision)) {
+      req.flash("error", "Invalid decision");
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    // Get seller info
+    const seller = await User.findById(userId);
+    if (!seller) {
+      req.flash("error", "Seller not found");
+      return res.redirect("/seller/orders");
+    }
+
+    // Find order
+    const order = await Order.findById(orderId);
+    if (!order) {
+      req.flash("error", "Order not found");
+      return res.redirect("/seller/orders");
+    }
+
+    // Check if seller owns this order
+    if (order.seller.toString() !== userId.toString()) {
+      req.flash("error", "Unauthorized access");
+      return res.redirect("/seller/orders");
+    }
+
+    // Check if acknowledgment exists
+    if (!order.acknowledgment || !order.acknowledgment.taken) {
+      req.flash("error", "No acknowledgment taken yet");
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    // Check if decision already made
+    if (order.acknowledgment.sellerDecision !== 'pending') {
+      req.flash("error", "Decision already made");
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    // ✅ EASY: Get vendor ID from acknowledgment.vendor
+    const vendorUserId = order.acknowledgment.vendor;
+    
+    if (!vendorUserId) {
+      // Fallback: find from acknowledged items
+      const acknowledgedItem = order.items.find(item => 
+        item.vendorStatus === 'acknowledged'
+      );
+      
+      if (!acknowledgedItem) {
+        req.flash("error", "Could not identify vendor");
+        return res.redirect(`/seller/orders/${orderId}`);
+      }
+      vendorUserId = acknowledgedItem.vendor;
+    }
+
+    // Get vendor info
+    const vendor = await Vendor.findOne({ user: vendorUserId });
+    
+    // Calculate vendor items
+    const vendorOrderItems = order.items.filter(item => 
+      item.vendor.toString() === vendorUserId.toString()
+    );
+    
+    const totalAmount = vendorOrderItems.reduce((sum, item) => {
+      return sum + (item.quantity * item.price);
+    }, 0);
+
+    // Get admin
+    const adminUser = await User.findOne({ role: "admin" }).sort({ createdAt: 1 });
+
+    // Update based on decision
+    if (decision === 'accept') {
+      // ACCEPT CASE
+      order.sellerStatus = 'confirmed';
+      order.vendorStatus = 'confirmed';
+      order.acknowledgment.sellerDecision = 'accepted';
+      order.acknowledgment.sellerDecisionAt = new Date();
+      
+      // Update vendor status for all vendor's items
+      order.items.forEach(item => {
+        if (item.vendor.toString() === vendorUserId.toString()) {
+          item.vendorStatus = 'confirmed';
+        }
+      });
+
+      // ============ NOTICES FOR ACCEPT ============
+      
+      // 1. Notice to Seller
+      await Notice.create({
+        title: "Order Confirmed ✅",
+        content: `You accepted vendor's acknowledgment for Order #${order._id.toString().slice(-8).toUpperCase()}.`,
+        type: "success",
+        targetAudience: ["seller"],
+        specificUser: userId,
+        priority: "medium",
+        isActive: true,
+        startDate: new Date(),
+        createdBy: userId,
+        targetId: userId
+      });
+
+      // 2. Notice to Vendor
+      if (vendor && vendor.user) {
+        await Notice.create({
+          title: "Order Accepted 🎉",
+          content: `Seller accepted your acknowledgment for Order #${order._id.toString().slice(-8).toUpperCase()}.`,
+          type: "success",
+          targetAudience: ["vendor"],
+          specificUser: vendor.user,
+          priority: "high",
+          isActive: true,
+          startDate: new Date(),
+          createdBy: userId,
+          targetId: vendor.user
+        });
+      }
+
+      // 3. Notice to Admin
+      if (adminUser) {
+        await Notice.create({
+          title: `Order Accepted - #${order._id.toString().slice(-8).toUpperCase()}`,
+          content: `Seller accepted vendor acknowledgment.`,
+          type: "info",
+          targetAudience: ["admin"],
+          priority: "low",
+          isActive: true,
+          startDate: new Date(),
+          createdBy: userId,
+          targetId: adminUser._id
+        });
+      }
+
+      // ============ EMAILS FOR ACCEPT ============
+      
+      // Email to Vendor
+      if (vendor && vendor.email) {
+        try {
+          await EmailService.sendOrderAcceptedToVendor(
+            vendor.email,
+            {
+              orderId: order._id.toString().slice(-8).toUpperCase(),
+              vendorName: vendor.companyName || vendor.username || 'Vendor',
+              sellerName: seller.name,
+              totalAmount: totalAmount,
+              decisionTime: new Date().toLocaleString(),
+              orderLink: `${process.env.APP_URL}/vendor/orders/${order._id}`
+            }
+          );
+        } catch (emailError) {
+          console.error("❌ Error sending accept email to vendor:", emailError.message);
+        }
+      }
+
+      // Email to Admin
+      if (adminUser && adminUser.email) {
+        try {
+          await EmailService.sendOrderAcceptedToAdmin(
+            adminUser.email,
+            {
+              orderId: order._id.toString().slice(-8).toUpperCase(),
+              vendorName: (vendor && (vendor.companyName || vendor.username)) || 'Unknown',
+              sellerName: seller.name,
+              decisionTime: new Date().toLocaleString()
+            }
+          );
+        } catch (emailError) {
+          console.error("❌ Error sending accept email to admin:", emailError.message);
+        }
+      }
+
+      req.flash("success", "Order accepted. Vendor notified to proceed.");
+
+    } else {
+      // DECLINE CASE
+      order.sellerStatus = 'cancelled';
+      order.vendorStatus = 'cancelled';
+      order.acknowledgment.sellerDecision = 'declined';
+      order.acknowledgment.sellerDecisionAt = new Date();
+      
+      // Update vendor status for all vendor's items
+      order.items.forEach(item => {
+        if (item.vendor.toString() === vendorUserId.toString()) {
+          item.vendorStatus = 'cancelled';
+        }
+      });
+
+      // ============ NOTICES FOR DECLINE ============
+      
+      // 1. Notice to Seller
+      await Notice.create({
+        title: "Order Declined ❌",
+        content: `You declined vendor's acknowledgment for Order #${order._id.toString().slice(-8).toUpperCase()}.`,
+        type: "error",
+        targetAudience: ["seller"],
+        specificUser: userId,
+        priority: "medium",
+        isActive: true,
+        startDate: new Date(),
+        createdBy: userId,
+        targetId: userId
+      });
+
+      // 2. Notice to Vendor
+      if (vendor && vendor.user) {
+        await Notice.create({
+          title: "Order Declined",
+          content: `Seller declined your acknowledgment for Order #${order._id.toString().slice(-8).toUpperCase()}.`,
+          type: "error",
+          targetAudience: ["vendor"],
+          specificUser: vendor.user,
+          priority: "high",
+          isActive: true,
+          startDate: new Date(),
+          createdBy: userId,
+          targetId: vendor.user
+        });
+      }
+
+      // 3. Notice to Admin
+      if (adminUser) {
+        await Notice.create({
+          title: `Order Declined - #${order._id.toString().slice(-8).toUpperCase()}`,
+          content: `Seller declined vendor acknowledgment.`,
+          type: "warning",
+          targetAudience: ["admin"],
+          priority: "low",
+          isActive: true,
+          startDate: new Date(),
+          createdBy: userId,
+          targetId: adminUser._id
+        });
+      }
+
+      // ============ EMAILS FOR DECLINE ============
+      
+      // Email to Vendor
+      if (vendor && vendor.email) {
+        try {
+          await EmailService.sendOrderDeclinedToVendor(
+            vendor.email,
+            {
+              orderId: order._id.toString().slice(-8).toUpperCase(),
+              vendorName: vendor.companyName || vendor.username || 'Vendor',
+              sellerName: seller.name,
+              totalAmount: totalAmount,
+              decisionTime: new Date().toLocaleString(),
+              orderLink: `${process.env.APP_URL}/vendor/orders`
+            }
+          );
+        } catch (emailError) {
+          console.error("❌ Error sending decline email to vendor:", emailError.message);
+        }
+      }
+
+      // Email to Admin
+      if (adminUser && adminUser.email) {
+        try {
+          await EmailService.sendOrderDeclinedToAdmin(
+            adminUser.email,
+            {
+              orderId: order._id.toString().slice(-8).toUpperCase(),
+              vendorName: (vendor && (vendor.companyName || vendor.username)) || 'Unknown',
+              sellerName: seller.name,
+              decisionTime: new Date().toLocaleString()
+            }
+          );
+        } catch (emailError) {
+          console.error("❌ Error sending decline email to admin:", emailError.message);
+        }
+      }
+
+      req.flash("success", "Order declined. Vendor notified.");
+    }
+
+    await order.save();
+    res.redirect(`/seller/orders/${orderId}`);
+
+  } catch (error) {
+    console.error("Make Decision Error:", error);
+    req.flash("error", "Unable to process decision");
+    res.redirect("/seller/orders");
+  }
+};
+exports.downloadInvoice = async (req, res) => {
+  try {
+    const sellerId = req.session.userId;
+    const orderId = req.params.id;
+
+    const order = await Order.findOne({
+      _id: orderId,
+      seller: sellerId
+    })
+    .populate({
+      path: 'items.product',
+      select: 'title price sku',
+      model: 'Product'
+    })
+    .populate({
+      path: 'items.vendor',
+      select: 'name shopName gstin address',
+      model: 'User'
+    })
+    .populate({
+      path: 'seller',
+      select: 'name email phone address',
+      model: 'User'
+    })
+    .lean();
+
+    if (!order) {
+      req.flash('error', 'Order not found');
+      return res.redirect('/seller/orders');
+    }
+
+    // Create PDF invoice (using pdfkit or similar)
+    // This is a simplified version - you'll need to implement PDF generation
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${orderId}.pdf"`);
+    
+    // TODO: Generate actual PDF
+    // For now, redirect to order page
+    req.flash('info', 'Invoice generation will be available soon');
+    res.redirect(`/seller/orders/${orderId}`);
+
+  } catch (error) {
+    console.error('Download Invoice Error:', error);
+    req.flash('error', 'Failed to generate invoice');
+    res.redirect('/seller/orders');
+  }
+};
+
+/**
+ * Cancel order (before vendor acknowledgment)
+ */
+exports.cancelOrder = async (req, res) => {
+  try {
+    const sellerId = req.session.userId;
+    const orderId = req.params.id;
+    const { reason } = req.body;
+
+    const order = await Order.findOne({
+      _id: orderId,
+      seller: sellerId
+    });
+
+    if (!order) {
+      req.flash('error', 'Order not found');
+      return res.redirect('/seller/orders');
+    }
+
+    // Validate cancellation conditions
+    if (order.payment.status !== 'paid') {
+      req.flash('error', 'Cannot cancel unpaid order');
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    if (order.acknowledgment.taken) {
+      req.flash('error', 'Cannot cancel after vendor acknowledgment');
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    if (order.sellerStatus !== 'paid') {
+      req.flash('error', 'Order already processed');
+      return res.redirect(`/seller/orders/${orderId}`);
+    }
+
+    // Update order status
+    order.sellerStatus = 'cancelled';
+    order.vendorStatus = 'cancelled';
+    order.cancellation = {
+      requestedBy: 'seller',
+      reason,
+      cancelledAt: new Date()
+    };
+
+    // Update all items to cancelled
+    order.items.forEach(item => {
+      item.vendorStatus = 'cancelled';
+    });
+
+    await order.save();
+
+    // TODO: Initiate refund process
+    // TODO: Send notification to vendor/admin
+
+    req.flash('success', 'Order cancelled successfully. Refund will be processed.');
+    res.redirect(`/seller/orders/${orderId}`);
+
+  } catch (error) {
+    console.error('Cancel Order Error:', error);
+    req.flash('error', 'Failed to cancel order');
+    res.redirect('/seller/orders');
+  }
+};

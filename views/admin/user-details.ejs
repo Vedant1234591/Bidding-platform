@@ -636,11 +636,131 @@
                 </div>
               </div>
             </div>
-          <% } %>
+          <% } %><% if (userProfile.role === 'vendor') { %>
+  <div class="card p-6">
+    <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">
+      Vendor Profile
+    </h2>
+
+    <% if (!vendorProfile) { %>
+      <p class="text-sm text-slate-500">Vendor profile not found.</p>
+    <% } else { %>
+
+      <!-- Company Details -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm mb-6">
+        <div>
+          <div class="text-slate-500">Company Name</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.companyName %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">Company Email</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.companyEmail %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">Address</div>
+          <div class="font-medium text-slate-900">
+            <%= vendorProfile.companyAddress %>, 
+            <%= vendorProfile.companyCity %>, 
+            <%= vendorProfile.companyState %>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">Phone</div>
+          <div class="font-medium text-slate-900">
+            <%= vendorProfile.phoneNumber || '—' %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tax Details -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm mb-6">
+        <div>
+          <div class="text-slate-500">GSTIN</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.gstin || '—' %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">PAN</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.panNumber %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">TAN</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.tanNumber || '—' %></div>
+        </div>
+      </div>
+
+      <!-- Bank Details -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm mb-6">
+        <div>
+          <div class="text-slate-500">Bank Name</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.bankName %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">Account Number</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.bankAccountNumber %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">IFSC</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.bankIFSC %></div>
+        </div>
+
+        <div>
+          <div class="text-slate-500">Account Name</div>
+          <div class="font-medium text-slate-900"><%= vendorProfile.bankAccountName || '—' %></div>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="flex gap-3 text-sm mb-6">
+        <span class="badge <%= vendorProfile.adminVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800' %>">
+          <%= vendorProfile.adminVerified ? 'ADMIN VERIFIED' : 'PENDING' %>
+        </span>
+
+        <span class="badge <%= vendorProfile.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : vendorProfile.status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800' %>">
+          <%= vendorProfile.status.toUpperCase() %>
+        </span>
+      </div>
+
+      <!-- MOA Document -->
+      <div>
+        <div class="text-slate-500 text-sm mb-2">MOA Document</div>
+
+     <% if (vendorProfile && vendorProfile.moaDocument && vendorProfile.moaDocument.url) { %>
+     <button onclick="downloadMOA('<%= userProfile._id %>')"
+  class="download-btn admin-download-btn">
+  <i class="fas fa-download"></i> Download MOA
+</button>
+    <% } else { %>
+      <p class="text-sm text-slate-400">No MOA document uploaded.</p>
+    <% } %>
+      </div>
+
+    <% } %>
+  </div>
+<% } %>
+
 
           <!-- Customer Projects (if customer) -->
           <% if (userProfile.role === 'customer') { %>
+            
             <div class="card p-6">
+              <% if (userProfile.customerPdfDocument?.url) { %>
+  <a
+    href="/admin/users/<%= userProfile._id %>/download-customer-pdf"
+    class="text-sm text-[var(--propload-secondary)] font-medium hover:underline">
+    <i class="fas fa-download mr-1"></i>
+    Download Customer PDF
+  </a>
+<% } else { %>
+  <p class="text-gray-400 text-sm">No customer PDF uploaded</p>
+<% } %></div>
+     <div class="card p-6">
               <h2 class="text-lg sm:text-xl font-semibold text-slate-900 mb-4">Customer Projects (<%= userProjects.length %>)</h2>
               <% if (userProjects.length === 0) { %>
                 <div class="text-center py-6 text-sm text-slate-500">This customer hasn't created any projects yet.</div>
@@ -832,6 +952,9 @@
   </main>
 
   <script>
+function downloadMOA(userId) {
+  window.location.href = `/admin/users/${userId}/download-moa`;
+}
     // confirm forms
     document.addEventListener('DOMContentLoaded', () => {
       const roleForm = document.querySelector('form[action*="update-role"]');

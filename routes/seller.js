@@ -126,7 +126,8 @@ router.get('/profile/documents/:sellerId/:docType', sellerController.serveSeller
 router.get('/project/:projectId/bid/:bidId/details', 
     sellerController.viewProjectDetails);
 
-
+// Add this route to your seller routes
+router.get('/cart/count', sellerController.getCartCount);
     // routes/seller.js for vendor marketplace
 router.get("/allProducts", sellerController.allProducts);
 router.post("/cart/add/:productId", ensureSeller, sellerController.addToCart);
@@ -144,7 +145,12 @@ router.get(
   sellerController.checkout
 );
 router.get("/payment_success", sellerController.paymentSuccess);
-router.get("/orders", ensureSeller, sellerController.orders);
+router.get('/orders', sellerController.orders);
+router.get('/orders/:id', sellerController.orderDetails);
+router.post('/orders/:id/decision', sellerController.makeDecision);
+router.get('/:id/invoice', sellerController.downloadInvoice);
+router.post('/:id/cancel', sellerController.cancelOrder);
+
 
 
 

@@ -6,7 +6,7 @@ const vendorController = require("../controllers/vendorController");
 
 /* DASHBOARD */
 router.get("/dashboard", ensureVendor, vendorController.dashboard);
-
+router.get('/pending-approval', vendorController.pendingPage);
 /* PRODUCTS */
 router.get("/products", ensureVendor, vendorController.products);
 router.get("/products/add", ensureVendor, vendorController.addProduct);
@@ -22,10 +22,11 @@ router.post(
   upload.single("image"),
   vendorController.updateProduct
 );
-
+router.get('/notices', vendorController.getVendorNotices);
 /* ORDERS */
-router.get("/orders", ensureVendor, vendorController.orders);
-router.get("/orders/:id", ensureVendor, vendorController.orderView);
+router.get('/orders',ensureVendor, vendorController.orders);
+router.get('/orders/:id',ensureVendor, vendorController.orderView);
+router.post('/orders/:id/acknowledge',ensureVendor, vendorController.takeAcknowledgment);
 
 /* WAREHOUSE */
 router.get("/warehouse", ensureVendor, vendorController.warehouse);
@@ -56,9 +57,24 @@ router.post("/categories/add", ensureVendor, vendorController.saveCategory);
 
 /* LOGISTICS */
 router.get("/logistics", ensureVendor, vendorController.logistics);
-
+router.get('/analytics',ensureVendor, vendorController.analytics);
 
 /* ACCOUNTS */
 router.get("/accounts", ensureVendor, vendorController.accounts);
+router.get('/warehouse/:id',ensureVendor, vendorController.warehouseDetail); 
+module.exports = router;
+
+
+
+
+// vendorRoutes.js
+
+ // Your file upload middleware
+
+// Vendor profile routes
+router.get('/profile', vendorController.getVendorProfile);
+router.post('/upload-profile-image', upload.single('profileImage'), vendorController.uploadProfileImage);
+router.get('/download-moa', vendorController.downloadMOADocument);
+router.get('/profile/data', vendorController.getVendorProfileData);
 
 module.exports = router;

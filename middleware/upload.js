@@ -6,7 +6,76 @@ const path = require('path');
 // Small helper
 const isImageMimetype = (mimetype) => mimetype && mimetype.startsWith('image/');
 const resourceTypeFor = (mimetype) => (isImageMimetype(mimetype) ? 'image' : 'raw');
+// ==========================
+// Vendor Registration Upload (NEW - ADD THIS)
+// ==========================
+const uploadVendorRegistration = multer({
+  storage: new CloudinaryStorage({
+    cloudinary: cloudinary,
+    params: async (req, file) => {
+      console.log('📤 VENDOR REGISTRATION: Upload detected:', {
+        fieldname: file.fieldname,
+        originalName: file.originalname,
+        mimetype: file.mimetype
+      });
 
+      const isImage = isImageMimetype(file.mimetype);
+      const resource_type = resourceTypeFor(file.mimetype);
+      
+      // Vendor registration specific folder
+      const folder = 'propload/vendor/registration-documents';
+      
+      const timestamp = Date.now();
+      const random = Math.random().toString(36).substring(2, 15);
+      const originalName = file.originalname
+        .split('.')[0]
+        .replace(/[^a-zA-Z0-9]/g, '_');
+      const public_id = `vendor_${originalName}_${timestamp}_${random}`;
+      
+    const params = {
+  folder,
+  public_id,
+  resource_type: 'raw',
+  type: 'upload' // ✅ PUBLIC
+};
+      // For images, apply transformations
+      if (isImage) {
+        params.format = 'webp';
+        params.transformation = [
+          { width: 1200, height: 800, crop: 'limit' },
+          { quality: 'auto' }
+        ];
+      }
+      
+      console.log('VENDOR REGISTRATION: Cloudinary params:', params);
+      return params;
+    }
+  }),
+  fileFilter: (req, file, cb) => {
+    console.log('🔍 VENDOR REGISTRATION: Checking file type:', file.mimetype);
+    
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg',
+      'image/png',
+      'image/jpg'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype)) {
+      console.log('✅ VENDOR REGISTRATION: Document accepted');
+      cb(null, true);
+    } else {
+      console.log('❌ VENDOR REGISTRATION: Document rejected');
+      cb(new Error('Only PDF, Word documents (DOC/DOCX), JPG, and PNG files are allowed for vendor registration'), false);
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+    files: 1 // Only one file for MOA document
+  }
+});
 // ==========================
 // Main Cloudinary storage
 // ==========================
@@ -44,7 +113,12 @@ const storage = new CloudinaryStorage({
         folder = 'propload/seller/misc';
       }
     }
-
+   else if (req.path.includes('/registerVendor') || 
+    req.originalUrl.includes('registerVendor') || 
+    (req.baseUrl && req.baseUrl.includes('/auth/registerVendor'))) {
+  folder = 'propload/vendor/registration-documents';
+  console.log('Detected vendor registration upload');
+}
     // Customer routes
     else if (req.baseUrl && req.baseUrl.includes('/customer')) {
       if (req.path.includes('update-profile-image') || req.originalUrl.includes('profile-image')) {
@@ -506,5 +580,5 @@ module.exports = {
   uploadProfileImage,
   uploadContracts,
   uploadBidAttachments,
-  signatureUpload
+  signatureUpload,  uploadVendorRegistration
 };

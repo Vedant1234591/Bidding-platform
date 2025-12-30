@@ -2,6 +2,17 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
+    // 📄 Customer uploaded PDF document
+customerPdfDocument: {
+  public_id: String,
+  url: String,
+  originalName: String,
+  uploadedAt: {
+    type: Date,
+    default: Date.now
+  }
+},
+
     name: {
         type: String,
         required: [true, 'Name is required'],

@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title><%= warehouse.name %> | Warehouse Details</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  
+  <!-- Sidebar Styles -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --propload-light: #f8f9fa;
+      --propload-dark: #1a535c;
+      --propload-success: #28a745;
+      --propload-warning: #ffc107;
+      --propload-danger: #dc3545;
+      --propload-info: #17a2b8;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 108, 123, 0.06);
+      --border-light: rgba(47, 108, 123, 0.1);
+      --hover-light: rgba(233, 226, 179, 0.1);
+    }
+
+    body {
+      background-color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #1f2937;
+    }
+
+    /* Back Button Styling */
+    .btn-back {
+      background: var(--surface);
+      color: var(--propload-secondary);
+      border: 1px solid var(--border-light);
+      transition: background .2s, color .2s;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.875rem;
+    }
+    
+    .btn-back:hover {
+      background: var(--propload-primary);
+      color: #1f2937;
+    }
+    
+    @media (min-width: 768px) {
+      .btn-back {
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+      }
+    }
+
+    /* Warehouse Header */
+    .warehouse-header {
+      background: var(--propload-secondary);
+      color: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--card-shadow);
+    }
+    
+    @media (min-width: 768px) {
+      .warehouse-header {
+        padding: 2rem;
+        margin-bottom: 2rem;
+      }
+    }
+    
+    @media (max-width: 575.98px) {
+      .warehouse-header {
+        padding: 1.25rem;
+        text-align: center;
+      }
+    }
+    
+    .warehouse-header h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    
+    @media (min-width: 768px) {
+      .warehouse-header h2 {
+        font-size: 1.75rem;
+      }
+    }
+    
+    .warehouse-header p {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+    
+    @media (min-width: 768px) {
+      .warehouse-header p {
+        font-size: 1rem;
+      }
+    }
+
+    /* Stats Cards */
+    .stats-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      transition: all 0.3s;
+      height: 100%;
+      border: 1px solid var(--border-light);
+      margin-bottom: 1rem;
+    }
+    
+    @media (min-width: 768px) {
+      .stats-card {
+        padding: 1.5rem;
+        margin-bottom: 0;
+      }
+    }
+    
+    .stats-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(47, 108, 123, 0.1);
+      border-color: var(--propload-primary);
+    }
+    
+    .stats-card h6 {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    
+    .stats-card h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--propload-secondary);
+      margin-bottom: 0.25rem;
+    }
+    
+    @media (min-width: 768px) {
+      .stats-card h3 {
+        font-size: 1.75rem;
+      }
+    }
+    
+    .stats-card i {
+      font-size: 1.5rem;
+      color: var(--propload-secondary);
+    }
+    
+    @media (min-width: 768px) {
+      .stats-card i {
+        font-size: 1.75rem;
+      }
+    }
+
+    /* Tabs */
+    .nav-tabs {
+      border-bottom: 2px solid var(--border-light);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    @media (min-width: 768px) {
+      .nav-tabs {
+        flex-wrap: wrap;
+        overflow: visible;
+      }
+    }
+    
+    .nav-tabs .nav-link {
+      border: none;
+      color: var(--propload-secondary);
+      font-weight: 500;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px 8px 0 0;
+      background: rgba(233, 226, 179, 0.1);
+      margin-right: 0.25rem;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+    
+    @media (min-width: 768px) {
+      .nav-tabs .nav-link {
+        padding: 0.875rem 1.5rem;
+        font-size: 1rem;
+        margin-right: 0.5rem;
+      }
+    }
+    
+    .nav-tabs .nav-link.active {
+      color: var(--propload-secondary);
+      background: white;
+      border-bottom: 3px solid var(--propload-secondary);
+      box-shadow: 0 -2px 10px rgba(47, 108, 123, 0.05);
+    }
+    
+    .nav-tabs .nav-link:hover:not(.active) {
+      background: rgba(233, 226, 179, 0.2);
+    }
+
+    /* Tab Content */
+    .tab-content {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 5px 15px rgba(47, 108, 123, 0.05);
+      border: 1px solid var(--border-light);
+      margin-top: -1px;
+    }
+    
+    @media (min-width: 768px) {
+      .tab-content {
+        padding: 1.5rem;
+      }
+    }
+    
+    @media (max-width: 575.98px) {
+      .tab-content {
+        padding: 1rem;
+        border-radius: 8px;
+      }
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--propload-secondary);
+      border-color: var(--propload-secondary);
+      color: white;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      border-radius: 8px;
+    }
+    
+    @media (min-width: 768px) {
+      .btn-primary {
+        padding: 0.625rem 1.25rem;
+        font-size: 1rem;
+      }
+    }
+    
+    .btn-primary:hover {
+      background-color: var(--propload-dark);
+      border-color: var(--propload-dark);
+    }
+    
+    .btn-outline-primary {
+      color: var(--propload-secondary);
+      border-color: var(--propload-secondary);
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      border-radius: 8px;
+    }
+    
+    @media (min-width: 768px) {
+      .btn-outline-primary {
+        padding: 0.625rem 1.25rem;
+        font-size: 1rem;
+      }
+    }
+    
+    .btn-outline-primary:hover {
+      background-color: var(--propload-secondary);
+      border-color: var(--propload-secondary);
+      color: white;
+    }
+    
+    .btn-outline-secondary {
+      color: var(--propload-secondary);
+      border-color: var(--propload-secondary);
+    }
+    
+    .btn-outline-secondary:hover {
+      background-color: var(--propload-primary);
+      border-color: var(--propload-secondary);
+      color: var(--propload-secondary);
+    }
+    
+    .btn-light {
+      background-color: var(--propload-primary);
+      border-color: var(--propload-primary);
+      color: var(--propload-secondary);
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      border-radius: 8px;
+    }
+    
+    @media (min-width: 768px) {
+      .btn-light {
+        padding: 0.625rem 1.25rem;
+        font-size: 1rem;
+      }
+    }
+    
+    .btn-light:hover {
+      background-color: rgba(233, 226, 179, 0.8);
+      border-color: var(--propload-primary);
+      color: var(--propload-secondary);
+    }
+    
+    .btn-sm {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.875rem;
+    }
+    
+    @media (min-width: 768px) {
+      .btn-sm {
+        padding: 0.5rem 1rem;
+      }
+    }
+
+    /* Table Styling */
+    .table {
+      font-size: 0.875rem;
+    }
+    
+    @media (min-width: 768px) {
+      .table {
+        font-size: 1rem;
+      }
+    }
+    
+    .table-light {
+      background-color: rgba(233, 226, 179, 0.1);
+    }
+    
+    .table-hover tbody tr:hover {
+      background-color: rgba(233, 226, 179, 0.15);
+    }
+    
+    .product-image-small {
+      width: 36px;
+      height: 36px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+    }
+    
+    @media (min-width: 768px) {
+      .product-image-small {
+        width: 40px;
+        height: 40px;
+      }
+    }
+
+    /* Order Cards */
+    .order-card {
+      border-left: 3px solid var(--propload-secondary);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      transition: all 0.3s;
+      background: white;
+      border: 1px solid var(--border-light);
+      width: 100%;
+    }
+    
+    @media (min-width: 768px) {
+      .order-card {
+        padding: 1.25rem;
+      }
+    }
+    
+    .order-card:hover {
+      box-shadow: 0 8px 20px rgba(47, 108, 123, 0.1);
+      transform: translateY(-3px);
+      border-color: var(--propload-primary);
+    }
+    
+    .order-card h6 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--propload-dark);
+    }
+    
+    @media (min-width: 768px) {
+      .order-card h6 {
+        font-size: 1rem;
+      }
+    }
+
+    /* Status Section */
+    .status-section {
+      font-size: 0.75rem;
+    }
+    
+    @media (min-width: 768px) {
+      .status-section {
+        font-size: 0.875rem;
+      }
+    }
+    
+    .status-section .bg-light {
+      background-color: rgba(233, 226, 179, 0.1) !important;
+      border: 1px solid rgba(233, 226, 179, 0.3);
+      padding: 0.5rem;
+      border-radius: 6px;
+    }
+    
+    .status-section .col-6 {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Badges */
+    .badge {
+      font-weight: 500;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+    
+    @media (min-width: 768px) {
+      .badge {
+        font-size: 0.875rem;
+        padding: 0.35rem 0.65rem;
+      }
+    }
+    
+    .badge-sm {
+      font-size: 0.65rem;
+      padding: 0.2rem 0.4rem;
+    }
+    
+    /* Status colors */
+    .bg-paid { background-color: var(--propload-success) !important; }
+    .bg-pending { background-color: var(--propload-warning) !important; color: #000 !important; }
+    .bg-failed { background-color: var(--propload-danger) !important; }
+    .bg-refunded { background-color: #6f42c1 !important; }
+    .bg-processing { background-color: var(--propload-info) !important; }
+    .bg-completed { background-color: var(--propload-success) !important; }
+    .bg-placed { background-color: var(--propload-secondary) !important; }
+    .bg-confirmed { background-color: #007bff !important; }
+    .bg-shipped { background-color: #20c997 !important; }
+    .bg-delivered { background-color: var(--propload-success) !important; }
+    .bg-cancelled { background-color: var(--propload-danger) !important; }
+    .bg-taken { background-color: var(--propload-success) !important; }
+    .bg-accepted { background-color: var(--propload-success) !important; }
+    .bg-declined { background-color: var(--propload-danger) !important; }
+    
+    .bg-info {
+      background-color: var(--propload-secondary) !important;
+    }
+    
+    .bg-success {
+      background-color: var(--propload-success) !important;
+    }
+    
+    .bg-warning {
+      background-color: var(--propload-warning) !important;
+      color: #000 !important;
+    }
+    
+    .bg-danger {
+      background-color: var(--propload-danger) !important;
+    }
+
+    /* Empty States */
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+    }
+    
+    @media (min-width: 768px) {
+      .empty-state {
+        padding: 3rem;
+      }
+    }
+    
+    .empty-state i {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: #e5e7eb;
+    }
+    
+    @media (min-width: 768px) {
+      .empty-state i {
+        font-size: 3rem;
+      }
+    }
+
+    /* Responsive Grid Adjustments */
+    @media (max-width: 767.98px) {
+      .mobile-stack {
+        flex-direction: column;
+      }
+      
+      .mobile-text-center {
+        text-align: center;
+      }
+      
+      .mobile-mt-3 {
+        margin-top: 1rem !important;
+      }
+      
+      .mobile-full-width {
+        width: 100% !important;
+      }
+    }
+    
+    /* Mobile optimizations */
+    @media (max-width: 575.98px) {
+      .container-fluid {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      
+      .stats-card {
+        padding: 1rem;
+      }
+      
+      .tab-content {
+        padding: 1rem;
+      }
+      
+      .btn {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+      }
+      
+      .order-card {
+        padding: 0.875rem;
+      }
+    }
+    
+    /* Tablet optimizations */
+    @media (min-width: 576px) and (max-width: 991.98px) {
+      .warehouse-header {
+        padding: 1.75rem;
+      }
+      
+      .stats-card {
+        padding: 1.25rem;
+      }
+      
+      .tab-content {
+        padding: 1.25rem;
+      }
+    }
+    
+    /* Custom responsive utilities */
+    .responsive-text {
+      font-size: 0.875rem;
+    }
+    
+    @media (min-width: 768px) {
+      .responsive-text {
+        font-size: 1rem;
+      }
+    }
+    
+    .responsive-heading {
+      font-size: 1.25rem;
+    }
+    
+    @media (min-width: 768px) {
+      .responsive-heading {
+        font-size: 1.5rem;
+      }
+    }
+    
+    /* Main content area responsive */
+    .main-content {
+      padding: 1rem;
+    }
+    
+    @media (min-width: 768px) {
+      .main-content {
+        padding: 1.5rem;
+      }
+    }
+    
+    @media (min-width: 992px) {
+      .main-content {
+        padding: 2rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container-fluid main-content">
+    <!-- Back Button -->
+    <div class="mb-3">
+      <a href="/vendor/warehouse" class="btn btn-back">
+        <i class="fas fa-arrow-left me-1"></i> Back to Warehouses
+      </a>
+    </div>
+
+    <!-- Warehouse Header -->
+    <div class="warehouse-header">
+      <div class="row align-items-center mobile-stack">
+        <div class="col-lg-8 col-md-7">
+          <h2 class="responsive-heading mb-2">
+            <i class="fas fa-warehouse me-2"></i>
+            <%= warehouse.name %>
+          </h2>
+          <p class="responsive-text mb-1">
+            <i class="fas fa-map-marker-alt me-1"></i>
+            <%= warehouse.address %>, <%= warehouse.city %>, <%= warehouse.state %> - <%= warehouse.pincode %>
+          </p>
+          <p class="responsive-text mb-0 mt-2">
+            <i class="fas fa-phone me-1"></i> <%= warehouse.contactPhone %>
+            <% if (warehouse.contactEmail) { %>
+              <i class="fas fa-envelope ms-3 me-1"></i> <%= warehouse.contactEmail %>
+            <% } %>
+          </p>
+        </div>
+        <div class="col-lg-4 col-md-5 text-md-end text-center mobile-text-center mobile-mt-3">
+          <span class="badge bg-<%= warehouse.status === 'Active' ? 'success' : 'secondary' %> p-2 mb-2">
+            <%= warehouse.status %>
+          </span>
+          <div class="mt-2">
+            <a href="/vendor/warehouse/edit/<%= warehouse._id %>" class="btn btn-light">
+              <i class="fas fa-edit me-1"></i> Edit Warehouse
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warehouse Stats -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6">
+        <div class="stats-card">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Total Products</h6>
+              <h3 class="mb-0"><%= stats.totalProducts %></h3>
+            </div>
+            <div>
+              <i class="fas fa-box"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6">
+        <div class="stats-card">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Total Orders</h6>
+              <h3 class="mb-0"><%= stats.totalOrders %></h3>
+            </div>
+            <div>
+              <i class="fas fa-shopping-cart"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6">
+        <div class="stats-card">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Total Revenue</h6>
+              <h3 class="mb-0">₹<%= stats.totalRevenue.toLocaleString() %></h3>
+            </div>
+            <div>
+              <i class="fas fa-rupee-sign"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6">
+        <div class="stats-card">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Stock Status</h6>
+              <h3 class="mb-0"><%= stats.lowStockProducts %></h3>
+              <small class="text-danger">
+                <%= stats.outOfStockProducts %> out of stock
+              </small>
+            </div>
+            <div>
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-3" id="warehouseTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="products-tab" data-bs-toggle="tab" data-bs-target="#products" type="button">
+          <i class="fas fa-box me-1"></i> Products (<%= products.length %>)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders" type="button">
+          <i class="fas fa-shopping-cart me-1"></i> Orders (<%= stats.totalOrders %>)
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="warehouseTabContent">
+      <!-- Products Tab -->
+      <div class="tab-pane fade show active" id="products" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h5 class="responsive-heading mb-0" style="color: var(--propload-secondary);">Products in this Warehouse</h5>
+          <div>
+            <a href="/vendor/products/add?warehouse=<%= warehouse._id %>" class="btn btn-primary btn-sm">
+              <i class="fas fa-plus me-1"></i> Add Product
+            </a>
+          </div>
+        </div>
+
+        <% if (products.length === 0) { %>
+          <div class="empty-state">
+            <div class="rounded-circle d-inline-block p-4 mb-3" style="background-color: rgba(233, 226, 179, 0.2);">
+              <i class="fas fa-box-open fa-3x" style="color: var(--propload-secondary);"></i>
+            </div>
+            <h5 class="text-muted">No products in this warehouse</h5>
+            <p class="text-muted mb-3">Add products to start managing inventory</p>
+            <a href="/vendor/products/add?warehouse=<%= warehouse._id %>" class="btn btn-primary">
+              <i class="fas fa-plus me-1"></i> Add First Product
+            </a>
+          </div>
+        <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th style="color: var(--propload-secondary);">Product</th>
+                  <th style="color: var(--propload-secondary);" class="d-none d-md-table-cell">Category</th>
+                  <th style="color: var(--propload-secondary);">Price</th>
+                  <th style="color: var(--propload-secondary);">Stock</th>
+                  <th style="color: var(--propload-secondary);" class="d-none d-sm-table-cell">Status</th>
+                  <th style="color: var(--propload-secondary);">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% products.forEach(product => { %>
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center">
+                        <% if (product.image) { %>
+                          <img src="<%= product.image %>" class="product-image-small me-2">
+                        <% } else { %>
+                          <div class="product-image-small me-2 d-flex align-items-center justify-content-center" style="background-color: rgba(233, 226, 179, 0.3);">
+                            <i class="fas fa-box" style="color: var(--propload-secondary);"></i>
+                          </div>
+                        <% } %>
+                        <div>
+                          <strong style="color: var(--propload-dark);" class="d-block"><%= product.title %></strong>
+                          <div class="small text-muted d-none d-sm-block">
+                            <%= product.description ? product.description.substring(0, 50) + (product.description.length > 50 ? '...' : '') : 'No description' %>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="d-none d-md-table-cell">
+                      <% if (product.category) { %>
+                        <span class="badge bg-info">
+                          <%= product.category.title %>
+                        </span>
+                      <% } else { %>
+                        <span class="text-muted">-</span>
+                      <% } %>
+                    </td>
+                    <td style="color: var(--propload-dark); font-weight: 500;">₹<%= product.price %></td>
+                    <td>
+                      <span class="badge bg-<%= product.stock === 0 ? 'danger' : product.stock < 10 ? 'warning' : 'success' %>">
+                        <%= product.stock %>
+                      </span>
+                    </td>
+                    <td class="d-none d-sm-table-cell">
+                      <span class="badge bg-<%= product.status === 'Enabled' ? 'success' : 'secondary' %>">
+                        <%= product.status %>
+                      </span>
+                    </td>
+                    <td>
+                      <a href="/vendor/products/edit/<%= product._id %>" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-edit"></i>
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Orders Tab -->
+      <div class="tab-pane fade" id="orders" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h5 class="responsive-heading mb-0" style="color: var(--propload-secondary);">Orders from this Warehouse</h5>
+          <% if (orders.length > 0) { %>
+            <div>
+              <span class="badge bg-success">Total: ₹<%= stats.totalRevenue.toLocaleString() %></span>
+            </div>
+          <% } %>
+        </div>
+        
+        <% if (orders.length === 0) { %>
+          <div class="empty-state">
+            <div class="rounded-circle d-inline-block p-4 mb-3" style="background-color: rgba(233, 226, 179, 0.2);">
+              <i class="fas fa-receipt fa-3x" style="color: var(--propload-secondary);"></i>
+            </div>
+            <h5 class="text-muted">No orders from this warehouse yet</h5>
+            <p class="text-muted">Orders will appear here when customers purchase products from this warehouse</p>
+          </div>
+        <% } else { %>
+          <div class="row g-3">
+            <% orders.forEach(order => { %>
+              <div class="col-xl-6 col-lg-12 col-md-12">
+                <div class="order-card">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="flex-grow-1">
+                      <h6 class="mb-1" style="color: var(--propload-dark);">
+                        <strong>Order #<%= order.orderId.toString().slice(-8).toUpperCase() %></strong>
+                      </h6>
+                      <p class="small text-muted mb-1">
+                        <i class="fas fa-calendar me-1"></i>
+                        <%= new Date(order.orderDate).toLocaleDateString('en-IN', { 
+                          day: 'numeric', 
+                          month: 'short', 
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        }) %>
+                      </p>
+                      <% if (order.seller && order.seller.name) { %>
+                        <p class="small mb-0" style="color: var(--propload-secondary);">
+                          <i class="fas fa-user me-1"></i> <%= order.seller.name %>
+                        </p>
+                      <% } %>
+                    </div>
+                    <div class="text-end">
+                      <div class="fw-bold" style="color: var(--propload-secondary);">₹<%= order.warehouseTotal.toLocaleString() %></div>
+                      <small class="text-muted"><%= order.itemCount %> item(s)</small>
+                    </div>
+                  </div>
+                  
+                  <!-- Status Section -->
+                  <div class="status-section mb-3">
+                    <div class="row g-2">
+                      <!-- Payment Status -->
+                      <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                          <small class="text-muted d-block">Payment</small>
+                          <span class="badge bg-<%= 
+                            order.payment.status === 'paid' ? 'paid' : 
+                            order.payment.status === 'failed' ? 'failed' : 
+                            order.payment.status === 'refunded' ? 'refunded' : 'secondary' 
+                          %>">
+                            <%= order.payment.status %>
+                          </span>
+                          <% if (order.payment.paidAt) { %>
+                            <small class="d-block text-muted">
+                              <i class="fas fa-clock me-1"></i>
+                              <%= new Date(order.payment.paidAt).toLocaleDateString() %>
+                            </small>
+                          <% } %>
+                        </div>
+                      </div>
+                      
+                      <!-- Vendor Status -->
+                      <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                          <small class="text-muted d-block">Vendor Status</small>
+                          <span class="badge bg-<%= 
+                            order.vendorStatus === 'delivered' ? 'delivered' : 
+                            order.vendorStatus === 'shipped' ? 'shipped' : 
+                            order.vendorStatus === 'confirmed' ? 'confirmed' : 
+                            order.vendorStatus === 'cancelled' ? 'cancelled' : 'secondary' 
+                          %>">
+                            <%= order.vendorStatus %>
+                          </span>
+                        </div>
+                      </div>
+                      
+                      <!-- Vendor Payment Status -->
+                      <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                          <small class="text-muted d-block">Vendor Payment</small>
+                          <span class="badge bg-<%= 
+                            order.vendorPayment.status === 'completed' ? 'completed' : 
+                            order.vendorPayment.status === 'processing' ? 'processing' : 'secondary' 
+                          %>">
+                            <%= order.vendorPayment.status %>
+                          </span>
+                          <% if (order.vendorPayment.processedAt) { %>
+                            <small class="d-block text-muted">
+                              <i class="fas fa-clock me-1"></i>
+                              <%= new Date(order.vendorPayment.processedAt).toLocaleDateString() %>
+                            </small>
+                          <% } %>
+                        </div>
+                      </div>
+                      
+                      <!-- Acknowledgment Status -->
+                      <div class="col-6">
+                        <div class="bg-light rounded p-2">
+                          <small class="text-muted d-block">Acknowledgment</small>
+                          <div class="d-flex flex-wrap gap-1">
+                            <span class="badge bg-<%= order.acknowledgment.taken ? 'taken' : 'secondary' %>">
+                              <%= order.acknowledgment.taken ? 'Taken' : 'Pending' %>
+                            </span>
+                            <% if (order.acknowledgment.sellerDecision !== 'pending') { %>
+                              <span class="badge bg-<%= order.acknowledgment.sellerDecision === 'accepted' ? 'accepted' : 'declined' %>">
+                                <%= order.acknowledgment.sellerDecision %>
+                              </span>
+                            <% } %>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Individual Item Statuses -->
+                  <% if (order.warehouseItems && order.warehouseItems.length > 0) { %>
+                    <div class="border-top pt-2 mt-2">
+                      <p class="small text-muted mb-2">Products from this warehouse:</p>
+                      <div class="order-items-table">
+                        <% order.warehouseItems.forEach((item, index) => { %>
+                          <div class="py-2 <% if (index < order.warehouseItems.length - 1) { %>border-bottom<% } %>">
+                            <div class="d-flex justify-content-between align-items-center">
+                              <div class="d-flex align-items-center">
+                                <% if (item.product && item.product.image) { %>
+                                  <img src="<%= item.product.image %>" class="product-image-small me-2">
+                                <% } else { %>
+                                  <div class="product-image-small me-2 d-flex align-items-center justify-content-center" style="background-color: rgba(233, 226, 179, 0.2);">
+                                    <i class="fas fa-box text-muted"></i>
+                                  </div>
+                                <% } %>
+                                <div>
+                                  <div class="small">
+                                    <strong style="color: var(--propload-dark);"><%= item.product ? item.product.title : 'Unknown Product' %></strong>
+                                  </div>
+                                  <div class="text-muted">
+                                    Qty: <%= item.quantity %> × ₹<%= item.price %>
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="text-end">
+                                <div class="fw-bold mb-1" style="color: var(--propload-secondary);">
+                                  ₹<%= (item.price * item.quantity).toLocaleString() %>
+                                </div>
+                                <!-- Item Vendor Status -->
+                                <% if (item.vendorStatus) { %>
+                                  <span class="badge badge-sm bg-<%= 
+                                    item.vendorStatus === 'delivered' ? 'delivered' : 
+                                    item.vendorStatus === 'shipped' ? 'shipped' : 
+                                    item.vendorStatus === 'confirmed' ? 'confirmed' : 
+                                    item.vendorStatus === 'cancelled' ? 'cancelled' : 'secondary' 
+                                  %>">
+                                    <%= item.vendorStatus %>
+                                  </span>
+                                <% } %>
+                              </div>
+                            </div>
+                          </div>
+                        <% }) %>
+                      </div>
+                    </div>
+                  <% } %>
+                  
+                  <!-- Action Buttons -->
+                  <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <div class="small text-muted">
+                      <% if (order.acknowledgment.takenAt) { %>
+                        <i class="fas fa-check-circle me-1" style="color: var(--propload-success);"></i>
+                        Acknowledged: <%= new Date(order.acknowledgment.takenAt).toLocaleDateString() %>
+                      <% } %>
+                    </div>
+                    <div>
+                      <a href="/vendor/orders/<%= order.orderId %>" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye me-1"></i> View Details
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+          
+          <% if (orders.length > 6) { %>
+            <div class="text-center mt-4">
+              <a href="/vendor/orders?warehouse=<%= warehouse._id %>" class="btn btn-outline-primary">
+                View All Orders (<%= orders.length %>)
+              </a>
+            </div>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Tab persistence
+    document.addEventListener('DOMContentLoaded', function() {
+      // Restore active tab from localStorage
+      const activeTab = localStorage.getItem('activeWarehouseTab');
+      if (activeTab) {
+        const tab = document.getElementById(activeTab);
+        if (tab) {
+          const tabInstance = new bootstrap.Tab(tab);
+          tabInstance.show();
+        }
+      }
+
+      // Save active tab when clicked
+      const tabs = document.querySelectorAll('#warehouseTabs button');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+          localStorage.setItem('activeWarehouseTab', this.id);
+        });
+      });
+
+      // Responsive adjustments for mobile
+      function adjustLayout() {
+        const isMobile = window.innerWidth < 768;
+        const isTablet = window.innerWidth >= 768 && window.innerWidth < 992;
+        const tabs = document.querySelector('.nav-tabs');
+        
+        if (isMobile) {
+          // Make tabs scrollable on mobile
+          tabs.style.overflowX = 'auto';
+          tabs.style.overflowY = 'hidden';
+          tabs.style.whiteSpace = 'nowrap';
+          tabs.style.flexWrap = 'nowrap';
+        } else {
+          // Reset for desktop
+          tabs.style.overflowX = 'visible';
+          tabs.style.overflowY = 'visible';
+          tabs.style.whiteSpace = 'normal';
+          tabs.style.flexWrap = 'wrap';
+        }
+      }
+      
+      // Initial adjustment
+      adjustLayout();
+      
+      // Adjust on resize
+      window.addEventListener('resize', adjustLayout);
+      
+      // Make order cards full width on mobile
+      function adjustOrderCards() {
+        const orderCards = document.querySelectorAll('.order-card');
+        const isMobile = window.innerWidth < 768;
+        
+        if (isMobile) {
+          orderCards.forEach(card => {
+            card.style.marginLeft = '0';
+            card.style.marginRight = '0';
+          });
+        }
+      }
+      
+      adjustOrderCards();
+      window.addEventListener('resize', adjustOrderCards);
+    });
+  </script>
+</body>
+</html>

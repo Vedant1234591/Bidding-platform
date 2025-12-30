@@ -10,202 +10,490 @@
 
   <!-- Font Awesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --sidebar-width: 250px;
+      --primary-color: #4e73df;
+      --success-color: #1cc88a;
+      --danger-color: #e74a3b;
+      --warning-color: #f6c23e;
+    }
+
+    body {
+      background-color: #f8f9fc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .main-content {
+      margin-left: var(--sidebar-width);
+      transition: all 0.3s;
+    }
+
+    .card {
+      border: none;
+      border-radius: 0.5rem;
+      box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+      background-color: #fff;
+      border-bottom: 1px solid #e3e6f0;
+      padding: 1rem 1.25rem;
+    }
+
+    .card-body {
+      padding: 1.5rem;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+      padding: 0.5rem 2rem;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      background-color: #2e59d9;
+      border-color: #2653d4;
+    }
+
+    .btn-secondary {
+      background-color: #6c757d;
+      border-color: #6c757d;
+    }
+
+    .alert {
+      border: none;
+      border-radius: 0.5rem;
+      padding: 1rem 1.5rem;
+    }
+
+    .alert-success {
+      background-color: #d1e7dd;
+      color: #0f5132;
+    }
+
+    .alert-danger {
+      background-color: #f8d7da;
+      color: #842029;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: #5a5c69;
+      margin-bottom: 0.5rem;
+    }
+
+    .required::after {
+      content: " *";
+      color: var(--danger-color);
+    }
+
+    .current-image-info {
+      background-color: #f8f9fa;
+      border: 1px dashed #dee2e6;
+      border-radius: 0.375rem;
+      padding: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 992px) {
+      .main-content {
+        margin-left: 0;
+      }
+      
+      .container-fluid {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      
+      .col-md-10 {
+        padding: 1rem !important;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .card-body {
+        padding: 1rem;
+      }
+      
+      .row.mb-3 {
+        margin-bottom: 1rem !important;
+      }
+      
+      .col-md-6 {
+        margin-bottom: 1rem;
+      }
+      
+      .btn {
+        width: 100%;
+        margin-bottom: 0.5rem;
+      }
+      
+      .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      h3 {
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 576px) {
+      body {
+        font-size: 0.9rem;
+      }
+      
+      .card-body {
+        padding: 0.75rem;
+      }
+      
+      .form-control, .form-select {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* Animation for alerts */
+    .alert {
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Loading state for form submission */
+    .btn.loading {
+      position: relative;
+      color: transparent;
+    }
+
+    .btn.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 50%;
+      left: 50%;
+      margin: -10px 0 0 -10px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
 </head>
 
-<body class="bg-light">
-
-<!-- TOP NAVBAR -->
-<nav class="navbar navbar-dark bg-dark">
+<body>
+  <!-- Main Container -->
   <div class="container-fluid">
-    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
+    <div class="row">
+      <!-- Main Content Area -->
+      <main class="col-12 p-0">
+        <div class="main-content">
+          <div class="container-fluid px-4 pt-4">
+            <!-- Page Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
+              <div class="mb-3 mb-md-0">
+                <h1 class="h3 fw-bold text-gray-800 mb-1">Edit Product</h1>
+                <p class="text-muted mb-0">Update product information and details</p>
+              </div>
+              <a href="/vendor/products" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Products
+              </a>
+            </div>
 
-    <div class="d-flex align-items-center">
-      <span class="text-white me-3"><%= user?.name || "Vendor" %></span>
-      <a href="/auth/logout" class="btn btn-sm btn-outline-light">Logout</a>
+            <!-- Flash Messages -->
+            <% if (error && error.length) { %>
+              <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                <%= error[0] %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            <% } %>
+
+            <% if (success && success.length) { %>
+              <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <%= success[0] %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            <% } %>
+
+            <!-- Edit Product Form -->
+            <div class="card">
+              <div class="card-header">
+                <h5 class="card-title mb-0">Product Information</h5>
+              </div>
+              <div class="card-body">
+                <form action="/vendor/products/edit/<%= product._id %>" method="POST" enctype="multipart/form-data" id="editProductForm">
+                  
+                  <!-- Basic Information Section -->
+                  <div class="row">
+                    <div class="col-12">
+                      <h6 class="text-primary mb-3"><i class="fas fa-info-circle me-2"></i>Basic Information</h6>
+                    </div>
+                  </div>
+
+                  <div class="row mb-3">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                      <label class="form-label required">Product Title</label>
+                      <input
+                        type="text"
+                        name="title"
+                        value="<%= product.title %>"
+                        class="form-control"
+                        placeholder="Enter product title"
+                        required
+                      >
+                      <div class="form-text">Enter a descriptive title for your product</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label required">Price (₹)</label>
+                      <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        <input
+                          type="number"
+                          name="price"
+                          value="<%= product.price %>"
+                          class="form-control"
+                          placeholder="0.00"
+                          min="0"
+                          step="0.01"
+                          required
+                        >
+                      </div>
+                      <div class="form-text">Price in Indian Rupees</div>
+                    </div>
+                  </div>
+
+                  <!-- Category & Warehouse Section -->
+                  <div class="row mb-3">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                      <label class="form-label">Category</label>
+                      <select name="category" class="form-select">
+                        <option value="">Select Category</option>
+                        <% categories.forEach(cat => { %>
+                          <option
+                            value="<%= cat._id %>"
+                            <%= product.category?.toString() === cat._id.toString() ? "selected" : "" %>
+                          >
+                            <%= cat.title %>
+                          </option>
+                        <% }) %>
+                      </select>
+                      <div class="form-text">Choose a product category</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label">Warehouse</label>
+                      <select name="warehouse" class="form-select">
+                        <option value="">Select Warehouse</option>
+                        <% warehouses.forEach(w => { %>
+                          <option
+                            value="<%= w._id %>"
+                            <%= product.warehouse?.toString() === w._id.toString() ? "selected" : "" %>
+                          >
+                            <%= w.name %>
+                          </option>
+                        <% }) %>
+                      </select>
+                      <div class="form-text">Select warehouse location</div>
+                    </div>
+                  </div>
+
+                  <!-- Description Section -->
+                  <div class="row mb-4">
+                    <div class="col-12">
+                      <label class="form-label required">Description</label>
+                      <textarea
+                        name="description"
+                        class="form-control"
+                        rows="4"
+                        placeholder="Describe your product in detail..."
+                        required
+                      ><%= product.description %></textarea>
+                      <div class="form-text">Provide detailed information about the product</div>
+                    </div>
+                  </div>
+
+                  <!-- Stock & Status Section -->
+                  <div class="row">
+                    <div class="col-12">
+                      <h6 class="text-primary mb-3"><i class="fas fa-chart-line me-2"></i>Inventory & Status</h6>
+                    </div>
+                  </div>
+
+                  <div class="row mb-3">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                      <label class="form-label">Stock Quantity</label>
+                      <input
+                        type="number"
+                        name="stock"
+                        value="<%= product.stock %>"
+                        class="form-control"
+                        placeholder="0"
+                        min="0"
+                      >
+                      <div class="form-text">Available quantity in stock</div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <label class="form-label">Product Status</label>
+                      <select name="status" class="form-select">
+                        <option value="Enabled" <%= product.status === "Enabled" ? "selected" : "" %>>Enabled - Product is visible to customers</option>
+                        <option value="Disabled" <%= product.status === "Disabled" ? "selected" : "" %>>Disabled - Product is hidden from customers</option>
+                      </select>
+                      <div class="form-text">Control product visibility</div>
+                    </div>
+                  </div>
+
+                  <!-- Image Upload Section -->
+                  <div class="row mb-4">
+                    <div class="col-12">
+                      <label class="form-label">Product Image</label>
+                      <div class="input-group">
+                        <input 
+                          type="file" 
+                          name="image" 
+                          class="form-control" 
+                          accept="image/*"
+                          id="imageUpload"
+                        >
+                        <button class="btn btn-outline-secondary" type="button" id="clearImage">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                      
+                      <% if (product.image) { %>
+                        <div class="current-image-info mt-2">
+                          <div class="d-flex align-items-center">
+                            <i class="fas fa-image text-success me-2"></i>
+                            <span>Current image is set</span>
+                            <a href="#" class="ms-auto text-decoration-none" data-bs-toggle="modal" data-bs-target="#imagePreviewModal">
+                              <small>View Current Image</small>
+                            </a>
+                          </div>
+                        </div>
+                      <% } else { %>
+                        <div class="form-text mt-2">Upload a product image (JPEG, PNG, or WebP format)</div>
+                      <% } %>
+                    </div>
+                  </div>
+
+                  <!-- Form Actions -->
+                  <div class="row mt-4">
+                    <div class="col-12">
+                      <div class="d-flex flex-column flex-md-row justify-content-end gap-2">
+                        <a href="/vendor/products" class="btn btn-outline-secondary order-2 order-md-1">
+                          Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary order-1 order-md-2" id="submitBtn">
+                          <i class="fas fa-save me-2"></i>Update Product
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
-</nav>
 
-<div class="container-fluid">
-  <div class="row">
-
-    <!-- SIDEBAR -->
-    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
-      <ul class="nav flex-column py-3">
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/dashboard">
-            <i class="fas fa-chart-line me-2"></i> Dashboard
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link active fw-bold" href="/vendor/products">
-            <i class="fas fa-box me-2"></i> Products
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/orders">
-            <i class="fas fa-shopping-cart me-2"></i> Orders
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/warehouse">
-            <i class="fas fa-warehouse me-2"></i> Warehouse
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/categories">
-            <i class="fas fa-tags me-2"></i> Categories
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/accounts">
-            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
-          </a>
-        </li>
-
-      </ul>
-    </div>
-
-    <!-- MAIN CONTENT -->
-    <div class="col-md-10 p-4">
-
-      <div class="d-flex justify-content-between mb-4">
-        <h3>Edit Product</h3>
-        <a href="/vendor/products" class="btn btn-secondary">
-          <i class="fas fa-arrow-left"></i> Back
-        </a>
-      </div>
-
-      <!-- FLASH -->
-      <% if (error && error.length) { %>
-        <div class="alert alert-danger"><%= error[0] %></div>
-      <% } %>
-
-      <% if (success && success.length) { %>
-        <div class="alert alert-success"><%= success[0] %></div>
-      <% } %>
-
-      <div class="card shadow-sm">
-        <div class="card-body">
-
-          <form action="/vendor/products/edit/<%= product._id %>" method="POST" enctype="multipart/form-data">
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Product Title *</label>
-                <input
-                  type="text"
-                  name="title"
-                  value="<%= product.title %>"
-                  class="form-control"
-                  required
-                >
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label">Price (₹) *</label>
-                <input
-                  type="number"
-                  name="price"
-                  value="<%= product.price %>"
-                  class="form-control"
-                  required
-                >
-              </div>
-            </div>
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Category</label>
-                <select name="category" class="form-select">
-                  <option value="">Select Category</option>
-                  <% categories.forEach(cat => { %>
-                    <option
-                      value="<%= cat._id %>"
-                      <%= product.category?.toString() === cat._id.toString() ? "selected" : "" %>
-                    >
-                      <%= cat.title %>
-                    </option>
-                  <% }) %>
-                </select>
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label">Warehouse</label>
-                <select name="warehouse" class="form-select">
-                  <option value="">Select Warehouse</option>
-                  <% warehouses.forEach(w => { %>
-                    <option
-                      value="<%= w._id %>"
-                      <%= product.warehouse?.toString() === w._id.toString() ? "selected" : "" %>
-                    >
-                      <%= w.name %>
-                    </option>
-                  <% }) %>
-                </select>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Description *</label>
-              <textarea
-                name="description"
-                class="form-control"
-                rows="4"
-                required
-              ><%= product.description %></textarea>
-            </div>
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Stock</label>
-                <input
-                  type="number"
-                  name="stock"
-                  value="<%= product.stock %>"
-                  class="form-control"
-                >
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label">Status</label>
-                <select name="status" class="form-select">
-                  <option value="Enabled" <%= product.status === "Enabled" ? "selected" : "" %>>Enabled</option>
-                  <option value="Disabled" <%= product.status === "Disabled" ? "selected" : "" %>>Disabled</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label">Product Image</label>
-              <input type="file" name="image" class="form-control">
-              <% if (product.image) { %>
-                <small class="text-muted d-block mt-1">
-                  Current image exists
-                </small>
-              <% } %>
-            </div>
-
-            <div class="text-end">
-              <button class="btn btn-primary px-4">
-                <i class="fas fa-save me-1"></i> Update Product
-              </button>
-            </div>
-
-          </form>
-
+  <!-- Image Preview Modal -->
+  <div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Current Product Image</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img src="<%= product.image %>" alt="Product Image" class="img-fluid rounded" style="max-height: 400px;">
         </div>
       </div>
-
     </div>
   </div>
-</div>
 
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Form submission loading state
+    document.getElementById('editProductForm').addEventListener('submit', function() {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.classList.add('loading');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '';
+    });
+
+    // Clear image input
+    document.getElementById('clearImage')?.addEventListener('click', function() {
+      document.getElementById('imageUpload').value = '';
+    });
+
+    // Auto-dismiss alerts after 5 seconds
+    setTimeout(() => {
+      const alerts = document.querySelectorAll('.alert');
+      alerts.forEach(alert => {
+        const bsAlert = new bootstrap.Alert(alert);
+        bsAlert.close();
+      });
+    }, 5000);
+
+    // Form validation
+    document.getElementById('editProductForm').addEventListener('submit', function(e) {
+      const title = document.querySelector('input[name="title"]');
+      const price = document.querySelector('input[name="price"]');
+      const description = document.querySelector('textarea[name="description"]');
+      
+      if (!title.value.trim()) {
+        e.preventDefault();
+        title.focus();
+        return false;
+      }
+      
+      if (!price.value || parseFloat(price.value) < 0) {
+        e.preventDefault();
+        price.focus();
+        return false;
+      }
+      
+      if (!description.value.trim()) {
+        e.preventDefault();
+        description.focus();
+        return false;
+      }
+      
+      return true;
+    });
+  </script>
 </body>
 </html>

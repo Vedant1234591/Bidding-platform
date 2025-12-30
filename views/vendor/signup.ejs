@@ -2,31 +2,334 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Vendor Signup</title>
+  <title>Vendor Registration | Propload</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-
   <!-- Bootstrap -->
-  <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-    rel="stylesheet"
-  />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary-gradient: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+      --secondary-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+      --light-bg: #f8fafc;
+      --card-shadow: 0 20px 40px rgba(99, 102, 241, 0.1);
+      --hover-shadow: 0 25px 50px rgba(99, 102, 241, 0.15);
+    }
+    
+    * {
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 50%, #f1f5f9 100%);
+      min-height: 100vh;
+      padding-top: 30px;
+      padding-bottom: 50px;
+    }
+    
+    .back-btn {
+      background: white;
+      border: 2px solid #e2e8f0;
+      color: #4f46e5;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+    
+    .back-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--hover-shadow);
+      color: white;
+      border-color: transparent;
+    }
+    
+    .back-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 100%;
+      background: var(--primary-gradient);
+      transition: all 0.5s ease;
+      z-index: -1;
+    }
+    
+    .back-btn:hover::before {
+      width: 100%;
+    }
+    
+    .registration-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: none;
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      margin-top: 40px;
+      transition: transform 0.3s ease;
+    }
+    
+    .registration-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    .card-header {
+      background: var(--primary-gradient);
+      color: white;
+      padding: 2rem 1rem;
+      border-bottom: none;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .card-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+      background-size: 20px 20px;
+      opacity: 0.3;
+      animation: float 20s linear infinite;
+    }
+    
+    .card-header h4 {
+      font-weight: 700;
+      font-size: 2.2rem;
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .card-body {
+      padding: 2.5rem;
+    }
+    
+    .section-title {
+      color: #4f46e5;
+      font-weight: 600;
+      font-size: 1.3rem;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+      position: relative;
+      padding-left: 20px;
+    }
+    
+    .section-title::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 8px;
+      height: 25px;
+      background: var(--primary-gradient);
+      border-radius: 4px;
+    }
+    
+    .section-divider {
+      height: 3px;
+      background: linear-gradient(to right, transparent, #c7d2fe, transparent);
+      border: none;
+      margin: 1rem 0 2rem 0;
+    }
+    
+    .form-control {
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: #f8fafc;
+    }
+    
+    .form-control:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+      background: white;
+      transform: translateY(-2px);
+    }
+    
+    .form-label {
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+    
+    .btn-submit {
+      background: var(--primary-gradient);
+      border: none;
+      border-radius: 12px;
+      padding: 16px 32px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+      transition: all 0.4s ease;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+    }
+    
+    .btn-submit:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(124, 58, 237, 0.3);
+    }
+    
+    .btn-submit::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: var(--secondary-gradient);
+      transition: all 0.6s ease;
+      z-index: -1;
+    }
+    
+    .btn-submit:hover::before {
+      left: 0;
+    }
+    
+    .alert-danger {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+      border: none;
+      border-left: 5px solid #dc2626;
+      border-radius: 12px;
+      color: #7f1d1d;
+      padding: 1rem 1.5rem;
+    }
+    
+    .signin-link {
+      color: #7c3aed;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    
+    .signin-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--primary-gradient);
+      transition: width 0.3s ease;
+    }
+    
+    .signin-link:hover {
+      color: #4f46e5;
+    }
+    
+    .signin-link:hover::after {
+      width: 100%;
+    }
+    
+    .file-upload-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+    }
+    
+    .file-upload-wrapper input[type=file] {
+      font-size: 100px;
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+    }
+    
+    .file-upload-btn {
+      display: inline-block;
+      padding: 12px 20px;
+      background: #f1f5f9;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      color: #64748b;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    
+    .file-upload-btn:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+    
+    .file-upload-text {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #64748b;
+      text-align: center;
+    }
+    
+    @keyframes float {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      100% { transform: translate(-10px, -10px) rotate(360deg); }
+    }
+    
+    @media (max-width: 768px) {
+      .card-body {
+        padding: 1.5rem;
+      }
+      
+      .card-header h4 {
+        font-size: 1.8rem;
+      }
+      
+      .back-btn {
+        padding: 12px 20px;
+        font-size: 1rem;
+      }
+    }
+  </style>
 </head>
-<body class="bg-light">
+<body>
 
-<div class="container py-5">
+<div class="container py-1">
+
+  
+
   <div class="row justify-content-center">
-    <div class="col-lg-8">
-      <div class="card shadow">
+    <!-- Back Button -->
+  
+    <div class="col-12 col-lg-10 col-xl-8">   <a href="/">
+        <i class="fas fa-arrow-left fa-lg"></i>
+        <span class="fs-5 fw-semibold">BACK TO LANDING PAGE</span>
+      </a>
+      <div class="registration-card">
+        
+        <!-- Header -->
         <div class="card-header text-center">
-          <h4>Vendor Registration</h4>
+          
+          <h4><i class="fas fa-store me-3"></i> Vendor Registration</h4>
+          <p class="mb-0 opacity-90">Join our network of trusted vendors</p>
         </div>
 
+        <!-- Form Body -->
         <div class="card-body">
 
           <!-- Flash Messages -->
           <% if (messages && messages.error) { %>
-            <div class="alert alert-danger">
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
               <%= messages.error %>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
           <% } %>
 
@@ -35,142 +338,249 @@
             <!-- ======================
                  LOGIN DETAILS
             ====================== -->
-            <h6 class="mt-3">Login Details</h6>
-            <hr />
+            <div class="section-title">
+              <i class="fas fa-user-circle me-2"></i> Login Details
+            </div>
+            <hr class="section-divider">
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">Username</label>
-                <input type="text" name="username" class="form-control" required />
+                <label class="form-label">Username <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-user text-purple"></i>
+                  </span>
+                  <input type="text" name="username" class="form-control border-start-0" placeholder="Enter username" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Email</label>
-                <input type="email" name="email" class="form-control" required />
+                <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-envelope text-purple"></i>
+                  </span>
+                  <input type="email" name="email" class="form-control border-start-0" placeholder="your@email.com" required />
+                </div>
               </div>
             </div>
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required />
+                <label class="form-label">Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-lock text-purple"></i>
+                  </span>
+                  <input type="password" name="password" class="form-control border-start-0" placeholder="Create password" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Confirm Password</label>
-                <input type="password" name="confirmPassword" class="form-control" required />
+                <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-lock text-purple"></i>
+                  </span>
+                  <input type="password" name="confirmPassword" class="form-control border-start-0" placeholder="Re-enter password" required />
+                </div>
               </div>
             </div>
 
             <!-- ======================
                  COMPANY DETAILS
             ====================== -->
-            <h6 class="mt-4">Company Details</h6>
-            <hr />
+            <div class="section-title">
+              <i class="fas fa-building me-2"></i> Company Details
+            </div>
+            <hr class="section-divider">
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">Company Name</label>
-                <input type="text" name="companyName" class="form-control" required />
+                <label class="form-label">Company Name <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-landmark text-purple"></i>
+                  </span>
+                  <input type="text" name="companyName" class="form-control border-start-0" placeholder="Your company name" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Company Email</label>
-                <input type="email" name="companyEmail" class="form-control" required />
+                <label class="form-label">Company Email <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-envelope-open text-purple"></i>
+                  </span>
+                  <input type="email" name="companyEmail" class="form-control border-start-0" placeholder="company@email.com" required />
+                </div>
               </div>
             </div>
 
-            <div class="mb-3">
-              <label class="form-label">Company Address</label>
-              <textarea name="companyAddress" class="form-control" rows="2" required></textarea>
+            <div class="mb-4">
+              <label class="form-label">Company Address <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 align-items-start pt-3">
+                  <i class="fas fa-map-marker-alt text-purple"></i>
+                </span>
+                <textarea name="companyAddress" class="form-control border-start-0" rows="2" placeholder="Full company address" required></textarea>
+              </div>
             </div>
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">City</label>
-                <input type="text" name="companyCity" class="form-control" required />
+                <label class="form-label">City <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-city text-purple"></i>
+                  </span>
+                  <input type="text" name="companyCity" class="form-control border-start-0" placeholder="City" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">State</label>
-                <input type="text" name="companyState" class="form-control" required />
+                <label class="form-label">State <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-globe text-purple"></i>
+                  </span>
+                  <input type="text" name="companyState" class="form-control border-start-0" placeholder="State" required />
+                </div>
               </div>
             </div>
 
             <!-- ======================
                  TAX & CONTACT
             ====================== -->
-            <h6 class="mt-4">Tax & Contact</h6>
-            <hr />
+            <div class="section-title">
+              <i class="fas fa-file-invoice-dollar me-2"></i> Tax & Contact Information
+            </div>
+            <hr class="section-divider">
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
                 <label class="form-label">Phone Number</label>
-                <input type="text" name="phoneNumber" class="form-control" />
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-phone text-purple"></i>
+                  </span>
+                  <input type="text" name="phoneNumber" class="form-control border-start-0" placeholder="+91 9876543210" />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">GSTIN</label>
-                <input type="text" name="gstin" class="form-control" />
+                <label class="form-label">GSTIN Number</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-receipt text-purple"></i>
+                  </span>
+                  <input type="text" name="gstin" class="form-control border-start-0" placeholder="GSTIN number" />
+                </div>
               </div>
             </div>
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">PAN Number</label>
-                <input type="text" name="panNumber" class="form-control" required />
+                <label class="form-label">PAN Number <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-id-card text-purple"></i>
+                  </span>
+                  <input type="text" name="panNumber" class="form-control border-start-0" placeholder="PAN number" required />
+                </div>
               </div>
               <div class="col-md-6">
                 <label class="form-label">TAN Number</label>
-                <input type="text" name="tanNumber" class="form-control" />
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-address-card text-purple"></i>
+                  </span>
+                  <input type="text" name="tanNumber" class="form-control border-start-0" placeholder="TAN number" />
+                </div>
               </div>
             </div>
 
             <!-- ======================
                  BANK DETAILS
             ====================== -->
-            <h6 class="mt-4">Bank Details</h6>
-            <hr />
+            <div class="section-title">
+              <i class="fas fa-university me-2"></i> Bank Details
+            </div>
+            <hr class="section-divider">
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">Bank Name</label>
-                <input type="text" name="bankName" class="form-control" required />
+                <label class="form-label">Bank Name <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-bank text-purple"></i>
+                  </span>
+                  <input type="text" name="bankName" class="form-control border-start-0" placeholder="Bank name" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">Account Name</label>
-                <input type="text" name="bankAccountName" class="form-control" />
+                <label class="form-label">Account Holder Name</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-user-tie text-purple"></i>
+                  </span>
+                  <input type="text" name="bankAccountName" class="form-control border-start-0" placeholder="Account holder name" />
+                </div>
               </div>
             </div>
 
-            <div class="row mb-3">
+            <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <label class="form-label">Account Number</label>
-                <input type="text" name="bankAccountNumber" class="form-control" required />
+                <label class="form-label">Account Number <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-credit-card text-purple"></i>
+                  </span>
+                  <input type="text" name="bankAccountNumber" class="form-control border-start-0" placeholder="Account number" required />
+                </div>
               </div>
               <div class="col-md-6">
-                <label class="form-label">IFSC Code</label>
-                <input type="text" name="bankIFSC" class="form-control" required />
+                <label class="form-label">IFSC Code <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0">
+                    <i class="fas fa-code text-purple"></i>
+                  </span>
+                  <input type="text" name="bankIFSC" class="form-control border-start-0" placeholder="IFSC code" required />
+                </div>
               </div>
             </div>
 
             <!-- ======================
                  DOCUMENT UPLOAD
             ====================== -->
-            <h6 class="mt-4">Documents</h6>
-            <hr />
+            <div class="section-title">
+              <i class="fas fa-file-upload me-2"></i> Document Upload
+            </div>
+            <hr class="section-divider">
 
-            <div class="mb-4">
-              <label class="form-label">MOA Document (optional)</label>
-              <input type="file" name="moaDocument" class="form-control" />
+            <div class="mb-5">
+              <label class="form-label mb-3">MOA Document (Optional)</label>
+              <div class="file-upload-wrapper">
+                <div class="file-upload-btn">
+                  <i class="fas fa-cloud-upload-alt me-2"></i>
+                  Choose MOA Document File
+                </div>
+                <input type="file" name="moaDocument" class="form-control" />
+              </div>
+              <div class="file-upload-text">
+                Upload your Memorandum of Association document (PDF, DOC, JPEG, PNG up to 10MB)
+              </div>
             </div>
 
-            <!-- SUBMIT -->
-            <div class="d-grid">
-              <button type="submit" class="btn btn-primary">
-                Register as Vendor
+            <!-- SUBMIT BUTTON -->
+            <div class="d-grid mt-5">
+              <button type="submit" class="btn btn-submit">
+                <i class="fas fa-user-plus me-2"></i> Complete Registration
               </button>
             </div>
 
-            <p class="text-center mt-3">
-              Already registered?
-              <a href="/signin">Sign in</a>
-            </p>
+            <!-- SIGN IN LINK -->
+            <div class="text-center mt-4 pt-3 border-top">
+              <p class="mb-0">
+                Already have an account?
+                <a href="/signin" class="signin-link ms-1">Sign in here</a>
+              </p>
+            </div>
 
           </form>
         </div>
@@ -178,6 +588,38 @@
     </div>
   </div>
 </div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  // Form file input display
+  document.querySelector('input[name="moaDocument"]').addEventListener('change', function(e) {
+    const fileName = e.target.files[0] ? e.target.files[0].name : 'No file chosen';
+    document.querySelector('.file-upload-btn').innerHTML = 
+      `<i class="fas fa-file me-2"></i>${fileName}`;
+  });
+  
+  // Form validation feedback
+  document.querySelector('form').addEventListener('submit', function(e) {
+    const inputs = this.querySelectorAll('input[required], textarea[required]');
+    let isValid = true;
+    
+    inputs.forEach(input => {
+      if (!input.value.trim()) {
+        input.classList.add('is-invalid');
+        isValid = false;
+      } else {
+        input.classList.remove('is-invalid');
+      }
+    });
+    
+    if (!isValid) {
+      e.preventDefault();
+      alert('Please fill all required fields marked with *');
+    }
+  });
+</script>
 
 </body>
 </html>

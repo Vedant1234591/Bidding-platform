@@ -1,73 +1,977 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Marketplace</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <title>Marketplace | Seller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+    }
+
+    /* Base body styling */
+    body {
+      background-color: #f8fafc;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Main content area that adjusts with sidebar */
+    .main-content {
+      padding: 1.5rem;
+      min-height: calc(100vh - 80px); /* Subtract status bar height */
+      transition: all 0.3s ease;
+      margin-left: 280px; /* Sidebar width */
+      width: calc(100% - 280px); /* Subtract sidebar width */
+      padding-bottom: 100px; /* Space for status bar */
+    }
+
+    @media (max-width: 1024px) {
+      .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        padding: 1rem;
+        padding-bottom: 120px; /* Extra space for mobile status bar */
+      }
+    }
+
+    /* Status Bar Styles */
+    .status-bar {
+      position: fixed;
+      bottom: 0;
+      left: 280px; /* Align with sidebar */
+      right: 0;
+      background: linear-gradient(135deg, var(--propload-secondary) 0%, #1e4a5a 100%);
+      color: white;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+      z-index: 30;
+      transition: left 0.3s ease;
+      height: 80px;
+    }
+
+    @media (max-width: 1024px) {
+      .status-bar {
+        left: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .status-bar {
+        flex-direction: column;
+        height: auto;
+        padding: 0.75rem;
+        gap: 0.5rem;
+      }
+    }
+
+    .status-items-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1200px) {
+      .status-items-container {
+        gap: 1rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .status-items-container {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .status-items-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+
+    .status-value {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-left: 0.25rem;
+    }
+
+    /* Card Styles */
+    .product-card {
+      border: none;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      height: 100%;
+      background: white;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(47, 108, 123, 0.08);
+    }
+
+    .product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 15px 35px rgba(47, 108, 123, 0.12);
+      border-color: var(--propload-primary);
+    }
+
+    .product-image-container {
+      height: 220px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .product-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+
+    .product-card:hover .product-image {
+      transform: scale(1.05);
+    }
+
+    .vendor-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--propload-secondary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(47, 108, 123, 0.1);
+    }
+
+    .stock-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .price-tag {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--propload-secondary);
+      background: linear-gradient(135deg, var(--propload-primary) 0%, rgba(233, 226, 179, 0.2) 100%);
+      padding: 4px 12px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .rating-stars {
+      color: #ffc107;
+    }
+
+    .location-chip {
+      background: rgba(233, 226, 179, 0.15);
+      color: var(--propload-secondary);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid rgba(47, 108, 123, 0.1);
+    }
+
+    /* Filter Sidebar */
+    .filter-sidebar {
+      background: white;
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      height: fit-content;
+      border: 1px solid rgba(47, 108, 123, 0.05);
+    }
+
+    @media (max-width: 768px) {
+      .filter-sidebar {
+        margin-bottom: 1.5rem;
+      }
+    }
+
+    .filter-sidebar h5 {
+      color: var(--propload-secondary);
+      font-weight: 600;
+      border-bottom: 2px solid var(--propload-primary);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Form Controls */
+    .form-control, .form-select {
+      border: 1px solid rgba(47, 108, 123, 0.1);
+      border-radius: 10px;
+      padding: 0.625rem 1rem;
+      transition: all 0.2s;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--propload-primary);
+      box-shadow: 0 0 0 3px rgba(233, 226, 179, 0.2);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--propload-secondary) 0%, #1e4a5a 100%);
+      border: none;
+      border-radius: 10px;
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(47, 108, 123, 0.2);
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, var(--propload-primary) 0%, #d4c987 100%);
+      border: none;
+      border-radius: 10px;
+      color: var(--propload-secondary);
+      font-weight: 600;
+      padding: 0.5rem 1.25rem;
+      transition: all 0.3s;
+    }
+
+    .btn-warning:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(233, 226, 179, 0.3);
+    }
+
+    /* Pagination */
+    .pagination .page-item .page-link {
+      border: none;
+      color: var(--propload-secondary);
+      border-radius: 10px;
+      margin: 0 4px;
+      transition: all 0.2s;
+    }
+
+    .pagination .page-item.active .page-link {
+      background: var(--propload-secondary);
+      color: white;
+    }
+
+    .pagination .page-item .page-link:hover {
+      background: var(--propload-primary);
+      color: var(--propload-secondary);
+    }
+
+    /* Search Bar */
+    .search-container {
+      position: relative;
+    }
+
+    .search-container .form-control {
+      padding-left: 3rem;
+      border-radius: 12px;
+      height: 3rem;
+    }
+
+    .search-container .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      z-index: 10;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 4rem 1rem;
+      text-align: center;
+    }
+
+    .empty-state-icon {
+      font-size: 4rem;
+      color: var(--propload-primary);
+      margin-bottom: 1.5rem;
+    }
+
+    /* Stats Cards */
+    .stat-card {
+      background: white;
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(47, 108, 123, 0.05);
+      transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--propload-primary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4c987;
+    }
+
+    /* Mobile sidebar adjustments */
+    @media (max-width: 1024px) {
+      .sidebar-open .main-content,
+      .sidebar-open .status-bar {
+        transform: translateX(280px);
+      }
+    }
+
+    /* Cart Count */
+    .cart-count {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: #f72585;
+      color: white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Responsive grid adjustments */
+    @media (max-width: 640px) {
+      .grid-cols-1 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (min-width: 641px) and (max-width: 1024px) {
+      .grid-cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
 </head>
 
-<body class="bg-light">
+<body>
+  <!-- Include Sidebar -->
+  <%- include('./sideNav') %>
 
-<div class="container-fluid p-4">
-
-  <div class="d-flex justify-content-between mb-4">
-    <h4>Available Products</h4>
-  </div>
-
-  <% if (products.length === 0) { %>
-    <div class="alert alert-info">No products available</div>
-  <% } %>
-
-  <div class="row">
-
-    <% products.forEach(product => { %>
-      <div class="col-md-4 mb-4">
-        <div class="card shadow-sm h-100">
-
-          <% if (product.image) { %>
-            <img src="<%= product.image %>" class="card-img-top" style="height:200px; object-fit:cover;">
-          <% } %>
-
-          <div class="card-body">
-            <h5 class="card-title"><%= product.title %></h5>
-
-            <p class="text-muted mb-1">
-              Vendor: <strong><%= product.vendor?.name || "Vendor" %></strong>
-            </p>
-
-            <p class="mb-2">
-              ₹ <strong><%= product.price %></strong>
-            </p>
-
-            <p class="small text-muted">
-              <%= product.description?.substring(0, 80) %>...
-            </p>
-          </div>
-
-         <div class="card-footer bg-white border-0 d-flex justify-content-between">
-
-  <!-- VIEW PRODUCT -->
-  <a href="/seller/products/view/<%= product._id %>"
-     class="btn btn-sm btn-outline-primary">
-    View
-  </a>
-
-  <!-- ADD TO CART -->
-  <form method="POST" action="/seller/cart/add/<%= product._id %>">
-    <button type="submit" class="btn btn-sm btn-warning">
-      Add to Cart
-    </button>
-  </form>
-
-</div>
-
-
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- HEADER -->
+    <div class="mb-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-3xl font-bold text-[var(--propload-secondary)] mb-2">Browse Products</h1>
+          <p class="text-gray-600">Discover products from verified vendors across India</p>
+        </div>
+        
+        <div class="search-container w-full md:w-auto">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" 
+                 class="form-control w-full md:w-96" 
+                 placeholder="Search products, vendors, categories..."
+                 id="searchInput"
+                 value="<%= filter.search || '' %>"
+                 onkeypress="if(event.key === 'Enter') performSearch()">
         </div>
       </div>
-    <% }) %>
 
-  </div>
+      <!-- Quick Stats Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card">
+          <div class="stat-icon bg-blue-50 text-blue-600">
+            <i class="fas fa-box text-xl"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-gray-800"><%= stats?.total || 0 %></h3>
+          <p class="text-gray-600 text-sm">Total Products</p>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon bg-green-50 text-green-600">
+            <i class="fas fa-check-circle text-xl"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-gray-800"><%= stats?.inStock || 0 %></h3>
+          <p class="text-gray-600 text-sm">In Stock</p>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon bg-amber-50 text-amber-600">
+            <i class="fas fa-rupee-sign text-xl"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-gray-800">₹<%= stats?.averagePrice?.toFixed(2) || 0 %></h3>
+          <p class="text-gray-600 text-sm">Avg Price</p>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon bg-indigo-50 text-indigo-600">
+            <i class="fas fa-store text-xl"></i>
+          </div>
+          <h3 class="text-2xl font-bold text-gray-800"><%= vendors.length %></h3>
+          <p class="text-gray-600 text-sm">Vendors</p>
+        </div>
+      </div>
+    </div>
 
-</div>
+    <div class="flex flex-col lg:flex-row gap-8">
+      <!-- FILTER SIDEBAR -->
+      <div class="lg:w-1/4">
+        <div class="filter-sidebar sticky top-8">
+          <h5 class="mb-3">Filters</h5>
+          <form id="filterForm">
+            <!-- Price Range -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Price Range (₹)</label>
+              <div class="row g-2">
+                <div class="col">
+                  <input type="number" 
+                         name="minPrice" 
+                         class="form-control" 
+                         placeholder="Min"
+                         value="<%= filter.minPrice || '' %>">
+                </div>
+                <div class="col">
+                  <input type="number" 
+                         name="maxPrice" 
+                         class="form-control" 
+                         placeholder="Max"
+                         value="<%= filter.maxPrice || '' %>">
+                </div>
+              </div>
+            </div>
 
+            <!-- Category -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Category</label>
+              <select name="category" class="form-select">
+                <option value="all">All Categories</option>
+                <% categories.forEach(cat => { %>
+                  <option value="<%= cat._id %>"
+                    <%= filter.category === cat._id.toString() ? 'selected' : '' %>>
+                    <%= cat.title %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Vendor -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Vendor</label>
+              <select name="vendor" class="form-select">
+                <option value="all">All Vendors</option>
+                <% vendors.forEach(v => { %>
+                  <option value="<%= v._id %>"
+                    <%= filter.vendor === v._id.toString() ? 'selected' : '' %>>
+                    <%= v.name %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Pincode -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Delivery Pincode</label>
+              <select name="pincode" class="form-select">
+                <option value="">All Pincodes</option>
+                <% pincodes.forEach(pin => { %>
+                  <option value="<%= pin %>"
+                    <%= filter.pincode === pin ? 'selected' : '' %>>
+                    <%= pin %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Availability -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Availability</label>
+              <select name="availability" class="form-select">
+                <option value="all">All Products</option>
+                <option value="inStock" <%= filter.availability === 'inStock' ? 'selected' : '' %>>In Stock</option>
+                <option value="outOfStock" <%= filter.availability === 'outOfStock' ? 'selected' : '' %>>Out of Stock</option>
+              </select>
+            </div>
+
+            <!-- Sort -->
+            <div class="mb-6">
+              <label class="form-label fw-semibold mb-2">Sort By</label>
+              <div class="space-y-2">
+                <select name="sortBy" class="form-select mb-2">
+                  <option value="createdAt" <%= filter.sortBy === 'createdAt' ? 'selected' : '' %>>Newest</option>
+                  <option value="price" <%= filter.sortBy === 'price' ? 'selected' : '' %>>Price</option>
+                  <option value="title" <%= filter.sortBy === 'title' ? 'selected' : '' %>>Name</option>
+                  <option value="rating" <%= filter.sortBy === 'rating' ? 'selected' : '' %>>Rating</option>
+                </select>
+                <select name="sortOrder" class="form-select">
+                  <option value="desc" <%= filter.sortOrder === 'desc' ? 'selected' : '' %>>Descending</option>
+                  <option value="asc" <%= filter.sortOrder === 'asc' ? 'selected' : '' %>>Ascending</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-filter me-2"></i> Apply Filters
+              </button>
+              <a href="/seller/allProducts" class="btn btn-outline-secondary">
+                <i class="fas fa-times me-2"></i> Clear All
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- PRODUCTS GRID -->
+      <div class="lg:w-3/4">
+        <!-- Header with Count and Limit -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+          <div class="text-gray-600">
+            <span>Showing <span class="font-semibold"><%= products.length %></span> of <span class="font-semibold"><%= pagination.total %></span> products</span>
+          </div>
+          
+          <div class="flex items-center gap-4">
+            <select class="form-select d-inline-block" style="width: auto;" onchange="changeLimit(this.value)">
+              <option value="12" <%= pagination.limit === 12 ? 'selected' : '' %>>12 per page</option>
+              <option value="24" <%= pagination.limit === 24 ? 'selected' : '' %>>24 per page</option>
+              <option value="48" <%= pagination.limit === 48 ? 'selected' : '' %>>48 per page</option>
+            </select>
+            
+            <!-- Cart Indicator -->
+            <a href="/seller/cart" class="relative">
+              <button class="btn btn-warning">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Cart</span>
+                <span class="cart-count">0</span>
+              </button>
+            </a>
+          </div>
+        </div>
+
+        <!-- Products Grid -->
+        <% if (!products || products.length === 0) { %>
+          <div class="empty-state">
+            <div class="empty-state-icon">
+              <i class="fas fa-search"></i>
+            </div>
+            <h3 class="text-2xl font-semibold text-gray-700 mb-3">No products found</h3>
+            <p class="text-gray-600 mb-6 max-w-md mx-auto">Try adjusting your search filters or browse different categories</p>
+            <a href="/seller/allProducts" class="btn btn-primary px-6">
+              <i class="fas fa-redo me-2"></i> Clear Filters
+            </a>
+          </div>
+        <% } else { %>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            <% products.forEach(product => { %>
+              <div class="product-card">
+                <!-- Product Image -->
+                <div class="product-image-container">
+                  <% if (product.image) { %>
+                    <img src="<%= product.image %>" class="product-image" alt="<%= product.title %>">
+                  <% } else { %>
+                    <div class="w-full h-full bg-gray-100 flex items-center justify-center">
+                      <i class="fas fa-box text-5xl text-gray-300"></i>
+                    </div>
+                  <% } %>
+                  
+                  <!-- Vendor Badge -->
+                  <div class="vendor-badge">
+                    <i class="fas fa-store me-1"></i>
+                    <%= product.vendor?.name || 'Vendor' %>
+                  </div>
+                  
+                  <!-- Stock Badge -->
+                  <% if (product.stock === 0) { %>
+                    <div class="stock-badge bg-red-100 text-red-700">
+                      Out of Stock
+                    </div>
+                  <% } else if (product.stock < 10) { %>
+                    <div class="stock-badge bg-amber-100 text-amber-700">
+                      Only <%= product.stock %> left
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="p-5">
+                  <!-- Product Title -->
+                  <h5 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+                    <%= product.title %>
+                  </h5>
+                  
+                  <!-- Rating -->
+                  <div class="mb-3">
+                    <div class="rating-stars">
+                      <% const rating = product.vendor?.rating || 0; %>
+                      <% for(let i = 1; i <= 5; i++) { %>
+                        <i class="fas fa-star<%= i > rating ? '-o' : '' %>"></i>
+                      <% } %>
+                      <small class="text-gray-600 ms-2">(<%= product.vendor?.rating || 0 %>)</small>
+                    </div>
+                  </div>
+                  
+                  <!-- Product Info -->
+                  <div class="mb-4">
+                    <div class="price-tag mb-3">₹<%= product.price %></div>
+                    
+                    <div class="flex flex-wrap gap-2 mb-3">
+                      <span class="text-sm text-gray-600">
+                        <i class="fas fa-tag me-1"></i>
+                        <%= product.category?.title || 'No Category' %>
+                      </span>
+                      
+                      <% if (product.warehouse) { %>
+                        <span class="location-chip">
+                          <i class="fas fa-map-marker-alt me-1"></i>
+                          <%= product.warehouse.city %>
+                        </span>
+                      <% } %>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 mb-0 line-clamp-2">
+                      <%= product.description?.substring(0, 120) %>...
+                    </p>
+                  </div>
+                </div>
+
+                <div class="px-5 pb-5">
+                  <div class="flex justify-between items-center">
+                    <form method="POST" action="/seller/cart/add/<%= product._id %>" class="w-full">
+                      <button type="submit" 
+                              class="btn btn-warning w-full"
+                              <%= product.stock === 0 ? 'disabled' : '' %>
+                              data-product-id="<%= product._id %>">
+                        <i class="fas fa-cart-plus me-2"></i>
+                        <%= product.stock === 0 ? 'Out of Stock' : 'Add to Cart' %>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+
+          <!-- Pagination -->
+          <% if (pagination.pages > 1) { %>
+            <nav class="mt-8">
+              <ul class="pagination justify-content-center">
+                <% const currentPage = pagination.page; %>
+                <% const totalPages = pagination.pages; %>
+                
+                <!-- Previous Page -->
+                <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                  <a class="page-link" 
+                     href="?<%= new URLSearchParams({...filter, page: currentPage - 1}) %>">
+                    <i class="fas fa-chevron-left"></i>
+                  </a>
+                </li>
+                
+                <!-- Page Numbers -->
+                <% for(let i = 1; i <= totalPages; i++) { %>
+                  <% if(i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) { %>
+                    <li class="page-item <%= i === currentPage ? 'active' : '' %>">
+                      <a class="page-link" 
+                         href="?<%= new URLSearchParams({...filter, page: i}) %>">
+                        <%= i %>
+                      </a>
+                    </li>
+                  <% } else if(i === currentPage - 3 || i === currentPage + 3) { %>
+                    <li class="page-item disabled">
+                      <span class="page-link">...</span>
+                    </li>
+                  <% } %>
+                <% } %>
+                
+                <!-- Next Page -->
+                <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                  <a class="page-link" 
+                     href="?<%= new URLSearchParams({...filter, page: currentPage + 1}) %>">
+                    <i class="fas fa-chevron-right"></i>
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  </main>
+
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Replace the script section at the bottom of your allProducts.ejs file with this: -->
+
+<!-- Add this script section to your allProducts.ejs file: -->
+<script>
+  // Filter form submission
+  document.getElementById('filterForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const params = new URLSearchParams(formData).toString();
+    window.location.href = `/seller/allProducts?${params}`;
+  });
+
+  // Search functionality
+  function performSearch() {
+    const searchTerm = document.getElementById('searchInput').value;
+    const params = new URLSearchParams(window.location.search);
+    if (searchTerm) {
+      params.set('search', searchTerm);
+    } else {
+      params.delete('search');
+    }
+    params.delete('page');
+    window.location.href = `/seller/allProducts?${params.toString()}`;
+  }
+
+  // Limit change
+  function changeLimit(limit) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('limit', limit);
+    params.delete('page');
+    window.location.href = `/seller/allProducts?${params.toString()}`;
+  }
+
+  // Initialize cart count from server on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    // Function to get cart count from server
+    function fetchCartCount() {
+      fetch('/seller/cart/count', {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+        }
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Failed to fetch cart count');
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data && typeof data.count !== 'undefined') {
+          // Update all cart count elements
+          document.querySelectorAll('.cart-count').forEach(element => {
+            element.textContent = data.count;
+          });
+          
+          // Store in localStorage for consistency
+          localStorage.setItem('cartCount', data.count);
+          
+          // If count is 0, also set to empty string for visual clarity
+          if (data.count == 0) {
+            document.querySelectorAll('.cart-count').forEach(element => {
+              element.textContent = '0';
+            });
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching cart count:', error);
+        // Use localStorage as fallback
+        const savedCount = localStorage.getItem('cartCount');
+        if (savedCount !== null) {
+          document.querySelectorAll('.cart-count').forEach(element => {
+            element.textContent = savedCount;
+          });
+        } else {
+          // Default to 0 if nothing found
+          document.querySelectorAll('.cart-count').forEach(element => {
+            element.textContent = '0';
+          });
+        }
+      });
+    }
+
+    // Fetch cart count on page load
+    fetchCartCount();
+
+    // Add to cart functionality
+    document.querySelectorAll('form[action*="/cart/add/"]').forEach(form => {
+      form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const button = this.querySelector('button');
+        if (button.disabled) return;
+        
+        const originalText = button.innerHTML;
+        const originalClass = button.className;
+        
+        // Show loading
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+        button.disabled = true;
+        button.classList.remove('btn-warning');
+        button.classList.add('btn-primary');
+        
+        try {
+          // Create form data
+          const formData = new FormData(this);
+          
+          // Send request
+          const response = await fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest' // Identify as AJAX request
+            }
+          });
+          
+          // Handle response
+          if (response.ok) {
+            // Success
+            button.innerHTML = '<i class="fas fa-check"></i> Added!';
+            button.classList.remove('btn-primary');
+            button.classList.add('btn-success');
+            
+            // Update cart count after a short delay
+            setTimeout(() => {
+              fetchCartCount();
+            }, 300);
+            
+            // Reset button after 2 seconds
+            setTimeout(() => {
+              button.innerHTML = originalText;
+              button.className = originalClass;
+              button.disabled = false;
+            }, 2000);
+            
+          } else {
+            // Try to get error message
+            let errorMessage = 'Failed to add to cart';
+            try {
+              const errorData = await response.json();
+              if (errorData.message) {
+                errorMessage = errorData.message;
+              }
+            } catch (e) {
+              // If response is not JSON, use default message
+            }
+            
+            throw new Error(errorMessage);
+          }
+          
+        } catch (error) {
+          console.error('Error adding to cart:', error);
+          
+          // Show error state
+          button.innerHTML = '<i class="fas fa-times"></i> Failed';
+          button.classList.remove('btn-primary', 'btn-success');
+          button.classList.add('btn-danger');
+          
+          // Show error message as tooltip or alert
+          button.title = error.message || 'Failed to add to cart';
+          
+          // Reset button after 3 seconds
+          setTimeout(() => {
+            button.innerHTML = originalText;
+            button.className = originalClass;
+            button.disabled = false;
+            button.title = '';
+          }, 3000);
+        }
+      });
+    });
+  });
+
+  // Enter key for search
+  document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+      performSearch();
+    }
+  });
+
+  // Handle mobile sidebar open/close
+  document.addEventListener('DOMContentLoaded', function() {
+    const openBtn = document.getElementById('openSidebarBtn');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('drawerBackdrop');
+    
+    if (openBtn && sidebar) {
+      openBtn.addEventListener('click', function() {
+        sidebar.classList.remove('-translate-x-full');
+        if (backdrop) backdrop.classList.add('show');
+        document.body.classList.add('overflow-hidden');
+        openBtn.style.display = 'none';
+      });
+      
+      // Close sidebar when clicking outside on mobile
+      if (backdrop) {
+        backdrop.addEventListener('click', function() {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.remove('show');
+          document.body.classList.remove('overflow-hidden');
+          openBtn.style.display = 'flex';
+        });
+      }
+      
+      // Close sidebar with escape key
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !sidebar.classList.contains('-translate-x-full')) {
+          sidebar.classList.add('-translate-x-full');
+          if (backdrop) backdrop.classList.remove('show');
+          document.body.classList.remove('overflow-hidden');
+          openBtn.style.display = 'flex';
+        }
+      });
+    }
+  });
+</script>
 </body>
 </html>

@@ -172,10 +172,17 @@
                   </td>
 
                   <!-- Seller -->
-                  <td class="px-6 py-4">
-                    <div class="text-sm text-gray-900"><%= bid.seller.name %></div>
-                    <div class="text-sm text-gray-500"><%= bid.seller.companyName || 'No Company' %></div>
-                  </td>
+                 <td class="px-6 py-4">
+  <% if (bid.seller) { %>
+    <div class="text-sm text-gray-900"><%= bid.seller.name %></div>
+    <div class="text-sm text-gray-500">
+      <%= bid.seller.companyName || 'No Company' %>
+    </div>
+  <% } else { %>
+    <div class="text-sm text-gray-400 italic">Seller Deleted</div>
+  <% } %>
+</td>
+
 
                   <!-- Amount -->
                   <td class="px-6 py-4 font-semibold">

@@ -1,56 +1,783 @@
+<!-- views/seller/orders.ejs -->
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>My Orders</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> | Seller Panel</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --success-color: #1cc88a;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --info-color: #36b9cc;
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+        }
+        
+        /* Sidebar Styles */
+        .logout-btn {
+            background: #ffffff;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(15, 23, 42, 0.04);
+            transition: background .2s, color .2s;
+        }
+
+        .logout-btn:hover {
+            background: var(--propload-primary);
+            color: #1f2937;
+        }
+
+        .sidebar {
+            width: 280px;
+            min-width: 280px;
+            background: var(--surface);
+            border-right: 1px solid rgba(15, 23, 42, 0.04);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 40;
+            padding: 1.25rem;
+            transition: transform .3s ease;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            padding: .625rem .75rem;
+            border-radius: .75rem;
+            color: var(--propload-secondary);
+            font-weight: 600;
+            transition: background .18s ease, transform .12s ease, color .12s ease;
+        }
+
+        .menu-item:hover {
+            background: var(--propload-primary);
+            color: var(--propload-secondary);
+            transform: translateY(-2px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
+            color: var(--propload-secondary);
+            box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.04);
+        }
+
+        .menu-item i {
+            width: 1.25rem;
+            text-align: center;
+            font-size: 1.05rem;
+        }
+
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 30;
+            display: none;
+        }
+
+        .drawer-backdrop.show {
+            display: block;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        /* Main Content Adjustments */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left .3s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Orders Page Styles */
+        .stat-card {
+            border-radius: 10px;
+            transition: transform 0.2s;
+            border: none;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .order-status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-paid { background: #d4edda; color: #155724; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #d1ecf1; color: #0c5460; }
+        .status-shipped { background: #cce5ff; color: #004085; }
+        .status-delivered { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+        .status-refunded { background: #e2e3e5; color: #383d41; }
+        
+        .filter-card {
+            background: #f8f9fc;
+            border: 1px solid #e3e6f0;
+        }
+        
+        .pagination .page-link {
+            color: var(--primary-color);
+        }
+        
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .vendor-badge {
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        /* Mobile Sidebar Toggle */
+        .sidebar-toggle {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 50;
+            color: var(--propload-secondary);
+            background: white;
+            border: 1px solid rgba(209, 213, 219, 1);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            border-radius: 0.375rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar-toggle {
+                display: flex;
+            }
+        }
+    </style>
 </head>
+<body>
+    <!-- Sidebar -->
+    <%- include('./sideNav') %>
 
-<body class="bg-light">
+    <!-- Backdrop for Mobile -->
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
-<div class="container p-4">
+    <!-- Mobile Sidebar Toggle Button -->
+    <!-- <button id="openSidebarBtn" class="sidebar-toggle lg:hidden">
+        <i class="fas fa-bars"></i>
+    </button> -->
 
-  <h4 class="mb-4">My Orders</h4>
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="p-4">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="fas fa-shopping-cart me-2"></i>My Orders
+                </h1>
+            </div>
 
-  <% if (!orders || orders.length === 0) { %>
-    <div class="alert alert-info">No orders found</div>
-  <% } else { %>
-
-  <div class="card shadow-sm">
-    <div class="card-body p-0">
-      <table class="table table-hover mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>#</th>
-            <th>Order ID</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% orders.forEach((order, i) => { %>
-            <tr>
-              <td><%= i + 1 %></td>
-              <td><%= order._id %></td>
-              <td>₹ <%= order.totalAmount %></td>
-              <td>
-                <span class="badge bg-success">
-                  <%= order.payment.status %>
-                </span>
-              </td>
-              <td>
-                <%= new Date(order.createdAt).toLocaleDateString() %>
-              </td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
+            <!-- Flash Messages -->
+            <% if (success && success.length > 0) { %>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <%= success[0] %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <% } %>
+            
+            <% if (error && error.length > 0) { %>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <%= error[0] %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <% } %>
+<!-- Simple version showing confirmed orders separately -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card border-left-primary shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+              Total Orders
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.total %>
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-
-  <% } %>
-
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-success shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+              Amount Spent
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              ₹<%= (stats.totalSpent || 0).toLocaleString() %>
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-rupee-sign fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-warning shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+              Action Required
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.pendingDecision + stats.pendingAcknowledgment %>
+            </div>
+            <div class="text-xs text-muted">
+              Need your attention
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-exclamation-circle fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-info shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+              Active Orders
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.activeOrders %>
+            </div>
+            <div class="text-xs text-muted">
+              Confirmed/Shipped
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-truck fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
+<!-- Second row with more details -->
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #ffc107 !important;">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #ffc107;">
+              Vendor Response
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.pendingAcknowledgment %>
+            </div>
+            <div class="text-xs text-muted">
+              Awaiting
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #17a2b8 !important;">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #17a2b8;">
+              Your Decision
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.pendingDecision %>
+            </div>
+            <div class="text-xs text-muted">
+              Pending
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #007bff !important;">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #007bff;">
+              Confirmed
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.confirmedOrders %>
+            </div>
+            <div class="text-xs text-muted">
+              Order confirmed
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  
+  
+  <div class="col-md-3">
+    <div class="card stat-card border-left-danger shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+              Cancelled
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              <%= stats.cancelled %>
+            </div>
+            <div class="text-xs text-muted">
+              Cancelled
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+            <!-- Filter Card -->
+            <div class="card filter-card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-filter me-2"></i>Filter Orders
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="/seller/orders" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="all" <%= !filters.status || filters.status === 'all' ? 'selected' : '' %>>All Status</option>
+                                <option value="paid" <%= filters.status === 'paid' ? 'selected' : '' %>>Paid</option>
+                                <option value="confirmed" <%= filters.status === 'confirmed' ? 'selected' : '' %>>Confirmed</option>
+                                <option value="shipped" <%= filters.status === 'shipped' ? 'selected' : '' %>>Shipped</option>
+                                <option value="delivered" <%= filters.status === 'delivered' ? 'selected' : '' %>>Delivered</option>
+                                <option value="cancelled" <%= filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                                <option value="refunded" <%= filters.status === 'refunded' ? 'selected' : '' %>>Refunded</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label">Payment Status</label>
+                            <select name="payment_status" class="form-select">
+                                <option value="all" <%= !filters.payment_status || filters.payment_status === 'all' ? 'selected' : '' %>>All Payments</option>
+                                <option value="paid" <%= filters.payment_status === 'paid' ? 'selected' : '' %>>Paid</option>
+                                <option value="pending" <%= filters.payment_status === 'pending' ? 'selected' : '' %>>Pending</option>
+                                <option value="failed" <%= filters.payment_status === 'failed' ? 'selected' : '' %>>Failed</option>
+                                <option value="refunded" <%= filters.payment_status === 'refunded' ? 'selected' : '' %>>Refunded</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-2">
+                            <label class="form-label">From Date</label>
+                            <input type="date" name="date_from" class="form-control" value="<%= filters.date_from || '' %>">
+                        </div>
+                        
+                        <div class="col-md-2">
+                            <label class="form-label">To Date</label>
+                            <input type="date" name="date_to" class="form-control" value="<%= filters.date_to || '' %>">
+                        </div>
+                        
+                        <div class="col-md-2">
+                            <label class="form-label">Sort By</label>
+                            <select name="sortBy" class="form-select">
+                                <option value="createdAt" <%= !filters.sortBy || filters.sortBy === 'createdAt' ? 'selected' : '' %>>Date</option>
+                                <option value="totalAmount" <%= filters.sortBy === 'totalAmount' ? 'selected' : '' %>>Amount</option>
+                            </select>
+                            <select name="sortOrder" class="form-select mt-1">
+                                <option value="desc" <%= !filters.sortOrder || filters.sortOrder === 'desc' ? 'selected' : '' %>>Descending</option>
+                                <option value="asc" <%= filters.sortOrder === 'asc' ? 'selected' : '' %>>Ascending</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" 
+                                   placeholder="Search by Order ID, Product, Vendor..." 
+                                   value="<%= filters.search || '' %>">
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label">Vendor</label>
+                            <select name="vendor" class="form-select">
+                                <option value="all">All Vendors</option>
+                                <% vendors.forEach(vendor => { %>
+                                    <option value="<%= vendor._id %>" 
+                                            <%= filters.vendor === vendor._id.toString() ? 'selected' : '' %>>
+                                        <%= vendor.vendor.name %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-2">
+                            <label class="form-label">Items per page</label>
+                            <select name="limit" class="form-select">
+                                <option value="10" <%= !filters.limit || filters.limit === '10' ? 'selected' : '' %>>10</option>
+                                <option value="25" <%= filters.limit === '25' ? 'selected' : '' %>>25</option>
+                                <option value="50" <%= filters.limit === '50' ? 'selected' : '' %>>50</option>
+                                <option value="100" <%= filters.limit === '100' ? 'selected' : '' %>>100</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-12 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-1"></i>Apply Filters
+                            </button>
+                            <a href="/seller/orders" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Clear Filters
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-list me-2"></i>Order List
+                        <span class="badge bg-secondary ms-2"><%= pagination.totalOrders %> orders</span>
+                    </h6>
+                </div>
+                
+                <div class="card-body">
+                    <% if (orders.length === 0) { %>
+                        <div class="text-center py-5">
+                            <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Orders Found</h4>
+                            <p class="text-muted">You haven't placed any orders yet.</p>
+                            <a href="/seller/allProducts" class="btn btn-primary">
+                                <i class="fas fa-shopping-bag me-1"></i>Browse Products
+                            </a>
+                        </div>
+                    <% } else { %>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Date</th>
+                                        <th>Vendors</th>
+                                        <th>Items</th>
+                                        <th>Amount</th>
+                                        <th>Payment</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% orders.forEach(order => { 
+                                        // Get unique vendors
+                                        const vendorNames = [...new Set(
+                                            order.items
+                                                .filter(item => item.vendor)
+                                                .map(item => item.vendor.name)
+                                        )];
+                                        
+                                        // Safe access to acknowledgment
+                                        const ack = order.acknowledgment || {
+                                            taken: false,
+                                            sellerDecision: 'pending'
+                                        };
+                                    %>
+                                        <tr>
+                                            <td>
+                                                <strong class="text-primary">#<%= order._id.toString().slice(-8).toUpperCase() %></strong>
+                                                <div class="text-muted small"><%= order._id %></div>
+                                            </td>
+                                            <td>
+                                                <%= new Date(order.createdAt).toLocaleDateString('en-IN') %>
+                                                <div class="text-muted small">
+                                                    <%= new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <% if (vendorNames.length > 0) { %>
+                                                    <% vendorNames.slice(0, 2).forEach((name, index) => { %>
+                                                        <span class="badge bg-light text-dark mb-1 vendor-badge" 
+                                                              title="<%= name %>">
+                                                            <%= name %>
+                                                        </span>
+                                                        <% if (index < vendorNames.length - 1 && index < 1) { %><br><% } %>
+                                                    <% }) %>
+                                                    <% if (vendorNames.length > 2) { %>
+                                                        <span class="badge bg-secondary" 
+                                                              title="<%= vendorNames.slice(2).join(', ') %>">
+                                                            +<%= vendorNames.length - 2 %> more
+                                                        </span>
+                                                    <% } %>
+                                                <% } else { %>
+                                                    <span class="text-muted">No vendors</span>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <%= order.items.length %> item(s)
+                                            </td>
+                                            <td>
+                                                <strong class="text-success">₹<%= (order.totalAmount || 0).toLocaleString() %></strong>
+                                            </td>
+                                            <td>
+                                                <% const paymentStatus = order.payment?.status || 'pending'; %>
+                                                <% if (paymentStatus === 'paid') { %>
+                                                    <span class="badge bg-success">Paid</span>
+                                                <% } else if (paymentStatus === 'pending') { %>
+                                                    <span class="badge bg-warning">Pending</span>
+                                                <% } else if (paymentStatus === 'refunded') { %>
+                                                    <span class="badge bg-info">Refunded</span>
+                                                <% } else { %>
+                                                    <span class="badge bg-danger"><%= paymentStatus %></span>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <span class="order-status-badge status-<%= order.sellerStatus || 'pending' %>">
+                                                    <%= (order.sellerStatus || 'pending').charAt(0).toUpperCase() + (order.sellerStatus || 'pending').slice(1) %>
+                                                </span>
+                                                <% if (ack.taken && ack.sellerDecision === 'pending') { %>
+                                                    <div class="small text-warning mt-1">
+                                                        <i class="fas fa-exclamation-circle me-1"></i>
+                                                        Decision Required
+                                                    </div>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex gap-2">
+                                                    <a href="/seller/orders/<%= order._id %>" 
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i> View
+                                                    </a>
+                                                  
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        <% if (pagination.totalPages > 1) { %>
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    <% if (pagination.hasPrevPage) { %>
+                                        <li class="page-item">
+                                            <a class="page-link" 
+                                               href="/seller/orders?page=<%= pagination.prevPage %>&<%= new URLSearchParams(filters).toString() %>">
+                                                <i class="fas fa-chevron-left"></i> Previous
+                                            </a>
+                                        </li>
+                                    <% } else { %>
+                                        <li class="page-item disabled">
+                                            <span class="page-link">
+                                                <i class="fas fa-chevron-left"></i> Previous
+                                            </span>
+                                        </li>
+                                    <% } %>
+                                    
+                                    <% for(let i = 1; i <= pagination.totalPages; i++) { 
+                                        if(i === 1 || i === pagination.totalPages || (i >= pagination.currentPage - 2 && i <= pagination.currentPage + 2)) { %>
+                                            <li class="page-item <%= i === pagination.currentPage ? 'active' : '' %>">
+                                                <a class="page-link" 
+                                                   href="/seller/orders?page=<%= i %>&<%= new URLSearchParams(filters).toString() %>">
+                                                    <%= i %>
+                                                </a>
+                                            </li>
+                                        <% } else if(i === pagination.currentPage - 3 || i === pagination.currentPage + 3) { %>
+                                            <li class="page-item disabled">
+                                                <span class="page-link">...</span>
+                                            </li>
+                                        <% } %>
+                                    <% } %>
+                                    
+                                    <% if (pagination.hasNextPage) { %>
+                                        <li class="page-item">
+                                            <a class="page-link" 
+                                               href="/seller/orders?page=<%= pagination.nextPage %>&<%= new URLSearchParams(filters).toString() %>">
+                                                Next <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    <% } else { %>
+                                        <li class="page-item disabled">
+                                            <span class="page-link">
+                                                Next <i class="fas fa-chevron-right"></i>
+                                            </span>
+                                        </li>
+                                    <% } %>
+                                </ul>
+                            </nav>
+                        <% } %>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+
+    <!-- Custom JS -->
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.alert').forEach(alert => {
+                bootstrap.Alert.getOrCreateInstance(alert).close();
+            });
+        }, 5000);
+
+        // Filter form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const dateFrom = this.querySelector('[name="date_from"]').value;
+            const dateTo = this.querySelector('[name="date_to"]').value;
+            
+            if (dateFrom && dateTo) {
+                if (new Date(dateFrom) > new Date(dateTo)) {
+                    e.preventDefault();
+                    alert('From date cannot be later than To date');
+                }
+            }
+        });
+
+        // Update URL parameters when filters change
+        document.querySelectorAll('.form-select, .form-control').forEach(element => {
+            element.addEventListener('change', function() {
+                if (this.name === 'status' || this.name === 'payment_status' || this.name === 'limit' || this.name === 'sortBy') {
+                    this.form.submit();
+                }
+            });
+        });
+
+        // Quick status filter
+        function filterByStatus(status) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('status', status);
+            url.searchParams.set('page', '1');
+            window.location.href = url.toString();
+        }
+
+        // Quick search
+        function quickSearch() {
+            const searchTerm = prompt('Enter search term (Order ID, Product, Vendor):');
+            if (searchTerm) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('search', searchTerm);
+                url.searchParams.set('page', '1');
+                window.location.href = url.toString();
+            }
+        }
+
+        // Sidebar toggle functionality
+        document.addEventListener("DOMContentLoaded", () => {
+            const sidebar = document.getElementById("sidebar");
+            const openBtn = document.getElementById("openSidebarBtn");
+            const backdrop = document.getElementById("drawerBackdrop");
+            const closeBtn = document.getElementById("sidebarCloseBtn");
+
+            const openSidebar = () => {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.add("show");
+                document.body.classList.add("overflow-hidden");
+            };
+
+            const closeSidebar = () => {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.remove("show");
+                document.body.classList.remove("overflow-hidden");
+            };
+
+            // Listeners
+            openBtn?.addEventListener("click", openSidebar);
+            closeBtn?.addEventListener("click", closeSidebar);
+            backdrop?.addEventListener("click", closeSidebar);
+
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', (e) => {
+                if (window.innerWidth < 1024 && 
+                    !sidebar.contains(e.target) && 
+                    !openBtn.contains(e.target) &&
+                    !sidebar.classList.contains('-translate-x-full')) {
+                    closeSidebar();
+                }
+            });
+
+            // Responsive reset
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    sidebar.classList.remove("-translate-x-full");
+                    backdrop.classList.remove("show");
+                    document.body.classList.remove("overflow-hidden");
+                } else {
+                    sidebar.classList.add("-translate-x-full");
+                }
+            });
+        });
+    </script>
 </body>
 </html>

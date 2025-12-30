@@ -4908,6 +4908,32 @@ exports.downloadSellerDocument = async (req, res) => {
         res.redirect('back');
     }
 };
+exports.uploadCustomerPdf = async (req, res) => {
+  try {
+    if (!req.file) {
+      req.flash('error', 'Please upload a PDF file');
+      return res.redirect('/customer/profile');
+    }
+
+    const user = await User.findById(req.session.userId);
+
+    user.customerPdfDocument = {
+      public_id: req.file.public_id,
+      url: req.file.path,
+      originalName: req.file.originalname
+    };
+
+    await user.save();
+
+    req.flash('success', 'PDF uploaded successfully');
+    res.redirect('/customer/profile');
+
+  } catch (err) {
+    console.error('Customer PDF upload error:', err);
+    req.flash('error', 'PDF upload failed');
+    res.redirect('/customer/profile');
+  }
+};
 
 
 module.exports = exports;

@@ -52,7 +52,10 @@ router.get("/refund",authController.getRefund)
 
 
 router.get("/registerVendor", authController.getRegisterVendor);
-router.post("/registerVendor", upload.single("moaDocument"), authController.saveRegisterVendor);
+const { uploadVendorRegistration } = require('../middleware/upload'); // IMPORT SPECIFIC UPLOAD
+
+// Vendor registration route WITH upload middleware
+router.post('/registerVendor', uploadVendorRegistration.single('moaDocument'), authController.saveRegisterVendor);
 
 
 module.exports = router;

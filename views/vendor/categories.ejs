@@ -16,81 +16,55 @@
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
     rel="stylesheet"
   />
+  
+  <style>
+    /* Main content adjustments */
+    .main-content {
+      margin-left: 280px;
+      transition: margin-left .3s ease;
+      min-height: 100vh;
+      background: #f8f9fa;
+    }
+    
+    @media (max-width: 1024px) {
+      .main-content {
+        margin-left: 0;
+        padding-top: 60px;
+      }
+    }
+    
+    .top-navbar {
+      background: linear-gradient(90deg, #3a0ca3 0%, #4361ee 100%);
+    }
+    
+    .mobile-menu-btn {
+      display: none;
+    }
+    
+    @media (max-width: 1024px) {
+      .mobile-menu-btn {
+        display: inline-block;
+      }
+    }
+  </style>
 </head>
 
 <body class="bg-light">
+  <!-- Include Vendor Side Nav -->
+  <%- include('./vendor-side-nav', { 
+    active: 'categories',
+    user: user,
+    vendor: vendor,
+    stats: navStats  
+  }) %>
+  
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Top Navbar -->
+   
 
-<!-- TOP NAVBAR -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/vendor/dashboard">Vendor Panel</a>
-
-    <div class="d-flex">
-      <span class="text-white me-3">
-        <%= user?.name || "Vendor" %>
-      </span>
-      <a href="/auth/logout" class="btn btn-sm btn-outline-light">
-        Logout
-      </a>
-    </div>
-  </div>
-</nav>
-
-<div class="container-fluid">
-  <div class="row">
-
-    <!-- ================= SIDEBAR ================= -->
-    <div class="col-md-2 bg-white border-end min-vh-100 p-0">
-      <ul class="nav flex-column py-3">
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/dashboard">
-            <i class="fas fa-chart-line me-2"></i> Dashboard
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/products">
-            <i class="fas fa-box me-2"></i> Products
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/orders">
-            <i class="fas fa-shopping-cart me-2"></i> Orders
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/warehouse">
-            <i class="fas fa-warehouse me-2"></i> Warehouse
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link active fw-bold" href="/vendor/categories">
-            <i class="fas fa-tags me-2"></i> Categories
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/logistics">
-            <i class="fas fa-truck me-2"></i> Logistics
-          </a>
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" href="/vendor/accounts">
-            <i class="fas fa-file-invoice-dollar me-2"></i> Accounts
-          </a>
-        </li>
-
-      </ul>
-    </div>
-
-    <!-- ================= MAIN CONTENT ================= -->
-    <div class="col-md-10 p-4">
-
+    <!-- Categories Content -->
+    <div class="container-fluid px-4 py-4">
       <!-- HEADER -->
       <div class="d-flex justify-content-between align-items-center mb-4">
         <h3>Categories</h3>
@@ -127,6 +101,7 @@
                   <th>Title</th>
                   <th>Slug</th>
                   <th>Created</th>
+                  <th>Description</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,6 +113,7 @@
                     <td>
                       <%= new Date(cat.createdAt).toLocaleDateString() %>
                     </td>
+                              <td><%= cat.description %></td>
                   </tr>
                 <% }) %>
               </tbody>
@@ -145,13 +121,11 @@
           </div>
 
           <% } %>
-
         </div>
       </div>
-
     </div>
   </div>
-</div>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

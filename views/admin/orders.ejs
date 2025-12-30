@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Orders</title>
+  
+  <!-- Force Light Theme BEFORE Bootstrap -->
+  <style>
+    /* Force light theme variables IMMEDIATELY */
+    :root, [data-bs-theme="light"], [data-bs-theme="dark"] {
+      --bs-body-bg: #f8fafc !important;
+      --bs-body-color: #212529 !important;
+      --bs-border-color: #dee2e6 !important;
+      --bs-border-color-translucent: rgba(0, 0, 0, 0.175) !important;
+      --bs-light-rgb: 248, 250, 252 !important;
+      --bs-dark-rgb: 33, 37, 41 !important;
+      --bs-card-bg: #ffffff !important;
+      --bs-modal-bg: #ffffff !important;
+      --bs-modal-color: #212529 !important;
+      --bs-table-bg: transparent !important;
+      --bs-table-color: #212529 !important;
+      --bs-heading-color: #212529 !important;
+      --bs-link-color: #0d6efd !important;
+      --bs-link-hover-color: #0a58ca !important;
+      --bs-code-color: #d63384 !important;
+      --bs-highlight-bg: #fff3cd !important;
+      --bs-form-control-bg: #ffffff !important;
+      --bs-form-control-color: #212529 !important;
+      --bs-form-control-border-color: #dee2e6 !important;
+      --bs-table-border-color: #dee2e6 !important;
+      --bs-table-hover-bg: rgba(0, 0, 0, 0.075) !important;
+      --bs-table-striped-bg: rgba(0, 0, 0, 0.05) !important;
+      --bs-table-active-bg: rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    /* Immediate body styling to prevent flash */
+    body {
+      background-color: #f8fafc !important;
+      color: #212529 !important;
+      min-height: 100vh;
+      margin: 0;
+    }
+  </style>
+  
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  
+  <!-- Custom CSS -->
+  <style>
+    :root {
+      --propload-primary: #e9e2b3;
+      --propload-secondary: #2f6c7b;
+      --surface: #ffffff;
+      --muted: #6b7280;
+      --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+    }
+
+    /* Base Styles */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f8fafc !important;
+      color: #212529 !important;
+      overflow-x: hidden;
+    }
+
+    /* Force all backgrounds to light */
+    .bg-dark, .bg-secondary, .bg-black, [class*="bg-"]:not(.bg-light):not(.bg-propload-primary):not(.bg-success):not(.bg-warning):not(.bg-info):not(.bg-danger):not(.bg-primary):not(.stat-card-primary):not(.stat-card-warning):not(.stat-card-info):not(.stat-card-success) {
+      background-color: #f8fafc !important;
+    }
+
+    /* Force text colors */
+    .text-dark, .text-black, .text-body, .text-muted, p, h1, h2, h3, h4, h5, h6, span, div, .text-light, .text-white {
+      color: #212529 !important;
+    }
+    
+    .text-muted {
+      color: #6b7280 !important;
+    }
+
+    /* Sidebar Width */
+    .sidebar-width {
+      width: 280px;
+    }
+
+    /* Main Content Adjustments */
+    .main-content {
+      margin-left: 280px;
+      transition: all 0.3s ease;
+      min-height: 100vh;
+      background: #f8fafc !important;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1400px) {
+      .sidebar-width {
+        width: 260px;
+      }
+      .main-content {
+        margin-left: 260px;
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .sidebar-width {
+        width: 240px;
+      }
+      .main-content {
+        margin-left: 240px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar-width {
+        width: 280px;
+      }
+      .main-content {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar-width {
+        width: 280px;
+      }
+      .main-content {
+        margin-left: 0;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      
+      .container-fluid.px-4 {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+      }
+      
+      .page-header .container-fluid {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .sidebar-width {
+        width: 100%;
+      }
+      
+      .main-content {
+        margin-left: 0;
+      }
+      
+      .stat-card .fa-2x {
+        font-size: 1.5rem !important;
+      }
+      
+      .stat-card h2 {
+        font-size: 1.5rem !important;
+      }
+      
+      .vendor-badge {
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+    }
+
+    /* Card Styles */
+    .propload-card {
+      background: var(--surface) !important;
+      border: 1px solid rgba(15, 23, 42, 0.06) !important;
+      border-radius: 12px;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+      color: #212529 !important;
+    }
+
+    .propload-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(47, 76, 86, 0.1);
+    }
+
+    /* Stats Card */
+    .stat-card {
+      border-radius: 12px;
+      border: none !important;
+      overflow: hidden;
+      position: relative;
+      min-height: 140px;
+      color: #212529 !important;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .stat-card-primary::before { background: linear-gradient(90deg, #4e73df, #224abe); }
+    .stat-card-warning::before { background: linear-gradient(90deg, #f6c23e, #dda20a); }
+    .stat-card-info::before { background: linear-gradient(90deg, #36b9cc, #2c9faf); }
+    .stat-card-success::before { background: linear-gradient(90deg, #1cc88a, #17a673); }
+
+    /* Mobile Responsive Grid */
+    @media (max-width: 768px) {
+      .row.g-4 {
+        margin-left: -0.5rem;
+        margin-right: -0.5rem;
+      }
+      
+      .col-xl-3, .col-md-6, .col-12 {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      
+      .stat-card {
+        margin-bottom: 1rem !important;
+      }
+    }
+
+    /* Table Styling */
+    .table {
+      --bs-table-bg: transparent !important;
+      --bs-table-color: #212529 !important;
+      --bs-table-border-color: #dee2e6 !important;
+      color: #212529 !important;
+    }
+    
+    .table th,
+    .table td {
+      color: #212529 !important;
+      background-color: transparent !important;
+    }
+    
+    .table-light {
+      --bs-table-bg: #f8f9fa !important;
+      --bs-table-color: #212529 !important;
+    }
+
+    /* Table Responsive */
+    @media (max-width: 992px) {
+      .propload-table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      .propload-table thead {
+        display: none;
+      }
+      
+      .propload-table tbody tr {
+        display: block;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        border-radius: 8px;
+        padding: 1rem;
+        background: white !important;
+      }
+      
+      .propload-table tbody td {
+        display: block;
+        text-align: right;
+        padding: 0.5rem 0;
+        border: none;
+        position: relative;
+        color: #212529 !important;
+      }
+      
+      .propload-table tbody td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 50%;
+        padding-right: 10px;
+        text-align: left;
+        font-weight: 600;
+        color: var(--propload-secondary);
+      }
+    }
+
+    /* Badge Styles */
+    .status-badge {
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .badge-waiting { background: #fff3cd !important; color: #856404 !important; }
+    .badge-pending { background: #d1ecf1 !important; color: #0c5460 !important; }
+    .badge-refund { background: #f8d7da !important; color: #721c24 !important; }
+    .badge-success { background: #d4edda !important; color: #155724 !important; }
+    .badge-primary { background: #cce5ff !important; color: #004085 !important; }
+    .badge-secondary { background: #e2e3e5 !important; color: #383d41 !important; }
+
+    /* Vendor Badge */
+    .vendor-badge {
+      display: inline-block;
+      background: rgba(47, 108, 123, 0.1) !important;
+      color: var(--propload-secondary) !important;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      margin: 0.1rem;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 768px) {
+      .vendor-badge {
+        display: block;
+        margin-bottom: 0.25rem;
+        white-space: normal;
+        max-width: 100%;
+      }
+    }
+
+    /* Page Header */
+    .page-header {
+      background: white !important;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      padding: 1.5rem 0;
+      margin-bottom: 2rem;
+      width: 100%;
+      color: #212529 !important;
+    }
+
+    @media (max-width: 768px) {
+      .page-header {
+        padding: 1rem 0;
+        margin-bottom: 1rem;
+      }
+      
+      .page-title {
+        font-size: 1.5rem !important;
+      }
+      
+      .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .d-flex.gap-2 {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Mobile Toggle Button */
+    .sidebar-toggle {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 10000;
+      color: var(--propload-secondary);
+      background: white !important;
+      border: 1px solid rgba(209, 213, 219, 1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: none;
+    }
+
+    .sidebar-toggle:hover {
+      background: var(--propload-primary) !important;
+      transform: scale(1.05);
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar-toggle {
+        display: flex;
+      }
+    }
+
+    /* Button Styles */
+    .btn-propload {
+      background: var(--propload-secondary) !important;
+      color: white !important;
+      border: none;
+      padding: 0.5rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .btn-propload:hover {
+      background: #265c69 !important;
+      color: white !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(47, 108, 123, 0.2);
+    }
+
+    .btn-propload-outline {
+      background: transparent !important;
+      color: var(--propload-secondary) !important;
+      border: 1px solid var(--propload-secondary);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .btn-propload-outline:hover {
+      background: var(--propload-secondary) !important;
+      color: white !important;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline-propload {
+      background: transparent !important;
+      color: var(--propload-secondary) !important;
+      border: 1px solid rgba(47, 108, 123, 0.3);
+      padding: 0.5rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .btn-outline-propload:hover {
+      background: rgba(47, 108, 123, 0.1) !important;
+      border-color: var(--propload-secondary);
+    }
+
+    @media (max-width: 768px) {
+      .btn-propload, .btn-outline-propload, .btn-propload-outline {
+        padding: 0.4rem 1rem;
+        font-size: 0.875rem;
+      }
+    }
+
+    /* Pagination */
+    @media (max-width: 768px) {
+      .propload-pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      
+      .propload-pagination .page-item {
+        margin-bottom: 0.5rem;
+      }
+      
+      .propload-pagination .page-link {
+        min-width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+
+    /* Modal Styling */
+    .modal-content {
+      background: white !important;
+      color: #212529 !important;
+      border: 1px solid rgba(0,0,0,.125) !important;
+    }
+
+    @media (max-width: 768px) {
+      .modal-dialog {
+        margin: 0.5rem;
+      }
+      
+      .filter-modal .modal-dialog {
+        max-width: 95%;
+      }
+    }
+
+    /* Force form controls */
+    .form-control, .form-select, .input-group-text {
+      background-color: white !important;
+      color: #212529 !important;
+      border-color: #dee2e6 !important;
+    }
+    
+    .form-control:focus, .form-select:focus {
+      background-color: white !important;
+      color: #212529 !important;
+    }
+
+    /* Utility Classes */
+    .bg-propload-primary {
+      background: var(--propload-primary) !important;
+    }
+
+    .text-propload-secondary {
+      color: var(--propload-secondary) !important;
+    }
+
+    .bg-white-10 {
+      background: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .text-white-50 {
+      color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    .text-dark-50 {
+      color: rgba(0, 0, 0, 0.7) !important;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--propload-secondary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #265c69;
+    }
+
+    /* Alert styling */
+    .alert {
+      background-color: inherit !important;
+      color: inherit !important;
+      border-color: inherit !important;
+    }
+    
+    /* Page link styling */
+    .page-link {
+      background-color: white !important;
+      color: #212529 !important;
+      border-color: #dee2e6 !important;
+    }
+    
+    .page-link:hover {
+      background-color: #f8f9fa !important;
+      color: #212529 !important;
+    }
+    
+    .page-item.active .page-link {
+      background-color: var(--propload-secondary) !important;
+      border-color: var(--propload-secondary) !important;
+      color: white !important;
+    }
+  </style>
+</head>
+<body class="bg-light text-dark">
+  <!-- Sidebar -->
+  <%- include('./sideNav') %>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="page-header">
+      <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="flex-grow-1">
+            <h1 class="page-title mb-1">
+              <i class="fas fa-shopping-cart me-2"></i>Orders Management
+            </h1>
+            <p class="text-muted mb-0 d-none d-md-block">Monitor and manage all orders from sellers and vendors</p>
+          </div>
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-propload" data-bs-toggle="modal" data-bs-target="#filterModal">
+              <i class="fas fa-filter me-1 me-md-2"></i>
+              <span class="d-none d-md-inline">Filter</span>
+            </button>
+            <button type="button" class="btn btn-propload" onclick="window.location.reload()">
+              <i class="fas fa-sync-alt me-1 me-md-2"></i>
+              <span class="d-none d-md-inline">Refresh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-fluid px-4">
+      <!-- Stats Cards -->
+    <div class="row g-3 g-md-4 mb-4 mb-md-5">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-primary text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Total Orders</h6>
+            <h2 class="mb-1"><%= stats.total %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">All time orders</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-shopping-cart fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-warning text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Vendor Response Pending</h6>
+            <h2 class="mb-1"><%= stats.pendingAcknowledgment %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Awaiting vendor acknowledgment</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-handshake fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-info text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Seller Decision Pending</h6>
+            <h2 class="mb-1"><%= stats.pendingDecision %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Waiting for seller decision</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-user-clock fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-success text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Active Orders</h6>
+            <h2 class="mb-1"><%= stats.activeOrders %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Confirmed & processing</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-truck fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Optional: Add revenue stats if you want -->
+<div class="row g-3 g-md-4 mb-4 mb-md-5">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-primary text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Total Revenue</h6>
+            <h2 class="mb-1">₹<%= (stats.totalRevenue || 0).toLocaleString() %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">From all paid orders</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-rupee-sign fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-success text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Completed</h6>
+            <h2 class="mb-1"><%= stats.completed %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Delivered orders</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-check-circle fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-danger text-dark h-100" >
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Cancelled</h6>
+            <h2 class="mb-1"><%= stats.cancelled %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Cancelled orders</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-times-circle fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-warning text-dark h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <h6 class="card-title text-dark-50 mb-2">Refunded</h6>
+            <h2 class="mb-1"><%= stats.refunded %></h2>
+            <p class="mb-0 small opacity-75 d-none d-md-block">Refund processed</p>
+          </div>
+          <div class="rounded-circle bg-white-10 p-2 p-md-3 ms-2">
+            <i class="fas fa-undo fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      <!-- Orders Table -->
+      <div class="propload-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3 mb-md-4">
+          <div class="flex-grow-1">
+            <h5 class="mb-0 mb-1">
+              <i class="fas fa-list me-2 text-propload-secondary"></i>
+              Order List
+            </h5>
+            <p class="text-muted mb-0"><%= pagination.total || 0 %> orders found</p>
+          </div>
+          <div class="d-flex align-items-center">
+            <span class="badge bg-propload-primary text-propload-secondary me-2 d-none d-md-inline">
+              <i class="fas fa-info-circle me-1"></i>
+              Click on view to see details
+            </span>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th data-label="Order ID">Order ID</th>
+                <th data-label="Seller">Seller</th>
+                <th data-label="Vendor(s)">Vendor(s)</th>
+                <th data-label="Amount">Amount</th>
+                <th data-label="Payment">Payment</th>
+                <th data-label="Status">Status</th>
+                <th data-label="Date">Date</th>
+                <th data-label="Actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (orders.length === 0) { %>
+                <tr>
+                  <td colspan="8" class="text-center py-5">
+                    <div class="py-4">
+                      <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+                      <h5 class="text-muted mb-2">No orders found</h5>
+                      <p class="text-muted mb-0">Start by creating or receiving orders</p>
+                    </div>
+                  </td>
+                </tr>
+              <% } %>
+              
+              <% orders.forEach(order => { 
+                const vendors = [...new Set(order.items.map(item => item.vendor?.name).filter(Boolean))];
+                const isPendingDecision = order.acknowledgment?.sellerDecision === 'pending' && order.acknowledgment?.taken;
+                const isPaymentPending = order.acknowledgment?.sellerDecision === 'accepted' && order.acknowledgment?.adminAction === 'pending';
+                const isRefundPending = order.acknowledgment?.sellerDecision === 'declined' && order.acknowledgment?.adminAction === 'pending';
+              %>
+                <tr>
+                  <td data-label="Order ID">
+                    <div class="fw-semibold text-propload-secondary">
+                      #<%= order._id.toString().slice(-8).toUpperCase() %>
+                    </div>
+                    <small class="text-muted d-none d-md-block">
+                      <%= order._id.toString().substring(0, 8) %>...
+                    </small>
+                  </td>
+                  <td data-label="Seller">
+                    <div class="fw-bold"><%= order.seller?.name || 'N/A' %></div>
+                    <small class="text-muted"><%= order.seller?.email || '' %></small>
+                  </td>
+                  <td data-label="Vendor(s)">
+                    <% if (vendors.length > 0) { %>
+                      <% vendors.slice(0, 2).forEach(vendor => { %>
+                        <span class="vendor-badge d-inline-block mb-1"><%= vendor %></span>
+                      <% }) %>
+                      <% if (vendors.length > 2) { %>
+                        <span class="badge bg-secondary">
+                          +<%= vendors.length - 2 %> more
+                        </span>
+                      <% } %>
+                    <% } else { %>
+                      <span class="text-muted">No vendors</span>
+                    <% } %>
+                  </td>
+                  <td data-label="Amount">
+                    <span class="fw-bold text-success">₹<%= order.totalAmount?.toLocaleString() || '0' %></span>
+                  </td>
+                  <td data-label="Payment">
+                    <% const paymentStatus = order.payment?.status || 'pending'; %>
+                    <span class="status-badge <%= paymentStatus === 'paid' ? 'badge-success' : paymentStatus === 'refunded' ? 'badge-warning' : 'badge-secondary' %>">
+                      <i class="fas fa-<%= paymentStatus === 'paid' ? 'check-circle' : paymentStatus === 'refunded' ? 'undo' : 'clock' %> me-1"></i>
+                      <%= paymentStatus.charAt(0).toUpperCase() + paymentStatus.slice(1) %>
+                    </span>
+                  </td>
+                  <td data-label="Status">
+                    <% if (isPendingDecision) { %>
+                      <span class="status-badge badge-waiting">
+                        <i class="fas fa-user-clock me-1"></i>Waiting Seller
+                      </span>
+                    <% } else if (isPaymentPending) { %>
+                      <span class="status-badge badge-pending">
+                        <i class="fas fa-rupee-sign me-1"></i>Payment Pending
+                      </span>
+                    <% } else if (isRefundPending) { %>
+                      <span class="status-badge badge-refund">
+                        <i class="fas fa-undo me-1"></i>Refund Pending
+                      </span>
+                    <% } else { %>
+                      <span class="status-badge badge-primary">
+                        <i class="fas fa-<%= order.vendorStatus === 'delivered' ? 'truck' : order.vendorStatus === 'cancelled' ? 'times' : 'box' %> me-1"></i>
+                        <%= order.vendorStatus?.charAt(0).toUpperCase() + order.vendorStatus?.slice(1) || 'Pending' %>
+                      </span>
+                    <% } %>
+                  </td>
+                  <td data-label="Date">
+                    <div class="text-nowrap">
+                      <%= new Date(order.createdAt).toLocaleDateString('en-IN') %>
+                    </div>
+                    <small class="text-muted d-none d-md-block">
+                      <%= new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
+                    </small>
+                  </td>
+                  <td data-label="Actions">
+                    <a href="/admin/orders/<%= order._id %>" 
+                       class="btn btn-sm btn-propload-outline">
+                      <i class="fas fa-eye me-1"></i>
+                      <span class="d-none d-md-inline">View</span>
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <% if (pagination.pages > 1) { %>
+          <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center flex-wrap">
+              <% if (pagination.page > 1) { %>
+                <li class="page-item">
+                  <a class="page-link" href="?page=<%= pagination.page - 1 %>">
+                    <i class="fas fa-chevron-left"></i>
+                  </a>
+                </li>
+              <% } else { %>
+                <li class="page-item disabled">
+                  <span class="page-link">
+                    <i class="fas fa-chevron-left"></i>
+                  </span>
+                </li>
+              <% } %>
+              
+              <% for(let i = 1; i <= pagination.pages; i++) { %>
+                <% if(i === 1 || i === pagination.pages || (i >= pagination.page - 2 && i <= pagination.page + 2)) { %>
+                  <li class="page-item <%= i === pagination.page ? 'active' : '' %>">
+                    <a class="page-link" href="?page=<%= i %>"><%= i %></a>
+                  </li>
+                <% } else if(i === pagination.page - 3 || i === pagination.page + 3) { %>
+                  <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                  </li>
+                <% } %>
+              <% } %>
+              
+              <% if (pagination.page < pagination.pages) { %>
+                <li class="page-item">
+                  <a class="page-link" href="?page=<%= pagination.page + 1 %>">
+                    <i class="fas fa-chevron-right"></i>
+                  </a>
+                </li>
+              <% } else { %>
+                <li class="page-item disabled">
+                  <span class="page-link">
+                    <i class="fas fa-chevron-right"></i>
+                  </span>
+                </li>
+              <% } %>
+            </ul>
+          </nav>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Modal -->
+  <div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form method="GET" action="/admin/orders">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-filter me-2"></i>Filter Orders
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Order Status</label>
+                <select name="status" class="form-select">
+                  <option value="all">All Status</option>
+                  <option value="placed" <%= filter.status === 'placed' ? 'selected' : '' %>>Placed</option>
+                  <option value="acknowledgment_pending" <%= filter.status === 'acknowledgment_pending' ? 'selected' : '' %>>Pending Acknowledgment</option>
+                  <option value="decision_pending" <%= filter.status === 'decision_pending' ? 'selected' : '' %>>Pending Decision</option>
+                  <option value="confirmed" <%= filter.status === 'confirmed' ? 'selected' : '' %>>Confirmed</option>
+                  <option value="shipped" <%= filter.status === 'shipped' ? 'selected' : '' %>>Shipped</option>
+                  <option value="delivered" <%= filter.status === 'delivered' ? 'selected' : '' %>>Delivered</option>
+                  <option value="cancelled" <%= filter.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Payment Status</label>
+                <select name="paymentStatus" class="form-select">
+                  <option value="all">All Payments</option>
+                  <option value="paid" <%= filter.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
+                  <option value="pending" <%= filter.paymentStatus === 'pending' ? 'selected' : '' %>>Pending</option>
+                  <option value="refunded" <%= filter.paymentStatus === 'refunded' ? 'selected' : '' %>>Refunded</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Seller</label>
+                <select name="seller" class="form-select">
+                  <option value="all">All Sellers</option>
+                  <% sellers.forEach(seller => { %>
+                    <option value="<%= seller._id %>" <%= filter.seller === seller._id.toString() ? 'selected' : '' %>>
+                      <%= seller.seller?.name || 'N/A' %>
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">Vendor</label>
+                <select name="vendor" class="form-select">
+                  <option value="all">All Vendors</option>
+                  <% vendors.forEach(vendor => { %>
+                    <option value="<%= vendor._id %>" <%= filter.vendor === vendor._id.toString() ? 'selected' : '' %>>
+                      <%= vendor.vendor?.name || 'N/A' %>
+                    </option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">From Date</label>
+                <input type="date" name="dateFrom" class="form-control" value="<%= filter.dateFrom || '' %>">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold">To Date</label>
+                <input type="date" name="dateTo" class="form-control" value="<%= filter.dateTo || '' %>">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Search</label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Search by Order ID, Name, Email..." 
+                       value="<%= filter.search || '' %>">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <a href="/admin/orders" class="btn btn-outline-danger">
+              <i class="fas fa-times me-1"></i>Reset
+            </a>
+            <button type="submit" class="btn btn-propload">
+              <i class="fas fa-check me-1"></i>Apply Filters
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // IMMEDIATELY force light theme on page load
+    (function() {
+      document.documentElement.setAttribute('data-bs-theme', 'light');
+      document.body.classList.add('bg-light', 'text-dark');
+      document.body.style.backgroundColor = '#f8fafc';
+      document.body.style.color = '#212529';
+      
+      // Clean up any dark theme classes
+      const cleanUp = () => {
+        document.body.classList.remove('bg-dark', 'text-light', 'text-white');
+        document.body.classList.add('bg-light', 'text-dark');
+        
+        // Clean up all elements
+        document.querySelectorAll('*').forEach(el => {
+          if (!el.classList.contains('stat-card-primary') && 
+              !el.classList.contains('stat-card-warning') && 
+              !el.classList.contains('stat-card-info') && 
+              !el.classList.contains('stat-card-success')) {
+            el.classList.remove('bg-dark', 'text-light', 'text-white');
+          }
+        });
+      };
+      
+      // Run cleanup immediately
+      cleanUp();
+      
+      // Run cleanup on DOM ready
+      document.addEventListener('DOMContentLoaded', cleanUp);
+    })();
+
+    // Auto-close alerts after 5 seconds
+    setTimeout(() => {
+      document.querySelectorAll('.alert').forEach(alert => {
+        new bootstrap.Alert(alert).close();
+      });
+    }, 5000);
+   
+    // Filter form validation
+    document.querySelector('#filterModal form')?.addEventListener('submit', function(e) {
+      const dateFrom = this.querySelector('[name="dateFrom"]').value;
+      const dateTo = this.querySelector('[name="dateTo"]').value;
+      
+      if (dateFrom && dateTo) {
+        if (new Date(dateFrom) > new Date(dateTo)) {
+          e.preventDefault();
+          alert('From date cannot be later than To date');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

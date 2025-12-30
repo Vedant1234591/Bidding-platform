@@ -15,7 +15,7 @@ const downloadUrl = cloudinary.utils.private_download_url(
   "pdf",
   {
     resource_type: "raw", // 👈 Required for PDFs and other non-images
-    type: "authenticated", // 👈 Required for protected files
+    // type: "authenticated", // 👈 Required for protected files
     attachment: true, // 👈 Forces browser download
   }
 );

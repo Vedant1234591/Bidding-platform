@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Profile</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 108, 123, 0.06);
+            --hover-light: rgba(233, 226, 179, 0.1);
+            --border-light: rgba(47, 108, 123, 0.1);
+        }
+        
+        body {
+            background-color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1f2937;
+        }
+        
+        /* Back button styling */
+        .btn-back {
+            background: var(--surface);
+            color: var(--propload-secondary);
+            border: 1px solid var(--border-light);
+            transition: background .2s, color .2s;
+        }
+        
+        .btn-back:hover {
+            background: var(--propload-primary);
+            color: #1f2937;
+        }
+        
+        /* Profile Header */
+        .profile-header {
+            background: var(--propload-secondary);
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+        
+        @media (min-width: 768px) {
+            .profile-header {
+                padding: 2rem;
+            }
+        }
+        
+        /* Profile Card */
+        .profile-card {
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            background: var(--surface);
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        
+        .profile-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(47, 108, 123, 0.1);
+        }
+        
+        .profile-card .card-header {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border-light);
+            border-radius: 12px 12px 0 0 !important;
+            font-weight: 600;
+            color: var(--propload-secondary);
+            padding: 1rem 1.25rem;
+            font-size: 1rem;
+        }
+        
+        @media (min-width: 768px) {
+            .profile-card .card-header {
+                padding: 1.25rem 1.5rem;
+                font-size: 1.1rem;
+            }
+        }
+        
+        /* Info Items */
+        .info-item {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: 500;
+            color: var(--muted);
+            margin-bottom: 0.25rem;
+            font-size: 0.875rem;
+        }
+        
+        .info-value {
+            color: #1f2937;
+            font-weight: 500;
+        }
+        
+        /* Status Badges */
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        
+        .status-pending {
+            background-color: rgba(255, 193, 7, 0.15);
+            color: #856404;
+        }
+        
+        .status-approved {
+            background-color: rgba(40, 167, 69, 0.15);
+            color: #155724;
+        }
+        
+        .status-rejected {
+            background-color: rgba(220, 53, 69, 0.15);
+            color: #721c24;
+        }
+        
+        /* Profile Image */
+        .profile-image-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+        }
+        
+        @media (min-width: 768px) {
+            .profile-image-container {
+                width: 150px;
+                height: 150px;
+            }
+        }
+        
+        .profile-image {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .profile-image-upload {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: var(--propload-secondary);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(47, 108, 123, 0.3);
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        @media (min-width: 768px) {
+            .profile-image-upload {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+        }
+        
+        .profile-image-upload:hover {
+            background: var(--propload-primary);
+            color: #1f2937;
+            transform: scale(1.1);
+        }
+        
+        /* Buttons */
+        .btn-download {
+            background-color: var(--propload-primary);
+            border: 1px solid var(--border-light);
+            color: var(--propload-secondary);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .btn-download:hover {
+            background-color: var(--propload-secondary);
+            color: white;
+        }
+        
+        /* Verification Badge */
+        .verification-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        @media (min-width: 768px) {
+            .verification-badge {
+                font-size: 0.85rem;
+            }
+        }
+        
+        .verified {
+            background-color: rgba(40, 167, 69, 0.15);
+            color: #155724;
+        }
+        
+        .not-verified {
+            background-color: rgba(220, 53, 69, 0.15);
+            color: #721c24;
+        }
+        
+        /* Section Title */
+        .section-title {
+            color: var(--propload-secondary);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border-light);
+            position: relative;
+            font-size: 1.1rem;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -2px;
+            width: 50px;
+            height: 2px;
+            background-color: var(--propload-secondary);
+        }
+        
+        @media (min-width: 768px) {
+            .section-title {
+                font-size: 1.25rem;
+                margin-bottom: 1.5rem;
+            }
+            
+            .section-title:after {
+                width: 60px;
+            }
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--muted);
+        }
+        
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: #e5e7eb;
+        }
+        
+        @media (min-width: 768px) {
+            .empty-state {
+                padding: 3rem;
+            }
+            
+            .empty-state i {
+                font-size: 3rem;
+            }
+        }
+        
+        /* Alerts */
+        .alert {
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Badge styling */
+        .badge-custom {
+            background-color: rgba(233, 226, 179, 0.2);
+            color: var(--propload-secondary);
+            font-weight: 600;
+            padding: 0.35rem 0.65rem;
+        }
+        
+        /* Responsive adjustments */
+        .vendor-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        @media (min-width: 768px) {
+            .vendor-name {
+                font-size: 1.5rem;
+            }
+        }
+        
+        /* Company info responsive */
+        .company-info {
+            font-size: 0.9rem;
+        }
+        
+        @media (min-width: 768px) {
+            .company-info {
+                font-size: 1rem;
+            }
+        }
+        
+        /* Document card responsive */
+        .document-item {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        @media (min-width: 576px) {
+            .document-item {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+        
+        /* Modal responsive */
+        .modal-content {
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+        }
+        
+        /* Utility classes */
+        .text-secondary-custom {
+            color: var(--propload-secondary) !important;
+        }
+        
+        .bg-primary-light {
+            background-color: rgba(233, 226, 179, 0.1) !important;
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 575.98px) {
+            .container {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            
+            .profile-header {
+                padding: 1.25rem;
+            }
+            
+            .card-body {
+                padding: 1rem;
+            }
+            
+            .btn {
+                padding: 0.375rem 0.75rem;
+                font-size: 0.875rem;
+            }
+        }
+        
+        /* Tablet optimizations */
+        @media (min-width: 576px) and (max-width: 991.98px) {
+            .profile-header {
+                padding: 1.75rem;
+            }
+        }
+        
+        /* Custom responsive grid adjustments */
+        @media (max-width: 767.98px) {
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .mobile-text-center {
+                text-align: center;
+            }
+            
+            .mobile-mt-3 {
+                margin-top: 1rem !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Content -->
+    <div class="container py-4 py-md-5">
+        <!-- Back Button -->
+        <div class="mb-3">
+            <a href="/vendor/dashboard" class="btn btn-back btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+        
+        <!-- Flash Messages -->
+        <% if (messages && messages.success) { %>
+            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+                <i class="fas fa-check-circle me-2"></i><%= messages.success %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <% } %>
+        
+        <% if (messages && messages.error) { %>
+            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i><%= messages.error %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <% } %>
+
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="row align-items-center">
+                <div class="col-md-3 text-center mb-4 mb-md-0">
+                    <div class="profile-image-container mb-3">
+                        <img id="profileImage" src="<%= user.profileImage && user.profileImage.url ? user.profileImage.url : '/images/default-avatar.png' %>" 
+                             alt="Profile Image" class="profile-image">
+                        <div class="profile-image-upload" data-bs-toggle="modal" data-bs-target="#uploadImageModal">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                    </div>
+                    <h5 class="vendor-name mb-1"><%= user.name %></h5>
+                    <p class="company-info mb-0"><%= user.email %></p>
+                </div>
+                <div class="col-md-9">
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <h2 class="h3 mb-3"><i class="fas fa-building me-2"></i><%= vendor.companyName %></h2>
+                            <p class="company-info mb-2">
+                                <i class="fas fa-map-marker-alt me-2"></i>
+                                <%= vendor.companyAddress %>, <%= vendor.companyCity %>, <%= vendor.companyState %>
+                            </p>
+                            <p class="company-info mb-0">
+                                <i class="fas fa-envelope me-2"></i>
+                                <%= vendor.companyEmail %>
+                            </p>
+                        </div>
+                        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0 mobile-text-center">
+                            <div class="mb-2">
+                                <span class="verification-badge <%= vendor.adminVerified ? 'verified' : 'not-verified' %>">
+                                    <i class="fas fa-<%= vendor.adminVerified ? 'check' : 'times' %>"></i>
+                                    Admin <%= vendor.adminVerified ? 'Verified' : 'Not Verified' %>
+                                </span>
+                            </div>
+                            <div>
+                                <span class="badge badge-custom">
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    Member since <%= new Date(vendor.createdAt).getFullYear() %>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Column -->
+            <div class="col-lg-8">
+                <!-- Company Details -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <i class="fas fa-building me-2"></i>Company Details
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">Company Name</div>
+                                    <div class="info-value"><%= vendor.companyName %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">Company Email</div>
+                                    <div class="info-value"><%= vendor.companyEmail %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">Company Address</div>
+                                    <div class="info-value"><%= vendor.companyAddress %></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">City</div>
+                                    <div class="info-value"><%= vendor.companyCity %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">State</div>
+                                    <div class="info-value"><%= vendor.companyState %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">Phone Number</div>
+                                    <div class="info-value"><%= vendor.phoneNumber || 'Not provided' %></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tax Details -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Tax Details
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">GSTIN</div>
+                                    <div class="info-value"><%= vendor.gstin || 'Not provided' %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">PAN Number</div>
+                                    <div class="info-value"><%= vendor.panNumber %></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">TAN Number</div>
+                                    <div class="info-value"><%= vendor.tanNumber || 'Not provided' %></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bank Details -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <i class="fas fa-university me-2"></i>Bank Details
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">Bank Name</div>
+                                    <div class="info-value"><%= vendor.bankName %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">Account Name</div>
+                                    <div class="info-value"><%= vendor.bankAccountName || 'Not provided' %></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <div class="info-label">Account Number</div>
+                                    <div class="info-value"><%= vendor.bankAccountNumber %></div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">IFSC Code</div>
+                                    <div class="info-value"><%= vendor.bankIFSC %></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-lg-4">
+                <!-- Account Details -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <i class="fas fa-user-circle me-2"></i>Account Details
+                    </div>
+                    <div class="card-body">
+                        <div class="info-item">
+                            <div class="info-label">Username</div>
+                            <div class="info-value"><%= vendor.username %></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Email</div>
+                            <div class="info-value"><%= vendor.email %></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Phone</div>
+                            <div class="info-value"><%= vendor.phoneNumber || 'Not provided' %></div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Role</div>
+                            <div class="info-value">
+                                <span class="badge badge-custom">Vendor</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Member Since</div>
+                            <div class="info-value">
+                                <i class="far fa-calendar me-1"></i>
+                                <%= new Date(vendor.createdAt).toLocaleDateString('en-US', { 
+                                    year: 'numeric', 
+                                    month: 'short', 
+                                    day: 'numeric' 
+                                }) %>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documents Section -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <i class="fas fa-file-alt me-2"></i>Documents
+                    </div>
+                    <div class="card-body">
+                        <% if (moaDocument && moaDocument.url) { %>
+                            <div class="document-item d-flex align-items-start align-items-sm-center mb-3">
+                                <div class="flex-grow-1 me-3 mb-2 mb-sm-0">
+                                    <i class="fas fa-file-pdf text-danger me-2"></i>
+                                    <span class="fw-medium"><%= moaDocument.name %></span>
+                                    <% if (moaDocument.isCloudinary) { %>
+                                        <small class="text-muted d-block d-sm-inline ms-0 ms-sm-2">(Cloudinary Storage)</small>
+                                    <% } %>
+                                </div>
+                                <div class="d-flex flex-column flex-sm-row gap-2">
+                                    <a href="/vendor/download-moa" 
+                                       class="btn btn-download btn-sm">
+                                        <i class="fas fa-file-download me-1"></i> Download
+                                    </a>
+                                </div>
+                            </div>
+                        <% } else { %>
+                            <div class="empty-state">
+                                <i class="fas fa-file-alt"></i>
+                                <p class="mb-2 fw-medium">No MOA document uploaded</p>
+                                <small class="text-muted">Upload document during registration or edit profile</small>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+         
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Image Modal -->
+    <div class="modal fade" id="uploadImageModal" tabindex="-1" aria-labelledby="uploadImageModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="uploadImageModalLabel">Upload Profile Photo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="/vendor/upload-profile-image" method="POST" enctype="multipart/form-data" id="profileImageForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="profileImageInput" class="form-label">Select Image</label>
+                            <input type="file" class="form-control" id="profileImageInput" name="profileImage" accept="image/*" required>
+                            <div class="form-text">Supported formats: JPG, PNG, GIF. Max size: 5MB</div>
+                        </div>
+                        <div class="text-center">
+                            <img id="imagePreview" src="#" alt="Preview" class="img-fluid rounded" style="max-height: 200px; display: none;">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white" style="background-color: var(--propload-secondary);">
+                            Upload Photo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Image preview for upload
+        document.getElementById('profileImageInput').addEventListener('change', function(e) {
+            const preview = document.getElementById('imagePreview');
+            const file = e.target.files[0];
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+
+        // Form submission feedback
+        document.getElementById('profileImageForm').addEventListener('submit', function(e) {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
+            submitBtn.disabled = true;
+        });
+
+        // Mobile responsiveness check
+        function checkScreenSize() {
+            const isMobile = window.innerWidth < 768;
+            document.body.classList.toggle('mobile-view', isMobile);
+        }
+        
+        // Initial check
+        checkScreenSize();
+        
+        // Check on resize
+        window.addEventListener('resize', checkScreenSize);
+    </script>
+</body>
+</html>
