@@ -896,7 +896,7 @@
                 <div class="timeline-step <%= order.acknowledgment.adminAction !== 'pending' ? 'completed' : order.acknowledgment.sellerDecision !== 'pending' ? 'active' : '' %>">
                   <h6 class="mb-1">Admin Action</h6>
                   <p class="text-muted small mb-0">
-                    <%= order.acknowledgment.adminAction.toUpperCase() %>
+                    <%= order.acknowledgment.adminAction %>
                     <% if (order.acknowledgment.adminActionAt) { %>
                       on <%= new Date(order.acknowledgment.adminActionAt).toLocaleDateString() %>
                     <% } %>
