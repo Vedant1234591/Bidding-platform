@@ -153,7 +153,10 @@
             background-color: var(--primary-color);
             border-color: var(--primary-color);
         }
-        
+        .status-out_for_delivery { background:#fff3cd; color:#856404; }
+.status-reached { background:#d1ecf1; color:#0c5460; }
+.status-decision_required { background:#ffeeba; color:#856404; }
+
         .vendor-badge {
             max-width: 120px;
             overflow: hidden;
@@ -226,17 +229,21 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <% } %>
+            
 <!-- Simple version showing confirmed orders separately -->
+<!-- ORDER STATUS SUMMARY (SEQUENTIAL) -->
 <div class="row mb-4">
+
+  <!-- TOTAL ORDERS -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-primary shadow h-100 py-2">
+    <div class="card stat-card shadow h-100 py-2 border-left-primary">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-primary text-uppercase mb-1">
               Total Orders
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
+            <div class="h5 fw-bold text-gray-800">
               <%= stats.total %>
             </div>
           </div>
@@ -247,17 +254,18 @@
       </div>
     </div>
   </div>
-  
+
+  <!-- PAID -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-success shadow h-100 py-2">
+    <div class="card stat-card shadow h-100 py-2 border-left-success">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-              Amount Spent
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+              Paid Orders
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              ₹<%= (stats.totalSpent || 0).toLocaleString() %>
+            <div class="h5 fw-bold text-gray-800">
+              <%= stats.paid %>
             </div>
           </div>
           <div class="col-auto">
@@ -267,43 +275,39 @@
       </div>
     </div>
   </div>
-  
+
+  <!-- SHIPPED -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-warning shadow h-100 py-2">
+    <div class="card stat-card shadow h-100 py-2 border-left-info">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-              Action Required
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-info text-uppercase mb-1">
+              Shipped
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.pendingDecision + stats.pendingAcknowledgment %>
-            </div>
-            <div class="text-xs text-muted">
-              Need your attention
+            <div class="h5 fw-bold text-gray-800">
+              <%= stats.shipped %>
             </div>
           </div>
           <div class="col-auto">
-            <i class="fas fa-exclamation-circle fa-2x text-gray-300"></i>
+            <i class="fas fa-box fa-2x text-gray-300"></i>
           </div>
         </div>
       </div>
     </div>
   </div>
-  
+
+  <!-- OUT FOR DELIVERY -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-info shadow h-100 py-2">
+    <div class="card stat-card shadow h-100 py-2 border-left-warning">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-              Active Orders
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+              Out for Delivery
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.activeOrders %>
-            </div>
-            <div class="text-xs text-muted">
-              Confirmed/Shipped
+            <div class="h5 fw-bold text-gray-800">
+              <%= stats.outForDelivery %>
             </div>
           </div>
           <div class="col-auto">
@@ -313,72 +317,33 @@
       </div>
     </div>
   </div>
+
 </div>
 
-<!-- Second row with more details -->
 <div class="row mb-4">
+
+  <!-- VENDOR REACHED -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #ffc107 !important;">
+    <div class="card stat-card shadow h-100 py-2 border-left-info">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #ffc107;">
-              Vendor Response
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-info text-uppercase mb-1">
+              Vendor Reached
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.pendingAcknowledgment %>
+            <div class="h5 fw-bold text-gray-800">
+              <%= stats.reachedLocation %>
             </div>
-            <div class="text-xs text-muted">
-              Awaiting
-            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-map-marker-alt fa-2x text-gray-300"></i>
           </div>
         </div>
       </div>
     </div>
   </div>
-  
-  <div class="col-md-3">
-    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #17a2b8 !important;">
-      <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #17a2b8;">
-              Your Decision
-            </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.pendingDecision %>
-            </div>
-            <div class="text-xs text-muted">
-              Pending
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  <div class="col-md-3">
-    <div class="card stat-card border-left-primary shadow h-100 py-2" style="border-left-color: #007bff !important;">
-      <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #007bff;">
-              Confirmed
-            </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.confirmedOrders %>
-            </div>
-            <div class="text-xs text-muted">
-              Order confirmed
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  
-  
-  
+
+  <!-- DECISION REQUIRED -->
   <div class="col-md-3">
     <div class="card stat-card border-left-danger shadow h-100 py-2">
       <div class="card-body">
@@ -398,7 +363,61 @@
       </div>
     </div>
   </div>
+
+  <!-- DELIVERED -->
+  <div class="col-md-3">
+    <div class="card stat-card shadow h-100 py-2 border-left-success">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+              Delivered
+            </div>
+            <div class="h5 fw-bold text-gray-800">
+                 <%= stats.confirmedOrders %>
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANCELLED / REFUNDED -->
+  <div class="col-md-3">
+    <div class="card stat-card shadow h-100 py-2 border-left-danger">
+      <div class="card-body">
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-danger text-uppercase mb-1">
+               Refunded
+            </div>
+            <div class="h5 fw-bold text-gray-800">
+              <%= stats.refunded %>
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-times-circle fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
+
+
+  
+
+  
+
+  
+  
+  
+  
+
 
             <!-- Filter Card -->
             <div class="card filter-card shadow mb-4">
@@ -595,9 +614,12 @@
                                                 <% } %>
                                             </td>
                                             <td>
-                                                <span class="order-status-badge status-<%= order.sellerStatus || 'pending' %>">
-                                                    <%= (order.sellerStatus || 'pending').charAt(0).toUpperCase() + (order.sellerStatus || 'pending').slice(1) %>
-                                                </span>
+                                             <span class="order-status-badge status-<%= order.displayStatus %>">
+  <%= order.displayStatus
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase()) %>
+</span>
+
                                                 <% if (ack.taken && ack.sellerDecision === 'pending') { %>
                                                     <div class="small text-warning mt-1">
                                                         <i class="fas fa-exclamation-circle me-1"></i>

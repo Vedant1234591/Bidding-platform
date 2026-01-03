@@ -1,3 +1,4 @@
+<!-- views/admin/orderDetails.ejs -->
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
@@ -473,6 +474,108 @@
       }
     }
 
+    /* Shipping Updates Styling */
+    .shipping-update-badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-right: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+    
+    .shipping-shipped {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+    
+    .shipping-location {
+      background: #f0f9ff;
+      color: #0c4a6e;
+      border: 1px solid #7dd3fc;
+    }
+    
+    .shipping-delivery {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    
+    .shipping-reached {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    /* Seller Profile Section */
+    .seller-profile {
+      padding: 1rem;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-radius: 10px;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .seller-avatar {
+      width: 60px;
+      height: 60px;
+      background: var(--propload-primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      border: 3px solid white;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .seller-avatar i {
+      font-size: 1.5rem;
+      color: var(--propload-secondary);
+    }
+    
+    .seller-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--propload-secondary);
+      margin-bottom: 0.25rem;
+    }
+    
+    .seller-email {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+    
+    .seller-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .stat-item {
+      text-align: center;
+      flex: 1;
+    }
+    
+    .stat-label {
+      font-size: 0.75rem;
+      color: #6b7280;
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    
+    .stat-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--propload-secondary);
+    }
+
     /* Mobile Toggle Button */
     .sidebar-toggle {
       position: fixed;
@@ -883,15 +986,29 @@
                   </p>
                 </div>
                 
-                <div class="timeline-step <%= order.acknowledgment.sellerDecision !== 'pending' ? 'completed' : 'active' %>">
-                  <h6 class="mb-1">Seller Decision</h6>
-                  <p class="text-muted small mb-0">
-                    <%= order.acknowledgment.sellerDecision.toUpperCase() %>
-                    <% if (order.acknowledgment.sellerDecisionAt) { %>
-                      on <%= new Date(order.acknowledgment.sellerDecisionAt).toLocaleDateString() %>
-                    <% } %>
-                  </p>
-                </div>
+               <div class="timeline-step <%= order.acknowledgment.sellerDecision !== 'pending' ? 'completed' : 'active' %>">
+  <h6 class="mb-1">Seller Decision</h6>
+
+  <p class="text-muted small mb-1">
+    <strong>Status:</strong>
+    <%= order.acknowledgment.sellerDecision.toUpperCase() %>
+    <% if (order.acknowledgment.sellerDecisionAt) { %>
+      on <%= new Date(order.acknowledgment.sellerDecisionAt).toLocaleDateString() %>
+    <% } %>
+  </p>
+
+  <% if (
+    order.acknowledgment.sellerDecision === 'declined' &&
+    order.acknowledgment.sellerDecisionReason
+  ) { %>
+    <div class="alert alert-warning mt-2 p-2">
+      <i class="fas fa-comment-dots me-1"></i>
+      <strong>Reason:</strong>
+      <%= order.acknowledgment.sellerDecisionReason %>
+    </div>
+  <% } %>
+</div>
+
                 
                 <div class="timeline-step <%= order.acknowledgment.adminAction !== 'pending' ? 'completed' : order.acknowledgment.sellerDecision !== 'pending' ? 'active' : '' %>">
                   <h6 class="mb-1">Admin Action</h6>
@@ -1048,32 +1165,32 @@
           Vendor-wise Order Breakdown
         </h5>
         
-        <% vendorSummary.forEach((vendorData, index) => { %>
+        <% vendorSummary.forEach((vendorItem, index) => { %>
           <div class="vendor-section">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
               <div class="flex-grow-1">
                 <h6 class="mb-0 mb-1">
-                  <%= vendorData.vendor.name %>
-                  <small class="text-muted d-none d-md-inline">(<%= vendorData.vendor.email %>)</small>
+                  <%= vendorItem.vendor.name %>
+                  <small class="text-muted d-none d-md-inline">(<%= vendorItem.vendor.email %>)</small>
                 </h6>
-                <small class="text-muted d-block d-md-none mb-1"><%= vendorData.vendor.email %></small>
+                <small class="text-muted d-block d-md-none mb-1"><%= vendorItem.vendor.email %></small>
                 <small class="text-muted d-block">
-                  <i class="fas fa-phone me-1 fa-sm"></i><%= vendorData.vendor.phone || 'No phone' %>
-                  <% if (vendorData.vendor.shopName) { %>
+                  <i class="fas fa-phone me-1 fa-sm"></i><%= vendorItem.vendor.phone || 'No phone' %>
+                  <% if (vendorItem.vendor.shopName) { %>
                     <span class="d-none d-md-inline">|</span> <br class="d-md-none">
-                    <i class="fas fa-store me-1 fa-sm"></i><%= vendorData.vendor.shopName %>
+                    <i class="fas fa-store me-1 fa-sm"></i><%= vendorItem.vendor.shopName %>
                   <% } %>
                 </small>
               </div>
               <div class="d-flex align-items-center flex-wrap gap-2 mt-2 mt-md-0">
-                <span class="badge bg-primary">Total: ₹<%= vendorData.total.toLocaleString() %></span>
+                <span class="badge bg-primary">Total: ₹<%= vendorItem.total.toLocaleString() %></span>
                 <% if (order.acknowledgment.sellerDecision === 'accepted' && 
                       order.acknowledgment.adminAction === 'pending' &&
                       showPaymentButton) { %>
                   <button type="button" class="btn btn-sm btn-success" 
                           data-bs-toggle="modal" data-bs-target="#paymentModal" 
-                          data-vendor-id="<%= vendorData.vendor._id %>"
-                          data-vendor-name="<%= vendorData.vendor.name %>">
+                          data-vendor-id="<%= vendorItem.vendor._id %>"
+                          data-vendor-name="<%= vendorItem.vendor.name %>">
                     <i class="fas fa-rupee-sign me-1"></i>
                     <span class="d-none d-md-inline">Give Payment</span>
                   </button>
@@ -1085,6 +1202,47 @@
                 <% } %>
               </div>
             </div>
+            
+            <!-- SHIPPING UPDATES SECTION - ADDED -->
+            <% if (vendorItem.shippingUpdates && vendorItem.shippingUpdates.length > 0) { %>
+              <div class="mb-3">
+                <small class="text-muted d-block mb-2">Shipping Updates:</small>
+                <div class="d-flex flex-wrap gap-2">
+                  <% vendorItem.shippingUpdates.slice(-3).forEach(update => { %>
+                    <div class="shipping-update-badge <%= 
+                      update.action === 'shipped' ? 'shipping-shipped' : 
+                      update.action === 'location_updated' ? 'shipping-location' : 
+                      update.action === 'out_for_delivery' ? 'shipping-delivery' : 
+                      'shipping-reached' 
+                    %>">
+                      <i class="fas fa-<%= 
+                        update.action === 'shipped' ? 'shipping-fast' : 
+                        update.action === 'location_updated' ? 'map-marker-alt' : 
+                        update.action === 'out_for_delivery' ? 'truck' : 'handshake' 
+                      %>"></i>
+                      <span class="text-capitalize"><%= update.action.replace('_', ' ') %></span>
+                      <small class="d-block"><%= new Date(update.timestamp).toLocaleTimeString() %></small>
+                    </div>
+                  <% }) %>
+                </div>
+              </div>
+            <% } %>
+            
+            <!-- VENDOR REACHED LOCATION INFO -->
+            <% if (order.vendorReached.reached && order.acknowledgment.vendor && order.acknowledgment.vendor.toString() === vendorItem.vendor._id.toString()) { %>
+              <div class="alert alert-info mb-3">
+                <i class="fas fa-map-marker-alt me-2"></i>
+                <strong>Vendor Reached Delivery Location</strong>
+                <p class="mb-0 small">
+                  <% if (order.vendorReached.address) { %>
+                    Location: <%= order.vendorReached.address %><br>
+                  <% } %>
+                  <% if (order.vendorReached.reachedAt) { %>
+                    Time: <%= new Date(order.vendorReached.reachedAt).toLocaleString() %>
+                  <% } %>
+                </p>
+              </div>
+            <% } %>
             
             <div class="table-responsive">
               <table class="table table-sm table-hover mb-0">
@@ -1098,7 +1256,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <% vendorData.items.forEach(item => { %>
+                  <% vendorItem.items.forEach(item => { %>
                     <tr>
                       <td>
                         <div class="fw-bold"><%= item.product.title %></div>
@@ -1269,7 +1427,7 @@
       document.querySelectorAll('.alert').forEach(alert => {
         new bootstrap.Alert(alert).close();
       });
-    }, 5000);
+    }, 10000);
 
     // Handle vendor-specific payment
     document.addEventListener('DOMContentLoaded', function() {

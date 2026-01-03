@@ -1304,7 +1304,292 @@ async sendVendorVerified(vendorEmail, vendorDetails) {
 
 
 
+// ✅ ORDER SHIPPED EMAIL TO SELLER
+async sendOrderShippedToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
 
+  const {
+    orderId,
+    sellerName,
+    shippingTime,
+    warehouseLocation,
+    items,
+    notes,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Order Shipped - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#3B82F6;">Your Order Has Been Shipped! 🚚</h2>
+        <p>Dear ${sellerName},</p>
+        
+        <p>Great news! Your order has been shipped from the warehouse and is now on its way to you.</p>
+        
+        <div style="background: #eff6ff; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3B82F6;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Shipped From:</strong> ${warehouseLocation}</p>
+          <p><strong>Shipping Time:</strong> ${shippingTime}</p>
+          <p><strong>Status:</strong> <span style="color:#3B82F6; font-weight:bold;">Shipped</span></p>
+          ${notes ? `<p><strong>Notes:</strong> ${notes}</p>` : ''}
+        </div>
+        
+        <h3 style="color:#374151; margin-top: 25px;">Shipped Items</h3>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+          <thead>
+            <tr style="background: #f3f4f6;">
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Product</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Quantity</th>
+              <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(item => `
+              <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.productName}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">${item.quantity}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">
+                  <span style="color:#3B82F6; font-weight:bold;">Shipped</span>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <p>The vendor will provide location updates as they move closer to your delivery address.</p>
+        
+        <a href="${orderLink}"
+           style="background:#3B82F6;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          Track Your Order
+        </a>
+        
+        <div style="margin-top: 25px; padding: 15px; background: #f9fafb; border-radius: 6px;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>What's Next?</strong><br>
+            • The vendor will provide location updates<br>
+            • You'll receive a notification when the order is out for delivery<br>
+            • Be prepared to accept the delivery at your address
+          </p>
+        </div>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated shipping notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Order shipped email sent to seller: ${sellerEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending order shipped email:`, err.message);
+    throw err;
+  }
+}
+
+// ✅ VENDOR LOCATION UPDATE EMAIL TO SELLER
+async sendVendorLocationUpdateToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    location,
+    updateTime,
+    notes,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Vendor Location Update - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h3 style="color:#8B5CF6;">Vendor Location Update 📍</h3>
+        <p>Dear ${sellerName},</p>
+        
+        <p>The vendor has updated their current location for your order.</p>
+        
+        <div style="background: #f5f3ff; padding: 12px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #8B5CF6;">
+          <p><strong>Order:</strong> #${orderId}</p>
+          <p><strong>Current Location:</strong> ${location}</p>
+          <p><strong>Update Time:</strong> ${updateTime}</p>
+          ${notes ? `<p><strong>Notes:</strong> ${notes}</p>` : ''}
+        </div>
+        
+        <p>The vendor is en route to your delivery address.</p>
+        
+        <a href="${orderLink}"
+           style="background:#8B5CF6;color:#fff;padding:8px 16px;border-radius:4px;
+                  text-decoration:none;display:inline-block;margin:10px 0;font-size:14px;">
+          View Order Details
+        </a>
+        
+        <p style="color:#6b7280; font-size: 12px; margin-top: 20px;">
+          This is an automated location update from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Vendor location update email sent to seller: ${sellerEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending location update email:`, err.message);
+    throw err;
+  }
+}
+
+// ✅ OUT FOR DELIVERY EMAIL TO SELLER
+async sendOutForDeliveryToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    eta,
+    outForDeliveryTime,
+    notes,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Order Out for Delivery! - #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#10B981;">Your Order is Out for Delivery! 🚚</h2>
+        <p>Dear ${sellerName},</p>
+        
+        <p>Exciting news! Your order is now out for delivery and will reach you soon.</p>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10B981;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Estimated Arrival:</strong> ${eta}</p>
+          <p><strong>Marked Out for Delivery At:</strong> ${outForDeliveryTime}</p>
+          <p><strong>Status:</strong> <span style="color:#10B981; font-weight:bold;">Out for Delivery</span></p>
+          ${notes ? `<p><strong>Notes:</strong> ${notes}</p>` : ''}
+        </div>
+        
+        <div style="background: #ecfdf5; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p style="margin: 0; color: #065f46; font-weight: bold;">
+            📦 <strong>Get Ready for Delivery:</strong>
+          </p>
+          <ul style="margin: 10px 0 0 20px; color: #065f46;">
+            <li>Keep your phone accessible</li>
+            <li>Be available at the delivery address</li>
+            <li>Have any required identification ready</li>
+          </ul>
+        </div>
+        
+        <p>The vendor will reach your location shortly to get acknowledgment for the delivery.</p>
+        
+        <a href="${orderLink}"
+           style="background:#10B981;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          View Order & Prepare for Delivery
+        </a>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated delivery notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Out for delivery email sent to seller: ${sellerEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending out for delivery email:`, err.message);
+    throw err;
+  }
+}
+
+// ✅ VENDOR REACHED LOCATION EMAIL TO SELLER
+async sendVendorReachedLocationToSeller(sellerEmail, details) {
+  if (!sellerEmail) return;
+
+  const {
+    orderId,
+    sellerName,
+    vendorName,
+    reachedTime,
+    orderLink
+  } = details;
+
+  const mailOptions = {
+    from: process.env.EMAIL_FROM,
+    to: sellerEmail,
+    subject: `Vendor Has Reached Your Location - Order #${orderId}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color:#F59E0B;">Vendor Has Reached Your Location! 🏠</h2>
+        <p>Dear ${sellerName},</p>
+        
+        <p>The vendor <strong>${vendorName}</strong> has reached your delivery location with your order.</p>
+        
+        <div style="background: #fffbeb; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #F59E0B;">
+          <p><strong>Order ID:</strong> #${orderId}</p>
+          <p><strong>Vendor:</strong> ${vendorName}</p>
+          <p><strong>Reached At:</strong> ${reachedTime}</p>
+          <p><strong>Status:</strong> <span style="color:#F59E0B; font-weight:bold;">Ready for Acknowledgment</span></p>
+        </div>
+        
+        <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin: 20px 0;">
+          <p style="margin: 0; color: #92400e; font-weight: bold;">
+            ⚠️ <strong>Action Required:</strong>
+          </p>
+          <p style="margin: 10px 0 0 0; color: #92400e;">
+            The vendor is waiting for your acknowledgment. Please:
+          </p>
+          <ul style="margin: 10px 0 0 20px; color: #92400e;">
+            <li>Meet the vendor at your delivery location</li>
+            <li>Verify the items received</li>
+            <li>Accept or decline the order acknowledgment</li>
+          </ul>
+        </div>
+        
+        <p>You have <strong>24 hours</strong> to make your decision. The vendor will be waiting for your acknowledgment.</p>
+        
+        <a href="${orderLink}"
+           style="background:#F59E0B;color:#fff;padding:12px 24px;border-radius:6px;
+                  text-decoration:none;display:inline-block;margin:15px 0;font-weight:bold;">
+          Go to Order & Acknowledge
+        </a>
+        
+        <div style="margin-top: 25px; padding: 15px; background: #f9fafb; border-radius: 6px;">
+          <p style="margin: 0; color: #374151; font-size: 14px;">
+            <strong>What happens next?</strong><br>
+            • If you <strong>Accept</strong>: Vendor will complete delivery and payment will be processed<br>
+            • If you <strong>Decline</strong>: Order will be cancelled and refund initiated<br>
+            • If <strong>No decision in 24 hours</strong>: Auto-reject after deadline
+          </p>
+        </div>
+        
+        <p style="margin-top: 25px; color: #6b7280; font-size: 12px;">
+          This is an automated delivery notification from Propload.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    await this.transporter.sendMail(mailOptions);
+    console.log(`✅ Vendor reached location email sent to seller: ${sellerEmail}`);
+  } catch (err) {
+    console.error(`❌ Error sending vendor reached location email:`, err.message);
+    throw err;
+  }
+}
 
 
 

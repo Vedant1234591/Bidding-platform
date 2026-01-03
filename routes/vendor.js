@@ -28,6 +28,12 @@ router.get('/orders',ensureVendor, vendorController.orders);
 router.get('/orders/:id',ensureVendor, vendorController.orderView);
 router.post('/orders/:id/acknowledge',ensureVendor, vendorController.takeAcknowledgment);
 
+
+// Add these routes to your vendor routes file
+router.post("/orders/:id/ship", vendorController.shipOrder);
+router.post("/orders/:id/update-location", vendorController.updateLocation);
+router.post("/orders/:id/out-for-delivery", vendorController.outForDelivery);
+router.post("/orders/:id/acknowledge", vendorController.takeAcknowledgment);
 /* WAREHOUSE */
 router.get("/warehouse", ensureVendor, vendorController.warehouse);
 router.get("/warehouse/add", ensureVendor, vendorController.addWarehouse);

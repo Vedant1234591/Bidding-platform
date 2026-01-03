@@ -3745,9 +3745,10 @@ exports.orderDetails = async (req, res) => {
     const orderId = req.params.id;
 
     const order = await Order.findById(orderId)
-      .populate("seller", "name email phone ")
+      .populate("seller", "name email phone")
       .populate("items.vendor", "name email phone shopName bankDetails")
       .populate("items.product", "title price image category")
+      .populate("shippingUpdates.vendor", "name email") // Populate vendor info in shipping updates
       .lean();
 
     if (!order) {
@@ -3763,7 +3764,12 @@ exports.orderDetails = async (req, res) => {
         vendorSummary[vendorId] = {
           vendor: item.vendor,
           items: [],
-          total: 0
+          total: 0,
+          // Get shipping updates for this specific vendor
+          shippingUpdates: (order.shippingUpdates || []).filter(update => 
+            update.vendor && update.vendor._id && 
+            update.vendor._id.toString() === vendorId.toString()
+          )
         };
       }
       vendorSummary[vendorId].items.push(item);
@@ -3772,20 +3778,81 @@ exports.orderDetails = async (req, res) => {
 
     // Check admin actions
     const showPaymentButton = 
+      order.acknowledgment && 
       order.acknowledgment.sellerDecision === 'accepted' && 
       order.acknowledgment.adminAction === 'pending';
 
     const showRefundButton = 
+      order.acknowledgment && 
       order.acknowledgment.sellerDecision === 'declined' && 
       order.acknowledgment.adminAction === 'pending';
 
+    // Ensure all fields exist with defaults
+    const safeOrder = {
+      ...order,
+      // Payment fields
+      payment: order.payment || {
+        status: 'pending',
+        razorpayOrderId: '',
+        razorpayPaymentId: '',
+        razorpaySignature: '',
+        paidAt: null,
+        refundedAt: null
+      },
+      // Acknowledgment fields
+      acknowledgment: order.acknowledgment || {
+        taken: false,
+        takenAt: null,
+        vendor: null,
+        sellerDecision: 'pending',
+        sellerDecisionAt: null,
+        adminAction: 'pending',
+        adminActionAt: null
+      },
+      // Vendor payment fields
+      vendorPayment: order.vendorPayment || {
+        status: 'pending',
+        processedAt: null,
+        transactionId: ''
+      },
+      // Seller refund fields
+      sellerRefund: order.sellerRefund || {
+        status: 'pending',
+        processedAt: null,
+        transactionId: ''
+      },
+      // Shipping tracking fields
+      shippingUpdates: order.shippingUpdates || [],
+      outForDelivery: order.outForDelivery || { 
+        status: false, 
+        updatedAt: null 
+      },
+      vendorReached: order.vendorReached || { 
+        reached: false, 
+        reachedAt: null,
+        locationCoordinates: {
+          latitude: '',
+          longitude: ''
+        },
+        address: ''
+      },
+      // Status fields
+      sellerStatus: order.sellerStatus || 'pending',
+      vendorStatus: order.vendorStatus || 'placed',
+      totalAmount: order.totalAmount || 0,
+      createdAt: order.createdAt || new Date(),
+      updatedAt: order.updatedAt || new Date()
+    };
+
     res.render("admin/orderDetails", {
       active: "orders",
-      order,
+      order: safeOrder,
       vendorSummary: Object.values(vendorSummary),
       showPaymentButton,
       showRefundButton,
-      user: req.session.user
+      user: req.session.user,
+      success: req.flash("success"),
+      error: req.flash("error")
     });
   } catch (error) {
     console.error("Admin Order Details Error:", error);

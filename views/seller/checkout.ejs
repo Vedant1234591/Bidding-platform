@@ -598,7 +598,7 @@
         <div class="order-body">
           <% let subtotal = 0; %>
           <% let shipping = 200; %>
-          <% let taxRate = 0.18; %>
+          <% let taxRate = 0; %>
           
           <% cart.items.forEach(item => { 
             const itemTotal = item.quantity * item.price;
@@ -642,8 +642,8 @@
         
         <% 
           // Calculate shipping
-          if (subtotal > 5000) shipping = 0;
-          const tax = subtotal * taxRate;
+          if (subtotal > 0) shipping = 0;
+          const tax = 0;
           const total = subtotal + shipping + tax;
         %>
         
@@ -664,7 +664,7 @@
         </div>
         
         <div class="breakdown-row">
-          <span class="breakdown-label">Tax (GST <%= (taxRate * 100) %>% )</span>
+          <span class="breakdown-label">Tax (GST 0% )</span>
           <span class="breakdown-value">₹<%= tax.toFixed(2) %></span>
         </div>
         

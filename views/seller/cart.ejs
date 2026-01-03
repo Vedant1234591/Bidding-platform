@@ -549,8 +549,8 @@
             }
           });
           
-          // Free shipping if subtotal > 5000
-          if (subtotal > 5000) {
+          // Free shipping if subtotal > 0
+          if (subtotal > 0) {
             shipping = 0;
           }
         }
@@ -668,14 +668,14 @@
           </div>
           
           <div class="summary-item">
-            <span class="summary-label">Tax (GST 18%)</span>
-            <span class="summary-value">₹<%= (subtotal * 0.18).toFixed(2) %></span>
+            <span class="summary-label">Tax (GST 0%)</span>
+            <span class="summary-value">₹0</span>
           </div>
           
           <div class="summary-total">
             <span class="total-label">Grand Total</span>
             <span class="total-value">
-              ₹<%= (subtotal + shipping + (subtotal * 0.18)).toFixed(2) %>
+              ₹<%= (subtotal + shipping ).toFixed(2) %>
             </span>
           </div>
           

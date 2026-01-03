@@ -519,6 +519,81 @@
                     </div>
                 </div>
             </div>
+<!-- Shipping Tracking Section -->
+<!-- Shipping Tracking Section -->
+<% if (order.shippingUpdates && order.shippingUpdates.length > 0) { %>
+  <div class="card shadow mb-4">
+    <div class="card-header">
+      <h6 class="mb-0">
+        <i class="fas fa-shipping-fast me-2"></i>Shipping Tracking
+      </h6>
+    </div>
+
+    <div class="card-body">
+      <div class="order-timeline">
+
+        <% order.shippingUpdates
+          .sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp))
+          .forEach(update => { 
+
+            let stepClass = "completed";
+
+            // Vendor reached should NOT be green until seller decision
+            if (
+              update.action === "reached_location" &&
+              order.acknowledgment?.sellerDecision === "pending"
+            ) {
+              stepClass = "pending"; // 🟡
+            }
+
+            // FINAL STATE → green forever
+            if (
+              update.action === "reached_location" &&
+              order.acknowledgment?.sellerDecision !== "pending"
+            ) {
+              stepClass = "completed"; // 🟢
+            }
+        %>
+
+          <div class="timeline-step <%= stepClass %>">
+            <h6 class="mb-1">
+              <% if (update.action === 'shipped') { %>
+                <i class="fas fa-shipping-fast me-1"></i>Order Shipped
+              <% } else if (update.action === 'location_updated') { %>
+                <i class="fas fa-map-marker-alt me-1"></i>Location Updated
+              <% } else if (update.action === 'out_for_delivery') { %>
+                <i class="fas fa-truck me-1"></i>Out for Delivery
+              <% } else if (update.action === 'reached_location') { %>
+                <i class="fas fa-handshake me-1"></i>Vendor Reached
+              <% } %>
+            </h6>
+
+            <p class="text-muted small mb-0">
+              <%= new Date(update.timestamp).toLocaleString() %>
+
+              <% if (update.warehouseLocation) { %>
+                <br>From: <%= update.warehouseLocation %>
+              <% } %>
+
+              <% if (update.location) { %>
+                <br>Location: <%= update.location %>
+              <% } %>
+
+              <% if (update.notes) { %>
+                <br><%= update.notes %>
+              <% } %>
+            </p>
+          </div>
+
+        <% }) %>
+
+      </div>
+    </div>
+  </div>
+<% } %>
+
+
+
 
             <!-- Vendor-wise Order Details -->
             <% if (vendorSummary && vendorSummary.length > 0) { %>
@@ -802,7 +877,7 @@
                 const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
                 bsAlert.close();
             });
-        }, 5000);
+        }, 10000);
 
         // Modal validation
         document.getElementById('declineModal')?.addEventListener('show.bs.modal', function() {

@@ -55,22 +55,55 @@
       }
     }
     
-    /* Acknowledgment Button */
-    .acknowledgment-btn {
-      background: linear-gradient(135deg, var(--propload-secondary) 0%, rgba(47, 108, 123, 0.9) 100%);
+    /* Action Buttons */
+    .action-btn {
       color: white;
       border: none;
       padding: 12px 24px;
       font-weight: 600;
       border-radius: 8px;
       transition: all 0.3s;
+      margin-bottom: 10px;
+      width: 100%;
     }
     
-    .acknowledgment-btn:hover {
+    .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    
+    .action-btn-primary {
+      background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+    }
+    
+    .action-btn-primary:hover {
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    }
+    
+    .action-btn-info {
+      background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+    }
+    
+    .action-btn-info:hover {
+      background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+    }
+    
+    .action-btn-warning {
+      background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+    }
+    
+    .action-btn-warning:hover {
+      background: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+    }
+    
+    .action-btn-success {
+      background: linear-gradient(135deg, var(--propload-secondary) 0%, rgba(47, 108, 123, 0.9) 100%);
+    }
+    
+    .action-btn-success:hover {
+      background: linear-gradient(135deg, rgba(47, 108, 123, 0.9) 0%, var(--propload-secondary) 100%);
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(47, 108, 123, 0.3);
-      background: linear-gradient(135deg, var(--propload-primary) 0%, var(--propload-secondary) 100%);
-      color: var(--propload-secondary);
     }
     
     /* Status Timeline */
@@ -242,6 +275,51 @@
       color: var(--propload-secondary) !important;
     }
     
+    /* Shipping Updates */
+    .shipping-updates {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .shipping-update-item {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    .shipping-update-item:last-child {
+      border-bottom: none;
+    }
+    
+    .update-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+    }
+    
+    .update-shipped {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    
+    .update-location {
+      background: #f0f9ff;
+      color: #0c4a6e;
+    }
+    
+    .update-delivery {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    
+    .update-reached {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
     /* Custom scrollbar */
     ::-webkit-scrollbar {
       width: 8px;
@@ -278,9 +356,13 @@
         height: 14px;
       }
       
-      .acknowledgment-btn {
+      .action-btn {
         width: 100%;
         margin-bottom: 10px;
+      }
+      
+      .shipping-updates {
+        max-height: 150px;
       }
     }
     
@@ -296,6 +378,11 @@
       .card-body {
         padding: 15px;
       }
+      
+      .action-btn {
+        padding: 10px 20px;
+        font-size: 14px;
+      }
     }
   </style>
 </head>
@@ -304,8 +391,8 @@
   <!-- Mobile Menu Button -->
   <!-- <button class="mobile-menu-btn" id="mobileMenuToggle">
     <i class="fas fa-bars"></i>
-  </button>
-   -->
+  </button> -->
+  
   <!-- Include Vendor Side Nav -->
   <%- include('./vendor-side-nav', { 
     active: 'orders',
@@ -340,6 +427,8 @@
           <p>Acknowledgment Taken: <%= order.acknowledgment.taken %></p>
           <p>Seller Status: <%= order.sellerStatus %></p>
           <p>Can Take Acknowledgment: <%= canTakeAcknowledgment %></p>
+          <p>Out for Delivery: <%= order.outForDelivery?.status %></p>
+          <p>Vendor Reached: <%= order.vendorReached?.reached %></p>
         </div>
       <% } %>
 
@@ -347,8 +436,11 @@
       <div class="card mb-4">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
           <span><i class="fas fa-tasks me-2"></i>Order Status</span>
-          <span class="badge bg-<%= order.vendorStatus === 'cancelled' ? 'danger' : order.vendorStatus === 'placed' ? 'warning' : 'primary' %>">
-            <%= (order.vendorStatus || 'placed').toUpperCase() %>
+          <span class="badge bg-<%= order.vendorStatus === 'cancelled' ? 'danger' : 
+                                   order.vendorStatus === 'out_for_delivery' ? 'warning' : 
+                                   order.vendorStatus === 'shipped' ? 'primary' : 
+                                   order.vendorStatus === 'placed' ? 'secondary' : 'success' %>">
+            <%= (order.vendorStatus || 'placed').replace('_', ' ').toUpperCase() %>
           </span>
         </div>
         <div class="card-body">
@@ -367,21 +459,69 @@
               </p>
             </div>
             
-            <!-- Step 2: Acknowledgment -->
-            <div class="timeline-step <%= order.acknowledgment.taken ? 'completed' : order.payment.status === 'paid' ? 'active' : '' %>">
+            <!-- Step 2: Shipping -->
+            <div class="timeline-step <%= order.vendorStatus === 'shipped' || order.vendorStatus === 'out_for_delivery' || order.acknowledgment.taken ? 'completed' : order.payment.status === 'paid' ? 'active' : '' %>">
               <h6 class="mb-1">
-                <%= order.acknowledgment.taken ? 'Acknowledgment Taken' : 'Acknowledgment Pending' %>
+                <%= order.vendorStatus === 'shipped' || order.vendorStatus === 'out_for_delivery' ? 'Order Shipped' : 'Shipping' %>
               </h6>
               <p class="text-muted small mb-0">
-                <% if (order.acknowledgment.takenAt) { %>
-                  Taken on <%= new Date(order.acknowledgment.takenAt).toLocaleDateString() %>
+                <% if (order.vendorStatus === 'shipped' || order.vendorStatus === 'out_for_delivery') { %>
+                  Shipped on <%= order.shippingUpdates?.find(u => u.action === 'shipped')?.timestamp ? new Date(order.shippingUpdates.find(u => u.action === 'shipped').timestamp).toLocaleDateString() : 'Recently' %>
                 <% } else { %>
-                  <%= canTakeAcknowledgment ? 'Ready to take acknowledgment' : 'Waiting for payment' %>
+                  <%= order.payment.status === 'paid' ? 'Ready to ship' : 'Waiting for payment' %>
                 <% } %>
               </p>
             </div>
             
-            <!-- Step 3: Seller Decision -->
+            <!-- Step 3: Location Updates -->
+            <div class="timeline-step <%= order.vendorReached?.reached ? 'completed' : order.vendorStatus === 'shipped' ? 'active' : '' %>">
+              <h6 class="mb-1">
+                <%= order.vendorReached?.reached ? 'Location Updates' : 'En Route' %>
+              </h6>
+              <p class="text-muted small mb-0">
+                <% if (order.vendorReached?.reached) { %>
+                  Location updated on <%= order.vendorReached?.reachedAt ? new Date(order.vendorReached.reachedAt).toLocaleDateString() : 'Recently' %>
+                <% } else if (order.vendorStatus === 'shipped') { %>
+                  Can update location
+                <% } else { %>
+                  Will start after shipping
+                <% } %>
+              </p>
+            </div>
+            
+            <!-- Step 4: Out for Delivery -->
+            <div class="timeline-step <%= order.outForDelivery?.status ? 'completed' : order.vendorReached?.reached ? 'active' : '' %>">
+              <h6 class="mb-1">
+                <%= order.outForDelivery?.status ? 'Out for Delivery' : 'Delivery' %>
+              </h6>
+              <p class="text-muted small mb-0">
+                <% if (order.outForDelivery?.status) { %>
+                  Marked out for delivery on <%= order.outForDelivery?.updatedAt ? new Date(order.outForDelivery.updatedAt).toLocaleDateString() : 'Recently' %>
+                <% } else if (order.vendorReached?.reached) { %>
+                  Ready to mark as out for delivery
+                <% } else { %>
+                  Will be available after location updates
+                <% } %>
+              </p>
+            </div>
+            
+            <!-- Step 5: Acknowledgment -->
+            <div class="timeline-step <%= order.acknowledgment.taken ? 'completed' : order.outForDelivery?.status ? 'active' : '' %>">
+              <h6 class="mb-1">
+                <%= order.acknowledgment.taken ? 'Acknowledgment Taken' : 'Acknowledgment' %>
+              </h6>
+              <p class="text-muted small mb-0">
+                <% if (order.acknowledgment.takenAt) { %>
+                  Taken on <%= new Date(order.acknowledgment.takenAt).toLocaleDateString() %>
+                <% } else if (order.outForDelivery?.status) { %>
+                  Ready to take acknowledgment
+                <% } else { %>
+                  Available after out for delivery
+                <% } %>
+              </p>
+            </div>
+            
+            <!-- Step 6: Seller Decision -->
             <div class="timeline-step <%= order.acknowledgment.sellerDecision !== 'pending' ? 'completed' : order.acknowledgment.taken ? 'active' : '' %>">
               <h6 class="mb-1">
                 <%= order.acknowledgment.sellerDecision === 'accepted' ? 'Order Accepted' : 
@@ -399,7 +539,7 @@
               </p>
             </div>
             
-            <!-- Step 4: Vendor Payment -->
+            <!-- Step 7: Vendor Payment -->
             <div class="timeline-step <%= order.vendorPayment.status === 'completed' ? 'completed' : order.acknowledgment.sellerDecision === 'accepted' ? 'active' : '' %>">
               <h6 class="mb-1">
                 <%= order.vendorPayment.status === 'completed' ? 'Payment Received' : 'Vendor Payment' %>
@@ -417,7 +557,50 @@
           </div>
         </div>
       </div>
-<!-- SELLER DETAILS -->
+
+      <!-- Shipping Updates -->
+      <% if (order.shippingUpdates && order.shippingUpdates.length > 0) { %>
+        <div class="card mb-4">
+          <div class="card-header">
+            <i class="fas fa-map-marker-alt me-2"></i>Shipping Updates
+          </div>
+          <div class="card-body">
+            <div class="shipping-updates">
+              <% order.shippingUpdates.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(update => { %>
+                <div class="shipping-update-item d-flex align-items-center">
+                  <div class="update-icon <%= 
+                    update.action === 'shipped' ? 'update-shipped' : 
+                    update.action === 'location_updated' ? 'update-location' : 
+                    update.action === 'out_for_delivery' ? 'update-delivery' : 
+                    'update-reached' %>">
+                    <i class="fas <%= 
+                      update.action === 'shipped' ? 'fa-shipping-fast' : 
+                      update.action === 'location_updated' ? 'fa-map-marker-alt' : 
+                      update.action === 'out_for_delivery' ? 'fa-truck' : 
+                      'fa-handshake' %>"></i>
+                  </div>
+                  <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between">
+                      <strong class="text-capitalize"><%= update.action.replace('_', ' ') %></strong>
+                      <small class="text-muted"><%= new Date(update.timestamp).toLocaleString() %></small>
+                    </div>
+                    <% if (update.warehouseLocation) { %>
+                      <p class="mb-0 small">From: <%= update.warehouseLocation %></p>
+                    <% } %>
+                    <% if (update.location) { %>
+                      <p class="mb-0 small">Location: <%= update.location %></p>
+                    <% } %>
+                    <% if (update.notes) { %>
+                      <p class="mb-0 small text-muted"><%= update.notes %></p>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        </div>
+      <% } %>
+
 <!-- SELLER DETAILS -->
 <div class="card mb-4">
   <div class="card-header bg-dark text-white">
@@ -435,7 +618,6 @@
         <p><strong>Business Type:</strong> <%= seller.BusinessType %></p>
       </div>
       <div class="col-md-6">
-        <!-- 100% GUARANTEED ADDRESS -->
         <p><strong>Address:</strong> <%= seller.address %></p>
         
         <% if (seller.officeName) { %>
@@ -463,6 +645,7 @@
     </div>
   </div>
 </div>
+
       <!-- ORDER META -->
       <div class="card mb-4">
         <div class="card-header">
@@ -576,12 +759,14 @@
         </div>
       </div>
 
-      <!-- VENDOR TOTAL & ACTION BUTTON -->
+      <!-- VENDOR TOTAL & ACTION BUTTONS -->
       <div class="card">
         <div class="card-body">
           <div class="row">
             <div class="col-md-8">
               <h5>Total Amount (Your Share): <strong class="text-success">₹ <%= vendorTotal %></strong></h5>
+              
+              <!-- Payment Status -->
               <% if (order.vendorPayment.status === 'completed') { %>
                 <p class="text-success mb-0">
                   <i class="fas fa-check-circle me-1"></i>
@@ -603,29 +788,93 @@
               <% } else if (order.acknowledgment.taken) { %>
                 <p class="text-warning mb-0">
                   <i class="fas fa-hourglass-half me-1"></i>
-                  Waiting for buyer's decision
+                  Waiting for buyer's decision (24 hours)
                 </p>
+              <% } else if (order.outForDelivery?.status) { %>
+                <p class="text-info mb-0">
+                  <i class="fas fa-truck me-1"></i>
+                  Order is out for delivery
+                </p>
+              <% } else if (order.vendorStatus === 'shipped') { %>
+                <p class="text-info mb-0">
+                  <i class="fas fa-shipping-fast me-1"></i>
+                  Order has been shipped
+                </p>
+              <% } else if (order.payment.status === 'paid') { %>
+                <p class="text-success mb-0">
+                  <i class="fas fa-check-circle me-1"></i>
+                  Payment received. Ready to ship order.
+                </p>
+              <% } else { %>
+                <p class="text-warning mb-0">
+                  <i class="fas fa-clock me-1"></i>
+                  Waiting for payment
+                </p>
+              <% } %>
+              
+              <!-- Shipping Info -->
+              <% if (order.vendorReached?.reached) { %>
+                <div class="mt-3">
+                  <p class="mb-1"><strong>Last Location Update:</strong></p>
+                  <p class="mb-0"><%= order.vendorReached.address %></p>
+                  <small class="text-muted">Updated: <%= order.vendorReached.reachedAt ? new Date(order.vendorReached.reachedAt).toLocaleString() : '' %></small>
+                </div>
               <% } %>
             </div>
             
-            <!-- ACKNOWLEDGMENT BUTTON -->
-            <div class="col-md-4 text-end">
-              <% if (canTakeAcknowledgment) { %>
-                <div class="d-flex flex-column align-items-end">
-                  <form action="/vendor/orders/<%= order._id %>/acknowledge" method="POST" class="mb-3">
-                    <button type="submit" class="btn acknowledgment-btn btn-lg">
-                      <i class="fas fa-handshake me-2"></i>Take Acknowledgment
-                    </button>
-                  </form>
-                  <div class="text-muted text-end" style="max-width: 300px;">
+            <!-- ACTION BUTTONS SECTION -->
+            <div class="col-md-4">
+              <% if (order.payment.status === 'paid' && order.vendorStatus === 'placed') { %>
+                <!-- Step 1: Ship Button -->
+                <div class="d-flex flex-column">
+                  <button type="button" class="action-btn action-btn-primary" data-bs-toggle="modal" data-bs-target="#shipModal">
+                    <i class="fas fa-shipping-fast me-2"></i>Ship Order
+                  </button>
+                  <div class="text-muted text-center mt-2" style="max-width: 100%;">
                     <small>
                       <i class="fas fa-info-circle me-1"></i>
-                      This will notify the buyer to accept or decline the order.
-                      Once accepted, you'll receive payment within 24-48 hours.
+                      Confirm that you have shipped the items from the warehouse.
                     </small>
                   </div>
                 </div>
+              
+              <% } else if (order.vendorStatus === 'shipped' && !order.outForDelivery.status) { %>
+                <!-- Step 2: After Shipping - Show Location Update and Out for Delivery -->
+                <div class="d-flex flex-column">
+                  <button type="button" class="action-btn action-btn-info mb-2" data-bs-toggle="modal" data-bs-target="#locationModal">
+                    <i class="fas fa-map-marker-alt me-2"></i>Give Location Update
+                  </button>
+                  
+                  <button type="button" class="action-btn action-btn-warning" data-bs-toggle="modal" data-bs-target="#outForDeliveryModal">
+                    <i class="fas fa-truck me-2"></i>Out for Delivery
+                  </button>
+                  
+                  <div class="text-muted text-center mt-2">
+                    <small>
+                      <i class="fas fa-info-circle me-1"></i>
+                      Update your location or mark as out for delivery.
+                    </small>
+                  </div>
+                </div>
+              
+              <% } else if (order.outForDelivery.status && !order.acknowledgment.taken) { %>
+                <!-- Step 3: After Out for Delivery - Show Get Acknowledgment -->
+                <div class="d-flex flex-column">
+                  <form action="/vendor/orders/<%= order._id %>/acknowledge" method="POST" class="mb-3">
+                    <button type="submit" class="action-btn action-btn-success">
+                      <i class="fas fa-handshake me-2"></i>Get Acknowledgment
+                    </button>
+                  </form>
+                  <div class="text-muted text-center">
+                    <small>
+                      <i class="fas fa-info-circle me-1"></i>
+                      Confirm that you have reached the delivery location.
+                    </small>
+                  </div>
+                </div>
+              
               <% } else if (order.acknowledgment.taken) { %>
+                <!-- Already taken acknowledgment -->
                 <div class="alert alert-info">
                   <i class="fas fa-check-circle me-2"></i>
                   <strong>Acknowledgment Taken</strong>
@@ -633,11 +882,12 @@
                     Taken on <%= order.acknowledgment.takenAt ? new Date(order.acknowledgment.takenAt).toLocaleDateString() : 'recently' %>
                   </p>
                 </div>
+              
               <% } else if (order.payment.status !== 'paid') { %>
                 <div class="alert alert-warning">
                   <i class="fas fa-clock me-2"></i>
                   <strong>Payment Pending</strong>
-                  <p class="mb-0 small">You can take acknowledgment after payment is completed.</p>
+                  <p class="mb-0 small">You can ship after payment is completed.</p>
                 </div>
               <% } else if (order.vendorStatus !== 'placed') { %>
                 <div class="alert alert-secondary">
@@ -653,10 +903,166 @@
     </div>
   </div>
 
+  <!-- MODALS -->
+
+  <!-- Ship Modal -->
+  <div class="modal fade" id="shipModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/vendor/orders/<%= order._id %>/ship" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-shipping-fast me-2"></i>Confirm Shipment
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info mb-3">
+              <i class="fas fa-info-circle me-2"></i>
+              Confirm that you have shipped the following items:
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Warehouse Location</label>
+              <% const warehouse = items[0]?.product?.warehouse; %>
+              <div class="form-control bg-light">
+                <% if (warehouse) { %>
+                  <strong><%= warehouse.name %></strong><br>
+                  <%= warehouse.address %><br>
+                  <%= warehouse.city %>, <%= warehouse.state %> - <%= warehouse.pincode %>
+                <% } else { %>
+                  No warehouse assigned
+                <% } %>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Items to Ship</label>
+              <div class="border rounded p-3 bg-light">
+                <% items.forEach((item, index) => { %>
+                  <div class="mb-2">
+                    <strong><%= item.product?.title || 'Product' %></strong>
+                    <span class="badge bg-secondary ms-2">Qty: <%= item.quantity %></span>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Shipment Notes (Optional)</label>
+              <textarea class="form-control" name="notes" rows="3" 
+                        placeholder="Add any shipment details, tracking number, etc..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-check me-1"></i>Confirm Shipment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Update Modal -->
+  <div class="modal fade" id="locationModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/vendor/orders/<%= order._id %>/update-location" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-map-marker-alt me-2"></i>Update Current Location
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info mb-3">
+              <i class="fas fa-info-circle me-2"></i>
+              Update your current location. This will notify the buyer.
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Current Location Address</label>
+              <textarea class="form-control" name="location" rows="3" 
+                        placeholder="Enter your current location address..." required></textarea>
+              <div class="form-text">Example: Near Metro Station, Main Road, Landmark</div>
+            </div>
+            
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label fw-semibold">Latitude (Optional)</label>
+                <input type="text" class="form-control" name="latitude" 
+                       placeholder="e.g., 28.6139">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label fw-semibold">Longitude (Optional)</label>
+                <input type="text" class="form-control" name="longitude" 
+                       placeholder="e.g., 77.2090">
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Additional Notes (Optional)</label>
+              <textarea class="form-control" name="notes" rows="2" 
+                        placeholder="Traffic status, ETA, etc..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-info">
+              <i class="fas fa-location-arrow me-1"></i>Update Location
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Out for Delivery Modal -->
+  <div class="modal fade" id="outForDeliveryModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/vendor/orders/<%= order._id %>/out-for-delivery" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-truck me-2"></i>Mark as Out for Delivery
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-warning mb-3">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              This will notify the buyer that items are out for delivery.
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Estimated Time of Arrival (ETA)</label>
+              <input type="text" class="form-control" name="eta" 
+                     placeholder="e.g., Within 2 hours, by 5 PM today" required>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Delivery Notes (Optional)</label>
+              <textarea class="form-control" name="notes" rows="3" 
+                        placeholder="Any special instructions for delivery..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-warning">
+              <i class="fas fa-check me-1"></i>Confirm Out for Delivery
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     // Mobile menu toggle
-    document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+    document.getElementById('mobileMenuToggle')?.addEventListener('click', function() {
       const sidebar = document.getElementById('vendorSidebar');
       if (sidebar) {
         if (sidebar.classList.contains('-translate-x-full')) {
@@ -687,16 +1093,49 @@
         const bsAlert = new bootstrap.Alert(alert);
         bsAlert.close();
       });
-    }, 5000);
+    }, 10000);
 
     // Confirmation for taking acknowledgment
     document.querySelectorAll('form[action*="acknowledge"]').forEach(form => {
       form.addEventListener('submit', function(e) {
-        if (!confirm('Are you sure you want to take acknowledgment for this order? This will notify the buyer to accept or decline.')) {
+        if (!confirm('Are you sure you have reached the delivery location? This will notify the buyer to accept or decline.')) {
           e.preventDefault();
         }
       });
     });
+
+    // Confirmation for shipping
+    document.querySelectorAll('form[action*="ship"]').forEach(form => {
+      form.addEventListener('submit', function(e) {
+        if (!confirm('Are you sure you have shipped the items from the warehouse?')) {
+          e.preventDefault();
+        }
+      });
+    });
+
+    // Form validation for location update
+    const locationForm = document.querySelector('form[action*="update-location"]');
+    if (locationForm) {
+      locationForm.addEventListener('submit', function(e) {
+        const location = this.querySelector('[name="location"]').value.trim();
+        if (!location) {
+          e.preventDefault();
+          alert('Please enter your current location.');
+        }
+      });
+    }
+
+    // Form validation for out for delivery
+    const deliveryForm = document.querySelector('form[action*="out-for-delivery"]');
+    if (deliveryForm) {
+      deliveryForm.addEventListener('submit', function(e) {
+        const eta = this.querySelector('[name="eta"]').value.trim();
+        if (!eta) {
+          e.preventDefault();
+          alert('Please enter Estimated Time of Arrival (ETA).');
+        }
+      });
+    }
   </script>
 </body>
 </html>
