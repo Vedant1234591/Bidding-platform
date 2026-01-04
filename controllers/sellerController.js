@@ -4383,7 +4383,7 @@ function getDisplayStatus(order) {
     order.acknowledgment?.taken === true &&
     order.acknowledgment?.sellerDecision === "accepted"
   ) {
-    return "paid";
+    return "delivered";
   }
 
   if (
