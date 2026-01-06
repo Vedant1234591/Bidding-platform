@@ -363,7 +363,7 @@ projectSchema.methods.completeRound1 = async function() {
     }
     
      // Take top 10 for selection (top 3 + waiting queue 7)
-    const topBids = eligibleBids.slice(0, Math.min(5, eligibleBids.length));
+    const topBids = eligibleBids.slice(0, Math.min(10, eligibleBids.length));
     console.log(`🎯 Selected ${topBids.length} bids for Round 1 processing`);
     
     // Update project status
