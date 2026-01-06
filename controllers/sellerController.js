@@ -3743,8 +3743,8 @@ exports.checkout = async (req, res) => {
 
     // 2️⃣ Create Razorpay order
     const razorpayOrder = await razorpay.orders.create({
-       amount: Math.max(1, Math.floor(total / 1000)) * 100,//testing
-        // amount: total * 100, 
+      //  amount: Math.max(1, Math.floor(total / 1000)) * 100,//testing
+        amount: total * 100, 
       currency: "INR",
       receipt: `order_rcpt_${Date.now()}`,
       payment_capture: 1
