@@ -211,6 +211,11 @@
                 <h1 class="h3 mb-0">
                     <i class="fas fa-shopping-cart me-2"></i>My Orders
                 </h1>
+                <button type="button" class="btn btn-outline-primary mb-4"
+        data-bs-toggle="modal" data-bs-target="#filterModal">
+  <i class="fas fa-filter me-1"></i> Filter Orders
+</button>
+
             </div>
 
             <!-- Flash Messages -->
@@ -343,27 +348,27 @@
     </div>
   </div>
 
-  <!-- DECISION REQUIRED -->
+
+  <!-- CANCELLED -->
   <div class="col-md-3">
-    <div class="card stat-card border-left-danger shadow h-100 py-2">
+    <div class="card stat-card shadow h-100 py-2 border-left-danger">
       <div class="card-body">
-        <div class="row no-gutters align-items-center">
-          <div class="col mr-2">
-            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-              Cancelled
+        <div class="row align-items-center">
+          <div class="col">
+            <div class="text-xs fw-bold text-danger text-uppercase mb-1">
+               Cancelled
             </div>
-            <div class="h5 mb-0 font-weight-bold text-gray-800">
-              <%= stats.cancelled %>
+            <div class="h5 fw-bold text-gray-800">
+                 <%= stats.cancelled %>
             </div>
-            <div class="text-xs text-muted">
-              Cancelled
-            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-times-circle fa-2x text-gray-300"></i>
           </div>
         </div>
       </div>
     </div>
   </div>
-
   <!-- DELIVERED -->
   <div class="col-md-3">
     <div class="card stat-card shadow h-100 py-2 border-left-success">
@@ -385,7 +390,7 @@
     </div>
   </div>
 
-  <!-- CANCELLED / REFUNDED -->
+  <!--REFUNDED -->
   <div class="col-md-3">
     <div class="card stat-card shadow h-100 py-2 border-left-danger">
       <div class="card-body">
@@ -419,102 +424,167 @@
   
 
 
-            <!-- Filter Card -->
-            <div class="card filter-card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">
-                        <i class="fas fa-filter me-2"></i>Filter Orders
-                    </h6>
-                </div>
-                <div class="card-body">
-                    <form method="GET" action="/seller/orders" class="row g-3">
-                        <div class="col-md-3">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-select">
-                                <option value="all" <%= !filters.status || filters.status === 'all' ? 'selected' : '' %>>All Status</option>
-                                <option value="paid" <%= filters.status === 'paid' ? 'selected' : '' %>>Paid</option>
-                                <option value="confirmed" <%= filters.status === 'confirmed' ? 'selected' : '' %>>Confirmed</option>
-                                <option value="shipped" <%= filters.status === 'shipped' ? 'selected' : '' %>>Shipped</option>
-                                <option value="delivered" <%= filters.status === 'delivered' ? 'selected' : '' %>>Delivered</option>
-                                <option value="cancelled" <%= filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
-                                <option value="refunded" <%= filters.status === 'refunded' ? 'selected' : '' %>>Refunded</option>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-3">
-                            <label class="form-label">Payment Status</label>
-                            <select name="payment_status" class="form-select">
-                                <option value="all" <%= !filters.payment_status || filters.payment_status === 'all' ? 'selected' : '' %>>All Payments</option>
-                                <option value="paid" <%= filters.payment_status === 'paid' ? 'selected' : '' %>>Paid</option>
-                                <option value="pending" <%= filters.payment_status === 'pending' ? 'selected' : '' %>>Pending</option>
-                                <option value="failed" <%= filters.payment_status === 'failed' ? 'selected' : '' %>>Failed</option>
-                                <option value="refunded" <%= filters.payment_status === 'refunded' ? 'selected' : '' %>>Refunded</option>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-2">
-                            <label class="form-label">From Date</label>
-                            <input type="date" name="date_from" class="form-control" value="<%= filters.date_from || '' %>">
-                        </div>
-                        
-                        <div class="col-md-2">
-                            <label class="form-label">To Date</label>
-                            <input type="date" name="date_to" class="form-control" value="<%= filters.date_to || '' %>">
-                        </div>
-                        
-                        <div class="col-md-2">
-                            <label class="form-label">Sort By</label>
-                            <select name="sortBy" class="form-select">
-                                <option value="createdAt" <%= !filters.sortBy || filters.sortBy === 'createdAt' ? 'selected' : '' %>>Date</option>
-                                <option value="totalAmount" <%= filters.sortBy === 'totalAmount' ? 'selected' : '' %>>Amount</option>
-                            </select>
-                            <select name="sortOrder" class="form-select mt-1">
-                                <option value="desc" <%= !filters.sortOrder || filters.sortOrder === 'desc' ? 'selected' : '' %>>Descending</option>
-                                <option value="asc" <%= filters.sortOrder === 'asc' ? 'selected' : '' %>>Ascending</option>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label">Search</label>
-                            <input type="text" name="search" class="form-control" 
-                                   placeholder="Search by Order ID, Product, Vendor..." 
-                                   value="<%= filters.search || '' %>">
-                        </div>
-                        
-                        <div class="col-md-3">
-                            <label class="form-label">Vendor</label>
-                            <select name="vendor" class="form-select">
-                                <option value="all">All Vendors</option>
-                                <% vendors.forEach(vendor => { %>
-                                    <option value="<%= vendor._id %>" 
-                                            <%= filters.vendor === vendor._id.toString() ? 'selected' : '' %>>
-                                        <%= vendor.vendor.name %>
-                                    </option>
-                                <% }) %>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-2">
-                            <label class="form-label">Items per page</label>
-                            <select name="limit" class="form-select">
-                                <option value="10" <%= !filters.limit || filters.limit === '10' ? 'selected' : '' %>>10</option>
-                                <option value="25" <%= filters.limit === '25' ? 'selected' : '' %>>25</option>
-                                <option value="50" <%= filters.limit === '50' ? 'selected' : '' %>>50</option>
-                                <option value="100" <%= filters.limit === '100' ? 'selected' : '' %>>100</option>
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-12 d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-search me-1"></i>Apply Filters
-                            </button>
-                            <a href="/seller/orders" class="btn btn-outline-secondary">
-                                <i class="fas fa-times me-1"></i>Clear Filters
-                            </a>
-                        </div>
-                    </form>
-                </div>
+     <!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+
+      <form method="GET" action="/seller/orders">
+        <!-- MODAL HEADER -->
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fas fa-filter me-2"></i>Filter Orders
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <!-- MODAL BODY -->
+        <div class="modal-body">
+          <div class="row g-3">
+
+            <!-- ORDER STATUS -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Order Status</label>
+              <select name="status" class="form-select">
+                <option value="all">All Status</option>
+                <option value="paid" <%= filters.status === 'paid' ? 'selected' : '' %>>Paid</option>
+                <option value="confirmed" <%= filters.status === 'confirmed' ? 'selected' : '' %>>Confirmed</option>
+                <option value="shipped" <%= filters.status === 'shipped' ? 'selected' : '' %>>Shipped</option>
+                <option value="out_for_delivery" <%= filters.status === 'out_for_delivery' ? 'selected' : '' %>>
+                  Out for Delivery
+                </option>
+                <option value="decision_required" <%= filters.status === 'decision_required' ? 'selected' : '' %>>
+                  Decision Required
+                </option>
+                <option value="delivered" <%= filters.status === 'delivered' ? 'selected' : '' %>>Delivered</option>
+                <option value="cancelled" <%= filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                <option value="refunded" <%= filters.status === 'refunded' ? 'selected' : '' %>>Refunded</option>
+              </select>
             </div>
+
+            <!-- PAYMENT STATUS -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Payment Status</label>
+              <select name="payment_status" class="form-select">
+                <option value="all">All Payments</option>
+                <option value="paid" <%= filters.payment_status === 'paid' ? 'selected' : '' %>>Paid</option>
+                <option value="pending" <%= filters.payment_status === 'pending' ? 'selected' : '' %>>Pending</option>
+                <option value="failed" <%= filters.payment_status === 'failed' ? 'selected' : '' %>>Failed</option>
+                <option value="refunded" <%= filters.payment_status === 'refunded' ? 'selected' : '' %>>Refunded</option>
+              </select>
+            </div>
+
+            <!-- VENDOR -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Vendor</label>
+              <select name="vendor" class="form-select">
+                <option value="all">All Vendors</option>
+                <% vendors.forEach(v => { %>
+                  <option value="<%= v._id %>"
+                    <%= filters.vendor === v._id.toString() ? 'selected' : '' %>>
+                    <%= v.vendor.name %>
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- DATE FROM -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">From Date</label>
+              <input type="date" name="date_from" class="form-control"
+                     value="<%= filters.date_from || '' %>">
+            </div>
+
+            <!-- DATE TO -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">To Date</label>
+              <input type="date" name="date_to" class="form-control"
+                     value="<%= filters.date_to || '' %>">
+            </div>
+
+            <!-- MIN AMOUNT -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Min Amount (₹)</label>
+              <input type="number" name="minAmount" class="form-control"
+                     placeholder="Minimum order value"
+                     value="<%= filters.minAmount || '' %>">
+            </div>
+
+            <!-- MAX AMOUNT -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Max Amount (₹)</label>
+              <input type="number" name="maxAmount" class="form-control"
+                     placeholder="Maximum order value"
+                     value="<%= filters.maxAmount || '' %>">
+            </div>
+
+            <!-- SEARCH -->
+            <div class="col-md-12">
+              <label class="form-label fw-semibold">Search</label>
+              <input type="text" name="search" class="form-control"
+                     placeholder="Order ID, Product, Vendor..."
+                     value="<%= filters.search || '' %>">
+            </div>
+
+            <!-- SORT BY -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Sort By</label>
+              <select name="sortBy" class="form-select">
+                <option value="createdAt"
+                  <%= !filters.sortBy || filters.sortBy === 'createdAt' ? 'selected' : '' %>>
+                  Date
+                </option>
+                <option value="totalAmount"
+                  <%= filters.sortBy === 'totalAmount' ? 'selected' : '' %>>
+                  Amount
+                </option>
+              </select>
+            </div>
+
+            <!-- SORT ORDER -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Sort Order</label>
+              <select name="sortOrder" class="form-select">
+                <option value="desc"
+                  <%= !filters.sortOrder || filters.sortOrder === 'desc' ? 'selected' : '' %>>
+                  Descending
+                </option>
+                <option value="asc"
+                  <%= filters.sortOrder === 'asc' ? 'selected' : '' %>>
+                  Ascending
+                </option>
+              </select>
+            </div>
+
+            <!-- ITEMS PER PAGE -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Items Per Page</label>
+              <select name="limit" class="form-select">
+                <option value="10" <%= filters.limit === '10' ? 'selected' : '' %>>10</option>
+                <option value="25" <%= filters.limit === '25' ? 'selected' : '' %>>25</option>
+                <option value="50" <%= filters.limit === '50' ? 'selected' : '' %>>50</option>
+                <option value="100" <%= filters.limit === '100' ? 'selected' : '' %>>100</option>
+              </select>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="modal-footer">
+          <a href="/seller/orders" class="btn btn-outline-danger">
+            <i class="fas fa-times me-1"></i>Reset
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-check me-1"></i>Apply Filters
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
 
             <!-- Orders Table -->
             <div class="card shadow">
