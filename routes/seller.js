@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const User = require("../models/User");
 const sellerController = require('../controllers/sellerController');
 const authController = require('../controllers/authController');
 const { ensureAuthenticated, ensureSeller } = require('../middleware/auth');
@@ -139,6 +140,33 @@ router.get(
   ensureSeller,
   sellerController.viewProduct
 );
+
+// routes/seller.js
+
+router.get("/crm", ensureSeller, async (req, res) => {
+  try {
+    
+    const user = await User.findById(req.user._id)
+      .populate('profileImage') 
+      .lean();
+    
+    res.render("seller/crm", {
+      active: "crm",
+      profile: {
+        name: user.name || user.username || 'Seller',
+        profileImage: user.profileImage || {
+          url: user.avatar || user.image || null
+        }
+      }
+    });
+  } catch (error) {
+    console.error("Error loading CRM:", error);
+    res.render("seller/crm", {
+      active: "crm",
+      profile: null
+    });
+  }
+});
 router.get(
   "/checkout",
   ensureSeller,

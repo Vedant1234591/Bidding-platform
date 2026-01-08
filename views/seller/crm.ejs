@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Support | Propload</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --propload-primary: #e9e2b3;
+            --propload-secondary: #2f6c7b;
+            --surface: #ffffff;
+            --muted: #6b7280;
+            --card-shadow: 0 8px 20px rgba(47, 76, 86, 0.06);
+        }
+
+        .logout-btn {
+            background: #ffffff;
+            color: var(--propload-secondary);
+            border: 1px solid rgba(15, 23, 42, 0.04);
+            transition: background .2s, color .2s;
+        }
+
+        .logout-btn:hover {
+            background: var(--propload-primary);
+            color: #1f2937;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: .875rem;
+            padding: .625rem .75rem;
+            border-radius: .75rem;
+            color: var(--propload-secondary);
+            font-weight: 600;
+            transition: background .18s ease, transform .12s ease, color .12s ease;
+        }
+
+        .menu-item:hover {
+            background: var(--propload-primary);
+            color: var(--propload-secondary);
+            transform: translateY(-2px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(233, 226, 179, 0.32), rgba(47, 108, 123, 0.03));
+            color: var(--propload-secondary);
+            box-shadow: inset 0 0 0 1px rgba(47, 108, 123, 0.04);
+        }
+
+        .menu-item i {
+            width: 1.25rem;
+            text-align: center;
+            font-size: 1.05rem;
+        }
+
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 30;
+            display: none;
+        }
+
+        .drawer-backdrop.show {
+            display: block;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        /* CRM Support Page Styles */
+        .crm-option-card {
+            background: var(--surface);
+            border-radius: 1rem;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .crm-option-card:hover {
+            box-shadow: 0 12px 32px rgba(47, 76, 86, 0.12);
+            transform: translateY(-4px);
+            border-color: rgba(233, 226, 179, 0.4);
+        }
+
+        .crm-card-header {
+            background: linear-gradient(90deg, rgba(233, 226, 179, 0.15), rgba(47, 108, 123, 0.05));
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.04);
+        }
+
+        .crm-card-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.875rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .visit-btn {
+            background: var(--propload-secondary);
+            color: white;
+            padding: 0.625rem 1.25rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .visit-btn:hover {
+            background: #255a67;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(47, 108, 123, 0.2);
+        }
+
+        .priority-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .high-priority {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+        }
+
+        .medium-priority {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+        }
+
+        .search-container {
+            position: relative;
+            max-width: 500px;
+            margin: 0 auto 2rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.875rem 1.25rem 0.875rem 3rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(15, 23, 42, 0.1);
+            background: var(--surface);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--propload-secondary);
+            box-shadow: 0 0 0 3px rgba(47, 108, 123, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+        }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+            color: var(--muted);
+        }
+
+        .platform-tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: rgba(47, 108, 123, 0.08);
+            color: var(--propload-secondary);
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .crm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .crm-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Sidebar -->
+      <div class="sidebar-container">
+        <%- include('./sideNav') %>
+    </div>
+
+
+    <!-- Main Content -->
+    <main class="lg:ml-64 p-6 min-h-screen">
+        
+
+        <!-- Search Bar -->
+        <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchInput" class="search-input" placeholder="Search for CRM features, tools, or platforms...">
+        </div>
+
+        <!-- No Results Message -->
+        <div id="noResults" class="no-results">
+            <i class="fas fa-search fa-2x mb-4"></i>
+            <h3 class="text-xl font-semibold mb-2">No matching tools found</h3>
+            <p>Try different search terms like "scheduling", "estimating", or "communication"</p>
+        </div>
+
+        <!-- CRM Tools Grid -->
+        <div class="crm-grid" id="crmGrid">
+            <!-- Card 1: All-in-One CRM -->
+            <div class="crm-option-card" data-search="monday crm project management all-in-one">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(233, 226, 179, 0.2); color: var(--propload-secondary);">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">All-in-One CRM & Project Management</h3>
+                        <span class="priority-badge high-priority">High Priority</span>
+                    </div>
+                    <span class="platform-tag">monday.com</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">Complete platform for managing leads, tracking communications, and overseeing projects with customizable workflows.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Small to medium builders needing flexibility</span>
+                    </div>
+                    <a href="https://monday.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 2: Construction-Specific CRM -->
+            <div class="crm-option-card" data-search="procore construction management industry standard">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(47, 108, 123, 0.1); color: var(--propload-secondary);">
+                        <i class="fas fa-hard-hat"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">Construction-Specific Management</h3>
+                        <span class="priority-badge high-priority">High Priority</span>
+                    </div>
+                    <span class="platform-tag">Procore</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">End-to-end platform integrating CRM, project management, scheduling, and financials designed for construction.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Commercial & residential builders of all sizes</span>
+                    </div>
+                    <a href="https://www.procore.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 3: Estimating & Bidding -->
+            <div class="crm-option-card" data-search="stack estimating takeoff bidding ai">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(234, 179, 8, 0.1); color: #ca8a04;">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">Estimating & Takeoff Software</h3>
+                        <span class="priority-badge high-priority">High Priority</span>
+                    </div>
+                    <span class="platform-tag">STACK</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">AI-powered cloud software for fast takeoffs, accurate estimates, and professional bid creation.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Accurate bidding and cost estimation</span>
+                    </div>
+                    <a href="https://www.stackct.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 4: Scheduling -->
+            <div class="crm-option-card" data-search="outbuild scheduling collaborative lookahead">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(34, 197, 94, 0.1); color: #16a34a;">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">Collaborative Scheduling</h3>
+                        <span class="priority-badge medium-priority">Medium Priority</span>
+                    </div>
+                    <span class="platform-tag">Outbuild</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">Create master schedules, lookahead plans, and weekly work plans with  the field crew collaboration.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Preventing delays and improving coordination</span>
+                    </div>
+                    <a href="https://www.outbuild.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 5: Crew Management -->
+            <div class="crm-option-card" data-search="connecteam crew scheduling time tracking gps">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(147, 51, 234, 0.1); color: #7c3aed;">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">Crew & Field Management</h3>
+                        <span class="priority-badge medium-priority">Medium Priority</span>
+                    </div>
+                    <span class="platform-tag">Connecteam</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">Operations platform for scheduling, time tracking with geofencing, GPS, and team communication.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Managing field crews and tracking time</span>
+                    </div>
+                    <a href="https://connecteam.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Card 6: Document Management -->
+            <div class="crm-option-card" data-search="document management rfis submittals">
+                <div class="crm-card-header">
+                    <div class="crm-card-icon" style="background: rgba(59, 130, 246, 0.1); color: #2563eb;">
+                        <i class="fas fa-file-contract"></i>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg text-gray-800">Document & Submittal Management</h3>
+                        <span class="priority-badge medium-priority">Medium Priority</span>
+                    </div>
+                    <span class="platform-tag">eSUB</span>
+                </div>
+                <div class="p-5">
+                    <p class="text-gray-600 mb-4">Specialized platform for trade contractors to manage documents, RFIs, change orders, and field communication.</p>
+                    <div class="mb-4">
+                        <span class="text-sm font-medium text-gray-700">Best for:</span>
+                        <span class="text-sm text-gray-600"> Subcontractors needing document control</span>
+                    </div>
+                    <a href="https://esub.com" target="_blank" class="visit-btn">
+                        <span>Visit Platform</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+   
+    </main>
+
+    <script>
+        // Sidebar functionality
+        document.addEventListener("DOMContentLoaded", () => {
+            const sidebar = document.getElementById("sidebar");
+            const openBtn = document.getElementById("openSidebarBtn");
+            const backdrop = document.getElementById("drawerBackdrop");
+            const searchInput = document.getElementById("searchInput");
+            const crmGrid = document.getElementById("crmGrid");
+            const noResults = document.getElementById("noResults");
+            const cards = crmGrid.querySelectorAll('.crm-option-card');
+
+            const openSidebar = () => {
+                sidebar.classList.remove("-translate-x-full");
+                backdrop.classList.add("show");
+                document.body.classList.add("overflow-hidden");
+            };
+
+            const closeSidebar = () => {
+                sidebar.classList.add("-translate-x-full");
+                backdrop.classList.remove("show");
+                document.body.classList.remove("overflow-hidden");
+            };
+
+            // Sidebar listeners
+            openBtn?.addEventListener("click", openSidebar);
+            backdrop?.addEventListener("click", closeSidebar);
+
+            // Search functionality
+            searchInput.addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase().trim();
+                let visibleCount = 0;
+
+                cards.forEach(card => {
+                    const searchData = card.getAttribute('data-search').toLowerCase();
+                    const isVisible = searchData.includes(searchTerm) || searchTerm === '';
+                    
+                    card.style.display = isVisible ? 'block' : 'none';
+                    if (isVisible) visibleCount++;
+                });
+
+                // Show/hide no results message
+                if (visibleCount === 0 && searchTerm !== '') {
+                    noResults.style.display = 'block';
+                    crmGrid.style.display = 'none';
+                } else {
+                    noResults.style.display = 'none';
+                    crmGrid.style.display = 'grid';
+                }
+            });
+
+            // Responsive reset
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 1024) {
+                    sidebar.classList.remove("-translate-x-full");
+                    backdrop.classList.remove("show");
+                    document.body.classList.remove("overflow-hidden");
+                } else {
+                    sidebar.classList.add("-translate-x-full");
+                }
+            });
+
+            // Add animation to cards on load
+            setTimeout(() => {
+                cards.forEach((card, index) => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    
+                    setTimeout(() => {
+                        card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, index * 100);
+                });
+            }, 100);
+        });
+    </script>
+</body>
+</html>
