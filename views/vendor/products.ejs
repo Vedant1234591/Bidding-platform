@@ -585,14 +585,7 @@
               </span>
             </div>
             <div class="filter-btn-group d-flex align-items-center mt-2 mt-md-0">
-              <div class="btn-group me-3">
-                <button class="btn btn-outline-secondary active">
-                  <i class="fas fa-th"></i>
-                </button>
-                <button class="btn btn-outline-secondary">
-                  <i class="fas fa-list"></i>
-                </button>
-              </div>
+             
               <select class="form-select" style="width: auto; min-width: 120px;" 
                       onchange="window.location.href=this.value">
                 <option value="?limit=12" <%= pagination.limit === 12 ? 'selected' : '' %>>12 per page</option>
