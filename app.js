@@ -1634,7 +1634,10 @@ const model = genAI.getGenerativeModel({
 // PAGE ROUTES
 // ==============================
 app.get("/admin", (req, res) => {
-  res.render("admin");
+  res.render("admin", { 
+    active: "train-chatbot", // or whatever page this is
+    title: "Admin Panel"
+  });
 });
 
 app.get("/chatbot", (req, res) => {
