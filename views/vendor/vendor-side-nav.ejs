@@ -138,19 +138,19 @@
       <img src="/images/landing/logo.png" alt="Propload" class="h-12 w-auto object-contain"
         onerror="this.style.display='none'">
 
-      <div class="flex items-center gap-2 mt-3">
+           <div class="flex items-center gap-2 mt-3">
         <!-- Avatar -->
         <div
           class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-white shadow-sm">
-          <% if (typeof vendor !== 'undefined' && vendor && vendor.companyLogo && vendor.companyLogo.url) { %>
-            <img src="<%= vendor.companyLogo.url %>" alt="<%= vendor.companyName || 'Vendor' %>"
+          <% if (typeof profile !=='undefined' && profile && profile.profileImage && profile.profileImage.url) { %>
+            <img src="<%= profile.profileImage.url %>" alt="<%= profile.name || 'Seller' %>"
               class="w-full h-full object-cover" />
             <% } else { %>
-              <i class="fas fa-store text-gray-600 text-sm"></i>
+              <i class="fas fa-user text-gray-600 text-sm"></i>
               <% } %>
         </div>
 
-        <!-- Role text - EXACT same text as second sidebar -->
+        <!-- Role text -->
         <div class="text-md font-medium text-gray-600">
           See your Profile
         </div>
